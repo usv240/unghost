@@ -7,6 +7,8 @@
 | 1 | Nov 7, 2026 | First draft, written before the file was downloaded; assumed a CSV |
 | 2 | Nov 7, 2026 | Aligned with `docs/sources/mr-puf-verified.md`: the archive holds one XLSX worksheet; `Issuer ID` arrives as an Excel number; plan years 2026 and 2027 are both configured; fixtures are redacted copies; only the Run_Coordinator appends evidence; the probe runs in one Lambda. Criteria 01:2.1, 01:2.2, 01:2.6 and 01:2.7 are retired, not renumbered. New criteria are appended: 01:1.8 to 01:1.10, 01:2.8 to 01:2.11, 01:3.10, 01:8.6, 01:11.8, 01:13.5 and Requirement 15 |
 
+| 3 | Nov 8, 2026 | 01:15.3 also clears the `creator` and `lastModifiedBy` document properties, because the real files name a CMS staff member there (found during task 1.6). Approved Nov 8, 2026 |
+
 Numbering rule: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired, so citations in tests, commits and the Kiro evidence log stay valid.
 
 ## Introduction
@@ -246,6 +248,6 @@ Citation forms follow `testing.md`: criterion `01:3.2` is requirement 3, criteri
 
 1. THE repository SHALL NOT contain a raw MR-PUF archive or workbook; `fixtures/puf/raw/` SHALL be listed in `.gitignore`.
 2. WHEN the Fixture_Script is run for a plan year, THE Fixture_Script SHALL download the real archive into `fixtures/puf/raw/`, and IF its SHA-256 differs from the SHA-256 in that plan year's `.source.json` sidecar, THEN THE Fixture_Script SHALL delete the download, report both hashes, and write nothing else.
-3. THE Fixture_Script SHALL produce the redacted fixture by replacing each Tech POC Email cell with its lower-cased domain and changing nothing else (cell types, other values, row order and sheet name stay as published), name the file with `redacted` in it, and record in the sidecar the real URL, the real SHA-256, the redacted file's SHA-256 and the redaction rule.
+3. THE Fixture_Script SHALL produce the redacted fixture by replacing each Tech POC Email cell with its lower-cased domain and clearing the workbook's `creator` and `lastModifiedBy` document properties, and changing nothing else (cell types, other values, row order and sheet name stay as published), name the file with `redacted` in it, and record in the sidecar the real URL, the real SHA-256, the redacted file's SHA-256 and the redaction rule.
 4. THE property and unit tests SHALL read only redacted fixtures and generated workbooks; only the smoke test SHALL read the real download.
 5. IF a file under `fixtures/` outside `fixtures/puf/raw/` contains an email address with a local part, THEN the CI check SHALL fail and name the file.

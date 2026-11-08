@@ -92,8 +92,11 @@ def _entropy(token: str) -> float:
     return -sum((n / total) * math.log2(n / total) for n in counts.values())
 
 
-def scan_text(text: str, path: str = "<text>") -> list[Finding]:
-    allow = _allowlist()
+def scan_text(
+    text: str, path: str = "<text>", *, kinds: frozenset[str] | None = None, use_allowlist: bool = True
+) -> list[Finding]:
+    """Findings in `text`. `kinds` limits the patterns; `use_allowlist=False` ignores the allowlist."""
+    allow = _allowlist() if use_allowlist else []
     findings: list[Finding] = []
     phone_ok = path.startswith(PHONE_ALLOWED_PREFIXES)
 
@@ -101,6 +104,8 @@ def scan_text(text: str, path: str = "<text>") -> list[Finding]:
         return text.count("\n", 0, index) + 1
 
     for kind, pattern in PATTERNS:
+        if kinds is not None and kind not in kinds:
+            continue
         if kind == "phone" and phone_ok:
             continue
         for match in pattern.finditer(text):
@@ -109,6 +114,8 @@ def scan_text(text: str, path: str = "<text>") -> list[Finding]:
                 continue
             findings.append(Finding(path, line_of(match.start()), kind, _mask(value)))
 
+    if kinds is not None and "high-entropy-token" not in kinds:
+        return findings
     for match in TOKEN.finditer(text):
         token = match.group(0)
         if re.fullmatch(r"[0-9a-fA-F]+", token):
@@ -127,7 +134,7 @@ def _decode(data: bytes) -> str | None:
     return data.decode("utf-8", errors="replace")
 
 
-def _scan_archive(data: bytes, path: str, depth: int = 0) -> list[Finding]:
+def _scan_archive(data: bytes, path: str, depth: int = 0, **options) -> list[Finding]:
     findings: list[Finding] = []
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
@@ -139,22 +146,23 @@ def _scan_archive(data: bytes, path: str, depth: int = 0) -> list[Finding]:
         inner = archive.read(info)
         inner_path = f"{path}!{info.filename}"
         if info.filename.lower().endswith(ARCHIVE_SUFFIXES) and depth < 2:
-            findings.extend(_scan_archive(inner, inner_path, depth + 1))
+            findings.extend(_scan_archive(inner, inner_path, depth + 1, **options))
             continue
         text = _decode(inner)
         if text is not None:
-            findings.extend(scan_text(text, inner_path))
+            findings.extend(scan_text(text, inner_path, **options))
     return findings
 
 
-def scan_bytes(data: bytes, path: str) -> list[Finding]:
+def scan_bytes(data: bytes, path: str, **options) -> list[Finding]:
+    """Scan file bytes; zip and xlsx files are opened. `options` pass through to scan_text."""
     name = PurePosixPath(path).name
     if name in SKIP_NAMES or path.startswith(SKIP_PREFIXES):
         return []
     if path.lower().endswith(ARCHIVE_SUFFIXES):
-        return _scan_archive(data, path)
+        return _scan_archive(data, path, **options)
     text = _decode(data)
-    return [] if text is None else scan_text(text, path)
+    return [] if text is None else scan_text(text, path, **options)
 
 
 def staged_paths() -> list[str]:

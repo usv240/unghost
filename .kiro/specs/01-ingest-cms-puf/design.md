@@ -207,9 +207,9 @@ Every key under `raw/`, `sources/` (except the manifest) and `evidence/chain/` i
 ```
 fixtures/puf/raw/                                       gitignored; real downloads only
 fixtures/puf/2026/machine-readable-url-puf-2026-redacted.zip
-fixtures/puf/2026/machine-readable-url-puf-2026-redacted.source.json
+fixtures/puf/2026/machine-readable-url-puf-2026-redacted.zip.source.json
 fixtures/puf/2027/machine-readable-url-puf-2027-redacted.zip
-fixtures/puf/2027/machine-readable-url-puf-2027-redacted.source.json
+fixtures/puf/2027/machine-readable-url-puf-2027-redacted.zip.source.json
 fixtures/index/<issuer>/<name>.json + .source.json       captured real index files
 ```
 
@@ -292,7 +292,7 @@ Hyperlinks (01:3.10): if `cell.hyperlink` is set on an `index_url` cell and its 
 
 ### Redaction (Fixture_Script, 01:15.3)
 
-`redact(workbook)`: for every data row of the first worksheet, replace the Tech POC Email cell's value with `tech_poc_domain` of that value (null stays null), keep it a text cell, and change nothing else. Save with `openpyxl`, wrap in a zip with the original entry name. The redacted file is checked before it is written: no cell contains `@`.
+`redact(workbook)`: for every data row of the first worksheet, replace the Tech POC Email text cell's value with `tech_poc_domain` of that value (null stays null), keep it a text cell, remove any hyperlink on it, and change no other cell. Cells of other types (numbers, booleans, dates, Excel errors such as `#N/A`, which `openpyxl` returns as a string with data type `e`) are left as published. Clear the workbook's `creator` and `lastModifiedBy` document properties: the real files name a CMS staff member in `lastModifiedBy` (found when the fixtures were first generated, Nov 8, 2026). Refuse workbooks that contain formulas, because saving with `openpyxl` drops cached results. Save with `openpyxl`, then rewrite the zip with fixed entry timestamps and the original `modified` time so the same input gives the same bytes, and wrap it in a zip with the original entry name. The redacted file is checked before it is written: no `@` in any part.
 
 ### Deterministic parquet (01:5.2)
 

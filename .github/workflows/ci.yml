@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.14"
+
+      - name: Install the locked dependencies
+        run: uv sync --locked --python 3.12
+
+      - name: Fixture policy (spec 01, 01:15.1 and 01:15.5)
+        run: uv run python scripts/ci/check_fixture_policy.py
+
+      - name: Fixture validation
+        run: uv run python scripts/kiro/fixture_check.py
+
+      - name: Secrets and personal data
+        run: uv run python scripts/kiro/pii_lint.py --all
+
+      - name: Property and example tests
+        env:
+          HYPOTHESIS_PROFILE: ci
+        run: uv run pytest
+
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: reports/junit/

@@ -10,41 +10,41 @@ How to work through it:
 - Marking a task done fires the `task-complete-commit` hook, which logs it to `.kiro/EVIDENCE.md` and makes the commit. Property failures that reveal real bugs are logged by `pbt-failure-to-evidence`.
 - Tests never read `fixtures/puf/raw/`; only the smoke test in task 18 reads the real downloads.
 
-- [ ] 1. Fixture_Script: redacted MR-PUF fixtures for 2026 and 2027
-  - [ ] 1.1 Set up the Python workspace and test harness
+- [x] 1. Fixture_Script: redacted MR-PUF fixtures for 2026 and 2027
+  - [x] 1.1 Set up the Python workspace and test harness
     - Root `pyproject.toml` as a uv workspace with member `services/pipeline`; `services/pipeline/pyproject.toml` for package `unghost` (src layout, Python 3.12). Pin `openpyxl`, `defusedxml`, `pyarrow`, `urllib3` 2.x, `boto3`, `rfc8785`; dev: `pytest`, `hypothesis`, `import-linter`, `moto`. Commit `uv.lock`.
-    - pytest: test paths `properties` and `services/pipeline/tests`; `--junitxml=reports/junit/pytest.xml`; marker `smoke` deselected by default. Hypothesis profiles `ci` (200 examples, no deadline) and `dev` (50) registered in `properties/conftest.py`, chosen by `HYPOTHESIS_PROFILE`.
-    - A pytest plugin in `properties/conftest.py` that fails any test without the `smoke` marker that opens a path under `fixtures/puf/raw/`.
+    - pytest: test paths `properties` and `services/pipeline/tests`; `--junitxml=reports/junit/pytest.xml`; marker `smoke` deselected by default. Hypothesis profiles `ci` (200 examples, no deadline) and `dev` (50) registered in the root `conftest.py` (so they also cover `services/pipeline/tests`), chosen by `HYPOTHESIS_PROFILE`.
+    - A guard in the root `conftest.py` that fails any test without the `smoke` marker that opens a path under `fixtures/puf/raw/`, with example tests in `services/pipeline/tests/test_raw_fixture_guard.py`.
     - Module skeletons for every component in the design's component table, each public function raising `NotImplementedError`.
     - _Requirements: 01:15.4_
-  - [ ] 1.2 Write the property tests for the domain rule, redaction and the checksum gate
+  - [x] 1.2 Write the property tests for the domain rule, redaction and the checksum gate
     - `test_redaction.py`: P1.17 (`tech_poc_domain` never keeps a local part; a bare domain equals the full address at that domain) and P1.58 part one, `test_p1_58_redaction_preserves_cells` (no `@` in any redacted cell; every non-email cell keeps its type and value; the email column holds the domain).
     - `test_fixture_script.py`: P1.59 with a fake transport and a temporary fixtures folder.
     - Run them and confirm they fail with `NotImplementedError`.
     - _Requirements: 01:3.8, 01:15.2, 01:15.3_
     - _Properties: P1.17, P1.58, P1.59_
-  - [ ] 1.3 Write the SafeTransport property tests
+  - [x] 1.3 Write the SafeTransport property tests
     - `test_transport.py`: P1.24, P1.25, P1.26 and P1.27 against a fake resolver and socket layer that records every connection attempt, including a resolver that answers differently on a second lookup.
     - Run them and confirm they fail.
     - _Requirements: 01:6.2, 01:6.4, 01:6.5, 01:6.6, 01:6.7, 01:6.8_
     - _Properties: P1.24, P1.25, P1.26, P1.27_
-  - [ ] 1.4 Implement `sha256_hex`, `tech_poc_domain` and SafeTransport
+  - [x] 1.4 Implement `sha256_hex`, `tech_poc_domain` and SafeTransport
     - `common/hashing.py` `sha256_hex`; `puf/normalize.py` `tech_poc_domain` (text after the last `@`, or the whole value when there is none).
     - `common/http_safe.py` `SafeTransport`: resolve, reject the blocked ranges in the design, connect to the checked address with SNI and host name verification, follow at most 5 redirects by hand, refuse `https` to `http`, cap bodies at 5 MB, timeouts 10, 30 and 60 seconds, no cookies or credentials, the configured `User-Agent`.
     - A lint rule that bans direct use of `urllib3.PoolManager`, `requests` and `httpx` outside `common/http_safe.py`.
     - P1.17, P1.24, P1.25, P1.26 and P1.27 pass.
     - _Requirements: 01:3.8, 01:6.2, 01:6.4, 01:6.5, 01:6.6, 01:6.7, 01:6.8_
-  - [ ] 1.5 Implement the Fixture_Script
+  - [x] 1.5 Implement the Fixture_Script
     - `scripts/puf_fixture.py --plan-year {2026,2027}`: download through SafeTransport into `fixtures/puf/raw/`; compare the SHA-256 with the sidecar's `source_sha256` (seeded from `docs/sources/mr-puf-verified.md`); on a mismatch delete the download, report both hashes and write nothing else.
     - Redact per the design (email cell to its domain, nothing else changed), check no cell contains `@`, zip with the original entry name `machine-readable-url-puf.xlsx`, and write `fixtures/puf/<year>/machine-readable-url-puf-<year>-redacted.zip` with its `.source.json` holding every field in the design's Fixture layout.
     - P1.58 part one and P1.59 pass.
     - _Requirements: 01:15.2, 01:15.3_
-  - [ ] 1.6 Generate the redacted fixtures for both plan years
+  - [x] 1.6 Generate the redacted fixtures for both plan years
     - Run the script for 2026 and 2027. The real files land only in the gitignored `fixtures/puf/raw/`.
     - If either SHA-256 differs from the verified hash, stop and report; do not update the config or the verified doc.
     - `python scripts/kiro/fixture_check.py` and `python scripts/kiro/pii_lint.py --all` both pass; `git status` shows nothing under `fixtures/puf/raw/`.
     - _Requirements: 01:15.1, 01:15.2, 01:15.3_
-  - [ ] 1.7 Add the repository checks for Requirement 15
+  - [x] 1.7 Add the repository checks for Requirement 15
     - A CI step that fails unless `.gitignore` lists `fixtures/puf/raw/` and `git ls-files fixtures/puf/raw` is empty.
     - A CI step that runs the email check over `fixtures/` (excluding `fixtures/puf/raw/`), reusing the scanner in `scripts/kiro/pii_lint.py`, with example tests: a fixture containing `name@domain` fails, a bare domain passes.
     - _Requirements: 01:15.1, 01:15.5_
@@ -101,9 +101,10 @@ How to work through it:
 - [ ] 6. Normalizers
   - [ ] 6.1 Write the property tests for normalization
     - `test_normalize.py`: P1.13 (idempotence), P1.14 (text identifiers and state), P1.55 (numeric issuer ids rendered, never padded), P1.15 (index URLs never rewritten), P1.16 (`url_key` equivalence), P1.57 (cell text wins over hyperlink targets).
+    - `test_redaction.py`: P1.17 part two, `test_p1_17_row_status_unaffected_by_email` (`row_status` is the same with a valid email, an unreadable one or none; task 1.2 covered the domain function only).
     - `test_redaction.py`: P1.58 part two, `test_p1_58_redaction_preserves_normalized_output` (normalizing the redacted workbook equals normalizing the original in every column and row code).
     - _Requirements: 01:3.2, 01:3.3, 01:3.4, 01:3.5, 01:3.6, 01:3.7, 01:3.9, 01:3.10, 01:4.2, 01:15.3_
-    - _Properties: P1.13, P1.14, P1.15, P1.16, P1.55, P1.57, P1.58_
+    - _Properties: P1.13, P1.14, P1.15, P1.16, P1.17, P1.55, P1.57, P1.58_
   - [ ] 6.2 Implement the normalizers in `puf/normalize.py`
     - `state`, `issuer_id` (number rule then `^[0-9]{5}$`, ASCII only), `index_url`, `url_key`, hyperlink comparison, and the `row_status` rule from the design.
     - P1.13, P1.14, P1.15, P1.16, P1.55, P1.57 and both parts of P1.58 pass.

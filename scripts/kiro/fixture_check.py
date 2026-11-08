@@ -97,6 +97,11 @@ def check_puf_archive(path: Path) -> list[str]:
     sheets = [n for n in book.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)]
     if len(sheets) != 1:
         problems.append(f"{name}: expected one worksheet, found {len(sheets)}")
+    if "docProps/core.xml" in book.namelist():
+        core = book.read("docProps/core.xml").decode("utf-8", errors="replace")
+        for tag in ("dc:creator", "cp:lastModifiedBy"):
+            if re.search(rf"<{tag}>[^<]+</{tag}>", core):
+                problems.append(f"{name}: docProps/core.xml still names a person in {tag}; clear it")
     for part in book.namelist():
         if part.endswith(".xml") and (part == "xl/sharedStrings.xml" or part.startswith("xl/worksheets/")):
             text = book.read(part).decode("utf-8", errors="replace")

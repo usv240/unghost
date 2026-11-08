@@ -7,8 +7,10 @@ reporter to reports/junit/vitest.xml). Reports not changed since the last run ar
 A failure is logged when:
   - the test names a property: pytest functions `test_p<spec>_<n>_...` or a test name
     starting with `P<spec>.<n>` (see .kiro/steering/testing.md), and
-  - it is a real counterexample, not the expected red phase of test-first work: failures
-    raised as NotImplementedError, ImportError or ModuleNotFoundError are skipped.
+  - it is a real counterexample, not the expected red phase of test-first work and not a
+    problem with the test itself: failures raised as NotImplementedError, ImportError or
+    ModuleNotFoundError, and Hypothesis FailedHealthCheck, Unsatisfiable or InvalidArgument
+    errors, are skipped.
 
 Each new (property, counterexample) pair gets one `pbt-failure` line in .kiro/EVIDENCE.md
 with the commit. A GitHub issue is opened with the gh CLI when the repository has a
@@ -33,7 +35,11 @@ STATE = STATE_DIR / "pbt-evidence.json"
 PY_NAME = re.compile(r"test_p(\d+)_(\d+)(?:_|$)")
 TS_NAME = re.compile(r"\bP(\d+)\.(\d+)\b")
 VALIDATES = re.compile(r"Validates:\s*([0-9:.,\s]+)")
-NOT_A_BUG = re.compile(r"\b(NotImplementedError|ModuleNotFoundError|ImportError)\b")
+# Failures that say nothing about the code under test: the red phase of test-first work,
+# and Hypothesis rejecting the test itself (too much filtering, no valid inputs, bad arguments).
+NOT_A_BUG = re.compile(
+    r"\b(NotImplementedError|ModuleNotFoundError|ImportError|FailedHealthCheck|Unsatisfiable|InvalidArgument)\b"
+)
 COUNTEREXAMPLE = re.compile(r"(Falsifying (?:explicit )?example:.*?)(?:\n\s*\n|$)|(Counterexample:\s*\[.*?\])", re.S)
 
 

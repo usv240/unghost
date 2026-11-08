@@ -1,0 +1,12 @@
+{
+  "plan_year": "2026",
+  "source_url": "https://download.cms.gov/marketplace-puf/2026/machine-readable-url-puf.zip",
+  "source_sha256": "0e4defdf96866d41e9ddb76221ac726bb80dff95750754302271338548ec3dad",
+  "source_bytes": 18858,
+  "posted": "2026-05-20",
+  "redacted_sha256": "7e2ff47f406638573e14d76e22ef6b7738e67c121d370c4f1a81d78b5f3c6ece",
+  "redacted_bytes": 15702,
+  "redaction_rule": "Tech POC Email cells replaced by their lower-cased domain; the creator and lastModifiedBy document properties cleared; no other cell, type, row or sheet name changed",
+  "created_at": "2026-11-08T19:31:26Z",
+  "script_version": "0.1.0"
+}

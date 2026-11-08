@@ -1,0 +1,33 @@
+[project]
+name = "unghost-workspace"
+version = "0.0.0"
+description = "Workspace root for Unghost. The importable package lives in services/pipeline."
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = ["unghost"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+    "hypothesis>=6.120,<7",
+    "import-linter>=2.1,<3",
+    "moto[s3,dynamodb,sqs]>=5.0,<6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["services/pipeline"]
+
+[tool.uv.sources]
+unghost = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["properties", "services/pipeline/tests"]
+addopts = "-ra --strict-markers --junitxml=reports/junit/pytest.xml -m \"not smoke\""
+markers = [
+    "smoke: reaches CMS over the network and reads the real downloads in fixtures/puf/raw/; run with -m smoke",
+]
+junit_family = "xunit2"
+junit_logging = "out-err"
