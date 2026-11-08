@@ -1,0 +1,8 @@
+# One regular expression per line. A linter match whose text matches any of these is ignored.
+# Keep every entry narrow and say why. Never allowlist a real person's address or number.
+
+# Reserved example domains (RFC 2606)
+@example\.(com|org|net)$
+# GitHub's no-reply commit addresses and SSH remotes
+@users\.noreply\.github\.com$
+^git@github\.com$

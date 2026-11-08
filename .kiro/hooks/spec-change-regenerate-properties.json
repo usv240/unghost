@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Spec change: re-derive correctness properties",
+      "trigger": "PostFileSave",
+      "description": "When a spec's requirements.md is saved, re-derive the correctness properties and diff them against design.md, then record the result in the Kiro evidence log.",
+      "matcher": "\\.kiro[\\\\/]specs[\\\\/][^\\\\/]+[\\\\/]requirements\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec's requirements.md was just saved. For that spec only:\n1. Read requirements.md and design.md in the same folder. Follow .kiro/steering/testing.md for ids (criteria as <spec>:<req>.<n>, properties as P<spec>.<n>).\n2. Re-derive the correctness properties the acceptance criteria imply. Do not edit design.md.\n3. Compare them with the properties in design.md and list three groups: added (a criterion with no property and no entry in \"Not property tested\"), removed (a property whose Validates line cites a criterion that no longer exists or is retired), changed (a criterion whose meaning changed so its property no longer matches). Use criterion and property ids, one line each. Never propose renumbering; retired numbers stay retired.\n4. If all three groups are empty, say \"Properties match requirements\" and stop.\n5. Otherwise show the three groups to the user and ask before changing design.md.\n6. Record the outcome by running: python scripts/kiro/evidence.py --kind spec --ref \"<spec folder>/requirements.md\" --sentence \"<one sentence with the counts of added, removed and changed>\". Never edit .kiro/EVIDENCE.md directly."
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Keep one line ending everywhere: Windows editors, Linux CI, Kiro Crew.
+* text=auto eol=lf
+
+# Binaries, never converted or diffed as text
+*.zip binary
+*.xlsx binary
+*.parquet binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+*.pdf binary

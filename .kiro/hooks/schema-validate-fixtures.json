@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Validate fixtures",
+      "trigger": "PostFileSave",
+      "description": "When a file under fixtures/ is saved (never fixtures/puf/raw/), check its source sidecar, hashes, the redacted PUF workbook rules and the index file shape.",
+      "matcher": "(^|[\\\\/])fixtures[\\\\/](?!puf[\\\\/]raw[\\\\/])",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/fixture_check.py --hook \"{{filePath}}\"",
+        "timeout": 60
+      }
+    }
+  ]
+}

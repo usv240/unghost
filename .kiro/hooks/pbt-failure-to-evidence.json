@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Property failure to evidence",
+      "trigger": "PostToolUse",
+      "description": "After a shell command, read new JUnit reports in reports/junit/ and append each new property-test counterexample to .kiro/EVIDENCE.md with the commit, opening a GitHub issue when a GitHub remote exists.",
+      "matcher": "^execute_(bash|pwsh)$",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/pbt_evidence.py",
+        "timeout": 60
+      }
+    }
+  ]
+}

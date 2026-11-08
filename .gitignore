@@ -1,0 +1,42 @@
+# Raw CMS MR-PUF downloads hold personal work email addresses of issuer staff.
+# Only redacted copies are committed (spec 01, Requirement 15).
+fixtures/puf/raw/
+
+# Kiro hook run state (dedupe markers). The Kiro evidence log itself is committed.
+.kiro/hooks/state/
+
+# Local pipeline output (unghost puf ... --out ./out). data/ is committed: it holds data/schemas/.
+out/
+
+# Test reports read by the pbt-failure-to-evidence hook
+reports/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Node and CDK
+node_modules/
+.next/
+coverage/
+cdk.out/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/

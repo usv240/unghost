@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Copy rules",
+      "trigger": "PostFileSave",
+      "description": "When product copy under content/ or letter templates is saved, fail on em and en dashes, emojis, exclamation marks and words to avoid, and check every glossary reference points at an entry in content/glossary.json.",
+      "matcher": "(^|[\\\\/])(content|services[\\\\/]letters[\\\\/]templates)[\\\\/].*\\.(md|tsx|json)$",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/copy_lint.py --hook \"{{filePath}}\"",
+        "timeout": 60
+      }
+    }
+  ]
+}

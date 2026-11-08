@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Call script change: re-verify",
+      "trigger": "PostFileSave",
+      "description": "When the verification call script changes, re-run the disclosure and no-PHI properties and record a sample transcript reference in the Kiro evidence log.",
+      "matcher": "(^|[\\\\/])services[\\\\/]calls[\\\\/]script[\\\\/]",
+      "action": {
+        "type": "agent",
+        "prompt": "The verification call script under services/calls/script/ changed. Follow .kiro/steering/calling-rules.md and legal.md.\n1. Run only the spec 12 property tests for disclosure-first, no patient identifiers, no licensed-role words and the 90 second limit (pytest -m \"calls_script\" --junitxml=reports/junit/pytest.xml, or the ids listed in .kiro/specs/12-verification-calls/design.md). If spec 12 tests do not exist yet, say so and stop.\n2. Render one sample transcript from the new script with the test harness (never place a real call) and save it under reports/call-script/.\n3. Record the result by running: python scripts/kiro/evidence.py --kind hook --ref \"services/calls/script\" --sentence \"<script version, pass or fail counts, sample transcript path>\". Never edit .kiro/EVIDENCE.md directly.\n4. If any property failed, show the failing property and counterexample and do not change the script yourself."
+      }
+    }
+  ]
+}

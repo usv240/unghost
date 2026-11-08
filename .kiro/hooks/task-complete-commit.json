@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Commit finished task",
+      "trigger": "PostTaskExec",
+      "description": "When a spec task is completed, log it to .kiro/EVIDENCE.md, check fixtures, secrets and the append-only log, then make one conventional commit carrying the spec and task id.",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/task_commit.py",
+        "timeout": 120
+      }
+    }
+  ]
+}

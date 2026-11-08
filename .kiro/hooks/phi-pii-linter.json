@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block commits with secrets or personal data",
+      "trigger": "PreToolUse",
+      "description": "Before a shell command runs, if it is a git commit, scan the staged files for secrets, SSNs, dates of birth, member ids, email addresses and phone numbers outside fixtures/, and block the commit (exit 2) on any match.",
+      "matcher": "^execute_(bash|pwsh)$",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/pii_lint.py --hook",
+        "timeout": 60
+      }
+    }
+  ]
+}
