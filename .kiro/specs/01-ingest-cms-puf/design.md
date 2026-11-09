@@ -6,6 +6,8 @@
 |---|---|---|
 | 1 | Nov 7, 2026 | First draft; assumed a CSV |
 | 2 | Nov 7, 2026 | Aligned with `docs/sources/mr-puf-verified.md`. XLSX reader replaces the CSV reader. Numeric `Issuer ID` rendering. Plan years 2026 and 2027 configured with verified hashes. Redacted fixtures and the Fixture_Script. Only the Run_Coordinator appends evidence. One `probe_all` Lambda replaces the per-host Map (the Map pattern moves to spec 02, where files are large). Module names in US English (`normalize.py`, `summarize_probe`). Properties P1.7, P1.8 and P1.11 retired; P1.51 to P1.61 added; nothing renumbered |
+| 3 | Nov 8, 2026 | Redaction also clears the `creator` and `lastModifiedBy` document properties (01:15.3), refuses workbooks with formulas, and writes sidecars as `<fixture>.zip.source.json`. Recorded in this table in revision 4; the design text was changed on Nov 8 |
+| 4 | Nov 9, 2026 | Evidence anchor: 01:11.9 and P1.62 added, with the anchor storage layout, the `Anchor` model and the publish and verify algorithm. P1.43 now says the final line needs a witness (the head hint or an anchor). P1.5 gains the unsafe-entry-name clause that its algorithm paragraph already had. Traceability regenerated. No property renumbered or reused |
 
 ## Overview
 
@@ -79,7 +81,7 @@ Python 3.12 package `unghost` under `services/pipeline/src/unghost/`. All module
 | Index_Prober | `puf/probe.py`, `puf/schedule.py`, `puf/classify.py` | classify and schedule pure | Retry loop, per-host and per-run budgets, the in-process scheduler; `classify(hops) -> ProbeResult` |
 | Finding_Builder | `puf/findings.py` | yes | Rows plus probe results to findings and summary |
 | Handoff_Publisher | `puf/handoff.py` | key derivation pure | Build messages, write `handoff.jsonl`, send to SQS in batches of 10 |
-| Evidence_Writer | `evidence/writer.py` | link logic pure | `append(kind, ref, payload_hash) -> EvidenceLine`, `verify() -> VerifyReport` |
+| Evidence_Writer | `evidence/writer.py` | link logic pure | `append(kind, ref, payload_hash) -> EvidenceLine`, `verify(anchor=None) -> VerifyReport`, `publish_anchor() -> Anchor \| None` (reading, `verify_chain` and `latest_anchor` live in `evidence/chain.py`) |
 | Run_Coordinator | `puf/coordinator.py` | no | Lock, run record, manifest compare-and-swap, every evidence append, metrics, alarm metric |
 | Ingest_CLI | `cli/main.py` (entry point `unghost`) | no | `argparse` commands from 01:12.1 wired to the same coordinator with `LocalBlobStore` and a local queue file |
 | Fixture_Script | `scripts/puf_fixture.py` (outside the package) | redaction pure | Downloads the real archive into `fixtures/puf/raw/`, checks its SHA-256, writes the redacted fixture and its sidecar (Requirement 15) |
@@ -176,6 +178,12 @@ class HandoffMessage(TypedDict):
 
 class EvidenceLine(TypedDict):
     seq: int; ts: str; kind: str; ref: str; payload_hash: str; prev_hash: str
+
+class Anchor(TypedDict):
+    seq: int            # the chain's last line when the anchor was published
+    line_hash: str      # sha256 of that line's canonical form
+    utc_date: str       # YYYY-MM-DD, the UTC date of that line's ts (the day the chain grew)
+    published_at: str   # UTC ISO 8601 with Z, when the anchor was written
 ```
 
 Evidence `kind` values used here: `source` (archive), `normalized` (parquet), `findings`, `handoff`, `source-fetch-failed`.
@@ -196,6 +204,7 @@ sources/puf/plan_year=<yyyy>/probes/run=<run_id>/handoff.jsonl
 sources/manifest/cms-mr-puf-<yyyy>.json
 evidence/chain/<seq, 12 digits>.json
 evidence/head.json
+evidence/anchors/<seq, 12 digits>.json     the only part of evidence/ that is publicly readable (01:11.9)
 ```
 
 Every key under `raw/`, `sources/` (except the manifest) and `evidence/chain/` is written once with `put_if_absent`. The bucket policy denies `PutObject` without `If-None-Match` on those prefixes and denies `DeleteObject` to every pipeline role. Versioning stays on.
@@ -353,7 +362,18 @@ Called only by the Run_Coordinator (01:11.8).
 3. `put_if_absent(evidence/chain/<seq>.json, canonical(line))`. On a conflict, go back to step 1. Give up after 10 conflicts and fail the run.
 4. Best-effort `put_if_match` of the head hint. A failure here is harmless.
 
-`verify()` walks `seq = 0, 1, 2, ...` until the first missing slot, recomputing each link, and returns `{ intact, length, first_broken_seq, reason }`.
+`verify()` walks `seq = 0, 1, 2, ...` until the first missing slot, recomputing each link, and returns `{ intact, length, first_broken_seq, reason }`. It also checks that no slot is missing while later slots exist, and checks the head hint and an optional anchor as witnesses for the lines they name.
+
+### Evidence anchor (01:11.9)
+
+Each line commits to the one before it, so a change to any line but the last breaks a later link. The last line has no successor, so a change to it is visible only to a witness outside the chain. The head hint is such a witness only while it is trusted, and it sits in the same bucket. An anchor is the same fact published where the writer cannot rewrite it.
+
+- Layout: `evidence/anchors/<seq, 12 digits>.json` holds an `Anchor`, written once with `put_if_absent`. `utc_date` is the UTC date of the anchored line's `ts`, so a run that crosses midnight still anchors the day the chain grew. This prefix is the only part of `evidence/` served publicly (task 17.1), so the status page and `GET /sources` (spec 10) can show the newest anchor and anyone can compare it with the chain.
+- Publish: after its last append, and only when the run appended, the Run_Coordinator calls `publish_anchor()`. It finds the tip with the same probe as append and writes the anchor named by the tip's `seq`. If that anchor already exists the tip has not moved since it was published; nothing is written and the call returns `None`. Every run that appended ends with this step, so the newest anchor of each UTC day names the last line appended that day, and `NightlyRefresh` needs no separate step.
+- Newest anchor: `latest_anchor(store)` in `chain.py` lists `evidence/anchors/` and returns the anchor with the highest `seq`, or `None`.
+- Verify: `verify(anchor=...)` treats an anchor like the head hint. The line it names must exist and hash to `line_hash`; a changed final line is reported at its own `seq`; an anchor naming a line beyond the chain reports the removed tail at the first missing `seq`. An anchor older than the tip, with a correct hash, leaves the chain intact.
+- Limits: an anchor does not stop someone with write access to the bucket from removing both the chain tail and the anchor. IAM denies `DeleteObject`, the bucket policy denies overwrites (task 17.1), and the copy of the newest anchor shown on the status page is the check that does not depend on the bucket.
+
 
 ## Error handling
 
@@ -392,7 +412,7 @@ Validates: 01:1.4
 **P1.4 Failures never move the manifest.** For any valid starting state and any single failure injected at download, archive check, workbook check, header check, parquet write, summary write or evidence append, the manifest after the run is byte-identical to before. A download failure appends exactly one `source-fetch-failed` evidence line, through the Run_Coordinator.
 Validates: 01:1.5, 01:1.7, 01:1.8, 01:2.4, 01:5.4
 
-**P1.5 Archive limits hold whatever the archive claims.** For any generated zip (entry counts, names including `..`, declared and real sizes, compression ratios), the archive is accepted iff it is at most 10 MB, has exactly one `.xlsx` entry, and that entry expands to at most 50 MB; the number of bytes extracted never exceeds 50 MB plus one read chunk; other entries are listed and never extracted.
+**P1.5 Archive limits hold whatever the archive claims.** For any generated zip (entry counts, names including `..`, declared and real sizes, compression ratios), the archive is accepted iff it is at most 10 MB, no entry name contains `..` or starts with `/`, it has exactly one `.xlsx` entry, and that entry expands to at most 50 MB; the number of bytes extracted never exceeds 50 MB plus one read chunk; other entries are listed and never extracted.
 Validates: 01:1.7
 
 **P1.6 Local file and URL ingest agree.** For any archive, ingesting it from a local path and from a fake URL yields byte-identical parquet; the source versions differ only in `url` and `fetched_at`.
@@ -521,7 +541,7 @@ Validates: 01:10.6, 01:10.7
 
 ### Evidence chain
 
-**P1.43 Chain integrity and tamper detection.** For any sequence of appends, `verify()` reports intact with the right length. For any single tampering (change one field of one line, delete a line, swap two lines, insert a forged line), `verify()` reports not intact and `first_broken_seq` equals the earliest affected sequence number.
+**P1.43 Chain integrity and tamper detection.** For any sequence of appends, `verify()` reports intact with the right length. For any single tampering (change one field of one line, delete a line, swap two lines, insert a forged line), `verify()` reports not intact and `first_broken_seq` equals the earliest affected sequence number, provided the final line has a witness: the head hint or an anchor (P1.62). A change to the final line alone, with neither witness, is undetectable, and an example test documents that limit.
 Validates: 01:11.1, 01:11.2, 01:11.5
 
 **P1.44 Canonical hashing.** For any JSON value, `canonical` is idempotent and independent of key order and insignificant whitespace in the input, and agrees with the RFC 8785 published test vectors (kept as example tests).
@@ -582,6 +602,11 @@ Validates: 01:13.5, 01:1.9
 **P1.61 Changed-since-verified is a flag, not a gate.** For any configured verified hash and any downloaded archive, the summary carries `CHANGED_SINCE_VERIFIED` with both hashes iff they differ, `matches_verified` in the manifest is the negation, and the normalized output is identical to what an ingest with a matching configured hash would produce.
 Validates: 01:1.10
 
+### Added in revision 4
+
+**P1.62 An anchor catches a change to the final line.** For any sequence of runs, each appending zero or more lines at generated times across several UTC dates: a run that appended publishes exactly one anchor `{ seq, line_hash, utc_date, published_at }` whose `seq` is the chain's last line, whose `line_hash` is that line's hash and whose `utc_date` is the UTC date of that line's `ts`; a run that appended nothing publishes none; a published anchor is never changed; and for every UTC date on which the chain grew, the newest anchor with that `utc_date` names the last line appended on that date, including when the run that appended it ended after midnight. For any chain of one or more lines and any change to the final line, with the head hint missing or stale, `verify` against the newest anchor reports not intact with `first_broken_seq` equal to the final line's sequence number. Against an anchor older than the tip with a correct hash it reports intact, and against an anchor naming a line beyond the chain it reports the removed tail at the first missing sequence number.
+Validates: 01:11.9, 01:11.5
+
 ### Not property tested
 
 | Criterion | How it is tested instead | Why |
@@ -603,7 +628,7 @@ Validates: 01:1.10
 
 Generated from the `Validates:` lines and the table above. One row per acceptance criterion; retired criteria keep their row.
 
-Totals: 104 criteria in 15 requirements (100 active, 4 retired); 58 active properties numbered P1.1 to P1.61, with P1.7, P1.8 and P1.11 retired (replaced by P1.53, P1.54 and P1.52). Retired numbers are not reused.
+Totals: 105 criteria in 15 requirements (101 active, 4 retired); 59 active properties numbered P1.1 to P1.62, with P1.7, P1.8 and P1.11 retired (replaced by P1.53, P1.54 and P1.52). Retired numbers are not reused.
 
 | Criterion | Status | Properties | Other tests |
 |---|---|---|---|
@@ -689,10 +714,11 @@ Totals: 104 criteria in 15 requirements (100 active, 4 retired); 58 active prope
 | 01:11.2 | active | P1.43 | none |
 | 01:11.3 | active | P1.44 | none |
 | 01:11.4 | active | P1.45 | none |
-| 01:11.5 | active | P1.43 | none |
+| 01:11.5 | active | P1.43, P1.62 | none |
 | 01:11.6 | active | P1.46 | none |
 | 01:11.7 | active | P1.47 | none |
 | 01:11.8 | active | none | `import-linter` contract in CI (only `unghost.puf.coordinator` imports `unghost.evidence.writer`), plus a CDK assertion that only `fetch_puf` and `summarize_probe` can write `evidence/` |
+| 01:11.9 | active | P1.62 | none |
 | 01:12.1 | active | none | Example tests per command |
 | 01:12.2 | active | P1.6 | none |
 | 01:12.3 | active | P1.48 | none |
@@ -732,7 +758,7 @@ Totals: 104 criteria in 15 requirements (100 active, 4 retired); 58 active prope
 ## Security
 
 - `SafeTransport` is the only HTTP client in the pipeline; a lint rule bans direct `urllib3.PoolManager`, `requests` and `httpx` imports elsewhere. The Fixture_Script also uses it.
-- IAM per function: `fetch_puf` may `GetObject` and conditional `PutObject` on `raw/puf/*`, `sources/puf/*`, `sources/manifest/*` and `evidence/*`; `probe_all` may read the current parquet and write only `raw/index/*` and its run's `results.jsonl`, with no access to `evidence/`; `summarize_probe` may write its run's prefix, the manifest and `evidence/*`, and `sqs:SendMessage` on one queue. No role has `DeleteObject`.
+- IAM per function: `fetch_puf` may `GetObject` and conditional `PutObject` on `raw/puf/*`, `sources/puf/*`, `sources/manifest/*` and `evidence/*`; `probe_all` may read the current parquet and write only `raw/index/*` and its run's `results.jsonl`, with no access to `evidence/`; `summarize_probe` may write its run's prefix, the manifest and `evidence/*`, and `sqs:SendMessage` on one queue. No role has `DeleteObject`. `evidence/anchors/*` is the only part of `evidence/` that is publicly readable; `evidence/chain/*` and `evidence/head.json` are not.
 - `raw/puf/` holds personal work emails: `data-class=sensitive`, not reachable through CloudFront, never copied into presets or public downloads.
 - XML parsing refuses DTDs and entities (01:1.8); workbook parts are size-capped before parsing.
 - Lambdas run outside a VPC (no NAT cost); the address checks in `SafeTransport` are the SSRF control.

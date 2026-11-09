@@ -63,7 +63,7 @@ How to work through it:
     - P1.1 and P1.44 pass.
     - _Requirements: 01:1.1, 01:6.10, 01:11.3, 01:14.1_
 
-- [x] 3. Evidence_Writer
+- [ ] 3. Evidence_Writer
   - [x] 3.1 Write the evidence chain property tests
     - `test_evidence.py`: P1.43 (integrity and tamper detection) and P1.45 (a stateful test with up to 8 writers, conditional-write conflicts and stale head hints).
     - _Requirements: 01:11.1, 01:11.2, 01:11.4, 01:11.5_
@@ -76,6 +76,11 @@ How to work through it:
     - An `import-linter` contract: inside `unghost`, only `unghost.puf.coordinator` may import `unghost.evidence.writer`. Add it to CI and show it failing on a deliberate violation in a throwaway branch, then remove the violation.
     - _Requirements: 01:11.8_
 
+  - [ ] 3.4 Publish evidence anchors (added in revision 4, not yet done)
+    - Test first, `test_evidence_anchor.py`: P1.62 over generated runs across UTC dates (including a run that ends after midnight), a change to the final line caught with the head hint missing or stale, an older anchor leaving the chain intact, an anchor beyond the chain reporting the removed tail, and anchors never changed.
+    - Then `chain.anchor_key`, `chain.latest_anchor` and `EvidenceWriter.publish_anchor()` per the design (Evidence anchor). `verify(anchor=...)` already accepts an anchor.
+    - _Requirements: 01:11.9, 01:11.5_
+    - _Properties: P1.62_
 - [x] 4. Archive and workbook safety checks
   - [x] 4.1 Write the property tests for archive and workbook limits
     - `test_archive.py`: P1.5 over generated zips (entry counts, `..` names, declared versus real sizes, compression ratios).
@@ -88,38 +93,38 @@ How to work through it:
     - P1.5 and P1.56 pass.
     - _Requirements: 01:1.7, 01:1.8_
 
-- [ ] 5. Worksheet reading and cell typing
-  - [ ] 5.1 Write the property tests for reading the worksheet
+- [x] 5. Worksheet reading and cell typing
+  - [x] 5.1 Write the property tests for reading the worksheet
     - `test_worksheet.py`: P1.51 (first worksheet whatever its name), P1.52 (header row and row numbers), P1.53 (workbook round trip), P1.54 (unsupported cell types affect only their row; `True` is never 1), P1.9 (header order, case, spacing, aliases, extras), P1.10 (missing headers named exactly), P1.12 (raw values and types kept).
     - _Requirements: 01:2.3, 01:2.4, 01:2.5, 01:2.8, 01:2.9, 01:2.10, 01:2.11, 01:3.1_
     - _Properties: P1.9, P1.10, P1.12, P1.51, P1.52, P1.53, P1.54_
-  - [ ] 5.2 Implement reading in `puf/parse.py`
+  - [x] 5.2 Implement reading in `puf/parse.py`
     - Load with `data_only=True, keep_links=False`; read `worksheets[0]` and warn `EXTRA_WORKSHEETS`; header is the first non-empty row; map headers with the configured aliases; skip empty rows; type cells in the design's order (empty, error, boolean, date, number, text); keep `RawCell` text and type; identify rows by worksheet row number; formulas read by cached result.
     - P1.9, P1.10, P1.12, P1.51, P1.52, P1.53 and P1.54 pass.
     - _Requirements: 01:2.3, 01:2.4, 01:2.5, 01:2.8, 01:2.9, 01:2.10, 01:2.11, 01:3.1_
 
-- [ ] 6. Normalizers
-  - [ ] 6.1 Write the property tests for normalization
+- [x] 6. Normalizers
+  - [x] 6.1 Write the property tests for normalization
     - `test_normalize.py`: P1.13 (idempotence), P1.14 (text identifiers and state), P1.55 (numeric issuer ids rendered, never padded), P1.15 (index URLs never rewritten), P1.16 (`url_key` equivalence), P1.57 (cell text wins over hyperlink targets).
-    - `test_redaction.py`: P1.17 part two, `test_p1_17_row_status_unaffected_by_email` (`row_status` is the same with a valid email, an unreadable one or none; task 1.2 covered the domain function only).
+    - `test_normalize.py`: P1.17 part two, `test_p1_17_an_unreadable_or_missing_email_never_changes_the_row_status` (`row_status` is the same with a valid email, an unreadable one or none; task 1.2 covered the domain function only).
     - `test_redaction.py`: P1.58 part two, `test_p1_58_redaction_preserves_normalized_output` (normalizing the redacted workbook equals normalizing the original in every column and row code).
     - _Requirements: 01:3.2, 01:3.3, 01:3.4, 01:3.5, 01:3.6, 01:3.7, 01:3.9, 01:3.10, 01:4.2, 01:15.3_
     - _Properties: P1.13, P1.14, P1.15, P1.16, P1.17, P1.55, P1.57, P1.58_
-  - [ ] 6.2 Implement the normalizers in `puf/normalize.py`
+  - [x] 6.2 Implement the normalizers in `puf/normalize.py`
     - `state`, `issuer_id` (number rule then `^[0-9]{5}$`, ASCII only), `index_url`, `url_key`, hyperlink comparison, and the `row_status` rule from the design.
     - P1.13, P1.14, P1.15, P1.16, P1.55, P1.57 and both parts of P1.58 pass.
     - _Requirements: 01:3.2, 01:3.3, 01:3.4, 01:3.5, 01:3.6, 01:3.7, 01:3.9, 01:3.10, 01:4.2_
 
-- [ ] 7. Duplicates, shared index sets and the parquet table
-  - [ ] 7.1 Write the property tests for the table
+- [x] 7. Duplicates, shared index sets and the parquet table
+  - [x] 7.1 Write the property tests for the table
     - `test_table.py`: P1.18 (duplicate flags), P1.19 (shared index sets), P1.20 (row conservation), P1.21 (deterministic, sorted parquet).
     - _Requirements: 01:4.1, 01:4.3, 01:5.1, 01:5.2, 01:5.3_
     - _Properties: P1.18, P1.19, P1.20, P1.21_
-  - [ ] 7.2 Implement duplicates, shared sets and the parquet writer
+  - [x] 7.2 Implement duplicates, shared sets and the parquet writer
     - Explicit `pyarrow` schema with identifier columns as `string`, `zstd` level 3, dictionary encoding on `state` only, one row group, sort by `state`, `issuer_id`, `row_number`.
     - P1.18, P1.19, P1.20 and P1.21 pass.
     - _Requirements: 01:4.1, 01:4.3, 01:5.1, 01:5.2, 01:5.3_
-  - [ ] 7.3 Example tests over the redacted fixtures
+  - [x] 7.3 Example tests over the redacted fixtures
     - 2026: 346 rows, 30 states, 108 distinct `url_key` values, 89 hosts, and zero `http` URLs, empty URLs and duplicate rows. 2027: 317 rows, 29 states, Oregon absent. Sheet names `05.20.2026 MR PUF` and `10.30.2026 MR PUF`.
     - _Requirements: 01:2.8, 01:4.1, 01:4.3, 01:5.3_
 
@@ -140,8 +145,9 @@ How to work through it:
     - `puf/config.py`: the 2026 and 2027 rows, header aliases, limits, `default_plan_year`.
     - `puf/fetch.py`: download through SafeTransport with the retry policy, or read a local file; source versions; verified-hash comparison. Returns artifact references; does not touch the evidence chain.
     - `puf/coordinator.py` ingest path: the lock (DynamoDB conditional put, local `O_EXCL` file), run record, archive and normalized-table evidence lines, manifest compare-and-swap with 3 retries, `UNCHANGED`, `SourceFetchFailed`, `CHANGED_SINCE_VERIFIED`.
+    - When the run appended to the evidence chain, end it with `publish_anchor()` (01:11.9, needs task 3.4); an ingest run that is `UNCHANGED` appended nothing and publishes no anchor.
     - P1.2, P1.3, P1.4, P1.6, P1.22, P1.33, P1.49 and P1.61 pass.
-    - _Requirements: 01:1.1, 01:1.2, 01:1.3, 01:1.4, 01:1.5, 01:1.6, 01:1.9, 01:1.10, 01:5.4, 01:5.5, 01:5.6, 01:8.1, 01:8.2, 01:8.3, 01:13.1, 01:13.2_
+    - _Requirements: 01:1.1, 01:1.2, 01:1.3, 01:1.4, 01:1.5, 01:1.6, 01:1.9, 01:1.10, 01:5.4, 01:5.5, 01:5.6, 01:8.1, 01:8.2, 01:8.3, 01:11.9, 01:13.1, 01:13.2_
 
 - [ ] 10. Probe classification
   - [ ] 10.1 Write the property tests for classification
@@ -193,8 +199,9 @@ How to work through it:
     - _Properties: P1.46, P1.47, P1.50, P1.60_
   - [ ] 14.2 Implement the probe path in `puf/coordinator.py`
     - Probe without fetch on the current manifest version; findings, summary, handoff and their evidence lines; manifest `last_probe`; metrics in `Unghost/Pipeline`; `ProbeReachabilityDrop`; one run per configured plan year when none is given.
+    - End a probe run that appended with `publish_anchor()`, and publish none when the run appended nothing (01:11.9). Add a coordinator-level test for both cases to `test_coordinator.py`.
     - P1.46, P1.47, P1.50 and P1.60 pass.
-    - _Requirements: 01:11.6, 01:13.3, 01:13.5, 01:14.1, 01:14.2, 01:14.3, 01:14.4_
+    - _Requirements: 01:11.6, 01:11.9, 01:13.3, 01:13.5, 01:14.1, 01:14.2, 01:14.3, 01:14.4_
   - [ ] 14.3 Example tests for metrics and manifest fields
     - A fake metrics sink receives exactly the metric names in the design; the manifest carries `fetched_at`, SHA-256 and `last_probe.completed_at`.
     - _Requirements: 01:14.2, 01:14.4_
@@ -217,8 +224,9 @@ How to work through it:
     - `IngestPuf`: an optional plan year leads to a Map over configured plan years; lock, `fetch_puf`, `probe_all`, `summarize_probe`; `release_lock` on every path including the catch; 2.5 hour timeout.
     - IAM: only the `fetch_puf` and `summarize_probe` roles can write `evidence/`; `probe_all` cannot; no role has `DeleteObject`.
     - Bucket policy denies `PutObject` without `If-None-Match` on the write-once prefixes; `raw/puf/` tagged `data-class=sensitive` and not behind CloudFront.
+    - Only `evidence/anchors/*` is publicly readable (CloudFront origin access); `evidence/chain/*` and `evidence/head.json` are not; no role can overwrite or delete an anchor (01:11.9).
     - SQS queue with a DLQ; the three alarms with names per `aws.md`; tags per `aws.md`.
-    - _Requirements: 01:11.8, 01:13.3, 01:13.4, 01:13.5, 01:14.2, 01:14.3_
+    - _Requirements: 01:11.8, 01:11.9, 01:13.3, 01:13.4, 01:13.5, 01:14.2, 01:14.3_
   - [ ] 17.2 Implement the stack and the Lambda handlers
     - `infra/lib/pipeline/ingest-puf-stack.ts`; thin handlers `fetch_puf.py`, `probe_all.py`, `summarize_probe.py`, `lock.py` in `services/pipeline/src/unghost/handlers/`; `probe_all` timeout 15 minutes; CDK Nag clean with reasons for any suppression.
     - The assertion tests pass.

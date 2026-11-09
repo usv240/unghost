@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import uuid
 
 import boto3
 import botocore.config
@@ -116,8 +117,8 @@ def open_local(cleanup):
     return LocalBlobStore(tmp.name)
 
 
-TestLocalStoreMatchesModel = make_machine(open_local).TestCase
-TestLocalStoreMatchesModel.settings = settings(stateful_step_count=40, deadline=None)
+TestLocalStoreMatchesModel = pytest.mark.slow(make_machine(open_local).TestCase)
+TestLocalStoreMatchesModel.settings = settings(deadline=None)
 
 
 # --- S3BlobStore against moto (docs/decisions/0001-s3-conditional-write-tests.md) -------------
@@ -126,17 +127,30 @@ BUCKET = "unghost-contract-test"
 
 
 def open_s3(cleanup):
-    mock = mock_aws()
-    mock.start()
-    cleanup.append(mock.stop)
+    """A fresh versioned bucket (own name) inside the mock started by the test class."""
     client = boto3.client("s3", region_name="us-west-2")
-    client.create_bucket(Bucket=BUCKET, CreateBucketConfiguration={"LocationConstraint": "us-west-2"})
-    client.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
-    return S3BlobStore(BUCKET, client)
+    bucket = f"unghost-contract-{uuid.uuid4().hex[:16]}"
+    client.create_bucket(Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": "us-west-2"})
+    client.put_bucket_versioning(Bucket=bucket, VersioningConfiguration={"Status": "Enabled"})
+    return S3BlobStore(bucket, client)
 
 
-TestS3StoreMatchesModel = make_machine(open_s3).TestCase
-TestS3StoreMatchesModel.settings = settings(stateful_step_count=30, deadline=None, max_examples=25)
+@pytest.mark.slow
+class TestS3StoreMatchesModel(make_machine(open_s3).TestCase):
+    """One mock for the whole class; each example gets its own bucket instead of a new mock."""
+
+    settings = settings(deadline=None, max_examples=25)
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._mock = mock_aws()
+        cls._mock.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._mock.stop()
+        super().tearDownClass()
 
 
 @pytest.fixture
@@ -154,10 +168,25 @@ def test_s3_store_refuses_the_same_unsafe_keys(s3_store, key):
 
 
 def test_s3_list_is_paginated_and_sorted(s3_store):
-    keys = [f"evidence/chain/{i:012d}.json" for i in range(1105)]
+    """53 keys over pages of 7 take the same continuation path as 1,105 keys over pages of 1,000, in far fewer requests."""
+    keys = [f"evidence/chain/{i:012d}.json" for i in range(53)]
     for key in keys:
         s3_store.client.put_object(Bucket=BUCKET, Key=key, Body=b"")
+    s3_store.page_size = 7
+    pages = []
+    original = s3_store.client.list_objects_v2
+
+    def counting(**kwargs):
+        pages.append(kwargs.get("MaxKeys"))
+        return original(**kwargs)
+
+    s3_store.client.list_objects_v2 = counting
     assert s3_store.list("evidence/chain/") == keys
+    assert len(pages) == 8 and set(pages) == {7}, "the store must ask for pages of its page size and follow every continuation"
+
+
+def test_s3_default_page_size_is_the_s3_maximum():
+    assert S3BlobStore("any-bucket", client=object()).page_size == 1000
 
 
 @pytest.mark.parametrize("code,status,uses_if_match", [

@@ -34,3 +34,13 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#4` | Task 4 done: Archive and workbook safety checks |
 | 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#4.1` | Task 4.1 done: Write the property tests for archive and workbook limits |
 | 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#4.2` | Task 4.2 done: Implement the checks |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#5` | Task 5 done: Worksheet reading and cell typing |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#5.1` | Task 5.1 done: Write the property tests for reading the worksheet |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#5.2` | Task 5.2 done: Implement reading in `puf/parse.py` |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#6` | Task 6 done: Normalizers |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#6.1` | Task 6.1 done: Write the property tests for normalization |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#6.2` | Task 6.2 done: Implement the normalizers in `puf/normalize.py` |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7` | Task 7 done: Duplicates, shared index sets and the parquet table |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7.1` | Task 7.1 done: Write the property tests for the table |
+| 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7.2` | Task 7.2 done: Implement duplicates, shared sets and the parquet writer |
+| 2026-11-09T14:23:14Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7.3` | Task 7.3 done: Example tests over the redacted fixtures |

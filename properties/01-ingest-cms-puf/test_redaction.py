@@ -82,6 +82,7 @@ def _parts_text(data: bytes) -> dict[str, str]:
         return {n: archive.read(n).decode("utf-8", "replace") for n in archive.namelist()}
 
 
+@pytest.mark.slow
 @given(generated=mr_puf_workbooks())
 @example(  # Found by Hypothesis on Nov 8, 2026: an Excel error cell arrives as str "#N/A" and was cleared.
     generated=GeneratedWorkbook(
@@ -119,6 +120,7 @@ def test_p1_58_redaction_preserves_cells(generated, puf_fixture_script):
             assert new == old, f"{key} changed from {old!r} to {new!r}"
 
 
+@pytest.mark.slow
 @given(generated=mr_puf_workbooks(), stray=emails(), where=st.sampled_from(["data", "header", "extra_sheet"]),
        pick=st.integers(0, 10**6))
 def test_p1_58_refuses_when_at_sign_is_outside_the_email_column(generated, stray, where, pick, puf_fixture_script):
@@ -140,6 +142,7 @@ def test_p1_58_refuses_when_at_sign_is_outside_the_email_column(generated, stray
         puf_fixture_script.redact_workbook(generated.to_bytes())
 
 
+@pytest.mark.slow
 @given(generated=mr_puf_workbooks())
 def test_p1_58_refuses_without_an_email_header(generated, puf_fixture_script):
     """P1.58 | Validates: 01:15.3 | Without a Tech POC Email header there is nothing safe to redact."""
@@ -153,3 +156,25 @@ def test_p1_58_refuses_without_an_email_header(generated, puf_fixture_script):
             row[generated.email_column - 1] = None
     with pytest.raises(puf_fixture_script.RedactionRefused):
         puf_fixture_script.redact_workbook(generated.to_bytes())
+
+
+# --- P1.58 part two: redaction changes nothing the pipeline keeps (needs the parser, tasks 5 and 6) ----
+
+
+def normalized_view(workbook_bytes: bytes):
+    from unghost.puf.normalize import normalize_row
+    from unghost.puf.parse import parse_workbook
+
+    return [
+        (r.row_number, r.state, r.issuer_id, r.index_url, r.url_key, r.tech_poc_domain, r.findings, r.row_status)
+        for r in map(normalize_row, parse_workbook(workbook_bytes).rows)
+    ]
+
+
+@pytest.mark.slow
+@given(generated=mr_puf_workbooks())
+def test_p1_58_redaction_preserves_normalized_output(generated, puf_fixture_script):
+    """P1.58 | Validates: 01:15.3, 01:3.8 | Normalizing the redacted workbook equals normalizing the original, in every column and row code."""
+    original = generated.to_bytes()
+    redacted = puf_fixture_script.redact_workbook(original)
+    assert normalized_view(redacted) == normalized_view(original)

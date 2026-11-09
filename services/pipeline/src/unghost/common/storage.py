@@ -223,11 +223,12 @@ _CONDITIONAL_FAILURES = {"PreconditionFailed", "ConditionalRequestConflict", "41
 class S3BlobStore:
     """S3 with conditional writes. The ETag is whatever S3 returns, quotes included."""
 
-    def __init__(self, bucket: str, client: object | None = None) -> None:
+    def __init__(self, bucket: str, client: object | None = None, page_size: int = 1000) -> None:
         import boto3
 
         self.bucket = bucket
         self.client = client or boto3.client("s3")
+        self.page_size = page_size  # keys per ListObjectsV2 request; S3's maximum is 1000
 
     @staticmethod
     def _code(exc: Exception) -> str:
@@ -282,7 +283,10 @@ class S3BlobStore:
     def list(self, prefix: str) -> list[str]:
         _validate_prefix(prefix)
         keys: list[str] = []
-        for page in self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefix):
+        pages = self.client.get_paginator("list_objects_v2").paginate(
+            Bucket=self.bucket, Prefix=prefix, PaginationConfig={"PageSize": self.page_size}
+        )
+        for page in pages:
             keys.extend(item["Key"] for item in page.get("Contents", []))
         return sorted(keys, key=lambda k: k.encode("utf-8"))
 

@@ -51,6 +51,7 @@ def files_under(path: Path) -> list[Path]:
     return sorted(p for p in path.rglob("*") if p.is_file()) if path.exists() else []
 
 
+@pytest.mark.slow
 @given(generated=mr_puf_workbooks())
 def test_p1_59_matching_hash_writes_raw_redacted_and_sidecar(generated, puf_fixture_script):
     """P1.59 | Validates: 01:15.2, 01:15.3 | A matching download is kept raw and written redacted with a complete sidecar."""

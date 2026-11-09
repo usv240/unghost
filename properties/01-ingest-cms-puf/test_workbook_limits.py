@@ -105,6 +105,7 @@ def check_default(data: bytes):
                           max_columns=WORKBOOK_MAX_COLUMNS)
 
 
+@pytest.mark.slow
 @given(mr_puf_workbooks())
 def test_p1_56_workbooks_written_by_openpyxl_are_accepted(generated):
     """P1.56 | Validates: 01:1.8 | Workbooks inside every limit are accepted, including ones with odd sheet names and extra sheets."""

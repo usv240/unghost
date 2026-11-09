@@ -34,7 +34,11 @@ xml_text_char = st.characters(
 
 
 def text_without(forbidden: str = "@") -> st.SearchStrategy[str]:
-    """Cell text that openpyxl stores as text: never starts with '=', never contains `forbidden`."""
+    """Cell text that openpyxl stores as text: never starts with '=', never contains `forbidden`.
+
+    Include "\\r" in `forbidden` for tests that compare text after a round trip: an XML parser turns a
+    bare carriage return into a newline, which is the XML rule and not something the parser under test does.
+    """
     return (
         st.text(xml_text_char.filter(lambda c: c not in forbidden), min_size=1, max_size=20)
         .filter(lambda s: not s.startswith("="))
@@ -116,6 +120,8 @@ class GeneratedWorkbook:
     sheets: list[GeneratedSheet]
     header_row: int  # 1-based row of the header in the first sheet
     email_column: int  # 1-based column of the Tech POC Email header in the first sheet
+    field_columns: dict[str, int] = field(default_factory=dict)  # field name -> 1-based column in the first sheet
+    extra_headers: list[str] = field(default_factory=list)  # extra header labels, in column order
 
     def to_bytes(self) -> bytes:
         wb = Workbook()
@@ -134,13 +140,14 @@ class GeneratedWorkbook:
 
 
 @st.composite
-def mr_puf_workbooks(draw, *, at_outside_email: bool = False) -> GeneratedWorkbook:
+def mr_puf_workbooks(draw, *, at_outside_email: bool = False, parse_safe: bool = False) -> GeneratedWorkbook:
     """An MR-PUF-shaped workbook.
 
     Leading empty rows, the four required headers in any order with any case and padding
     (either email spelling), extra headers, data rows of mixed types, empty rows between
     them, mailto hyperlinks on some email cells, and optional extra worksheets. When
-    `at_outside_email` is False, no text outside the email column contains "@".
+    `at_outside_email` is False, no text outside the email column contains "@". When `parse_safe` is True,
+    "\r" never appears in text (XML rewrites it) and blank rows may hold whitespace-only text.
     """
     forbidden = "" if at_outside_email else "@"
     fields = draw(st.permutations(list(REQUIRED_HEADERS)))
@@ -156,12 +163,13 @@ def mr_puf_workbooks(draw, *, at_outside_email: bool = False) -> GeneratedWorkbo
     email_column = fields.index("tech_poc_email") + 1
 
     leading = draw(st.integers(0, 3))
-    rows: list[list[object]] = [[None] * len(headers) for _ in range(leading)]
+    blank_cell = st.sampled_from([None, " ", "\t", "  "]) if parse_safe else st.none()
+    rows: list[list[object]] = [[draw(blank_cell) for _ in headers] for _ in range(leading)]
     rows.append(headers)
     hyperlinks: dict[tuple[int, int], str] = {}
     for _ in range(draw(st.integers(0, 12))):
         if draw(st.integers(0, 9)) == 0:
-            rows.append([None] * len(headers))
+            rows.append([draw(blank_cell) for _ in headers])
             continue
         row = [draw(plain_cells(forbidden)) for _ in headers]
         row[email_column - 1] = draw(email_cells)
@@ -170,13 +178,19 @@ def mr_puf_workbooks(draw, *, at_outside_email: bool = False) -> GeneratedWorkbo
         if isinstance(value, str) and "@" in value and draw(st.booleans()):
             hyperlinks[(len(rows), email_column)] = f"mailto:{value.strip()}"
 
+    if parse_safe:
+        rows = [[v.replace("\r", "\n") if isinstance(v, str) else v for v in row] for row in rows]
     first = GeneratedSheet(draw(sheet_names), rows, hyperlinks)
     sheets = [first]
     for _ in range(draw(st.integers(0, 2))):
         name = draw(sheet_names.filter(lambda n: n.lower() not in {s.name.lower() for s in sheets}))
         extra_rows = draw(st.lists(st.lists(plain_cells(forbidden), min_size=1, max_size=3), max_size=3))
         sheets.append(GeneratedSheet(name, extra_rows))
-    return GeneratedWorkbook(sheets, header_row=leading + 1, email_column=email_column)
+    return GeneratedWorkbook(
+        sheets, header_row=leading + 1, email_column=email_column,
+        field_columns={name: i + 1 for i, name in enumerate(fields)},
+        extra_headers=[f"Extra column {i + 1}" for i in range(extra_count)],
+    )
 
 
 def zip_single(entry_name: str, data: bytes) -> bytes:

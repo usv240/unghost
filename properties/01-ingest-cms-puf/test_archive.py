@@ -20,7 +20,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from strategies_zip import Entry, ZipCase, build_zip, central_directory, zip_cases
+from strategies_zip import Entry, ZipCase, build_zip, build_zip_streaming, central_directory, zip_cases
 from unghost.puf.archive import ArchiveRejected, extract_workbook
 
 MIB = 1024 * 1024
@@ -143,14 +143,16 @@ def test_p1_5_an_unsupported_compression_method_is_corrupt_not_a_crash():
     assert caught.value.code == "CORRUPT_ENTRY"
 
 
-def test_p1_5_a_real_sized_decompression_bomb_is_stopped_at_50_mib():
-    """51 MiB of zeros compresses to about 50 KB. With the real limits it is rejected after reading about 50 MiB."""
-    bomb = build_zip([Entry("machine-readable-url-puf.xlsx", bytes(51 * MIB), zipfile.ZIP_DEFLATED)])
+def test_p1_5_a_real_sized_decompression_bomb_is_stopped_at_the_limit_plus_one_byte():
+    """50 MiB + 1 byte of zeros compresses to about 50 KB. With the real limits it is rejected after reading
+    the limit plus at most one chunk. The archive is built by streaming, so the bomb is never in memory whole."""
+    limit = 50 * MIB
+    bomb = build_zip_streaming("machine-readable-url-puf.xlsx", limit + 1)
     assert len(bomb) < 200_000
     with pytest.raises(ArchiveRejected) as caught:
-        extract_workbook(bomb, max_archive_bytes=10 * MIB, max_expanded_bytes=50 * MIB)
+        extract_workbook(bomb, max_archive_bytes=10 * MIB, max_expanded_bytes=limit)
     assert caught.value.code == "EXPANDS_TOO_LARGE"
-    assert 50 * MIB < caught.value.bytes_read <= 50 * MIB + 64 * 1024
+    assert limit < caught.value.bytes_read <= limit + 64 * 1024
 
 
 def test_p1_5_exactly_the_limits_are_accepted():

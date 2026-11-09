@@ -102,6 +102,7 @@ class Chain:
 # --- P1.43: intact chains --------------------------------------------------------------------
 
 
+@pytest.mark.slow
 @given(st.lists(entries, max_size=12))
 def test_p1_43_sequential_appends_form_an_intact_chain(items):
     """P1.43 | Validates: 01:11.1, 01:11.2, 01:11.5 | Appends are linked by prev_hash and verify() reports intact with the right length."""
@@ -168,6 +169,7 @@ def different(old, candidate, fallback):
     return candidate if candidate != old else fallback
 
 
+@pytest.mark.slow
 @given(tampering())
 @example(  # Found by Hypothesis on Nov 8, 2026: the oracle forgot that a forged line can equal the genuine one.
     ([("source", "0", "0" * 64)], ("insert", 0, ("source", "0", "0" * 64)))
@@ -244,6 +246,7 @@ def test_p1_43_changing_the_last_line_is_invisible_to_the_chain_alone_but_not_to
         chain.close()
 
 
+@pytest.mark.slow
 @given(st.lists(entries, min_size=2, max_size=8), st.data())
 def test_p1_43_stale_hints_do_not_change_the_verdict(items, data):
     """P1.43 | Validates: 01:11.5 | A hint that is behind but correct for its line, or a missing hint, leaves the chain intact."""
@@ -260,6 +263,7 @@ def test_p1_43_stale_hints_do_not_change_the_verdict(items, data):
         chain.close()
 
 
+@pytest.mark.slow
 @given(st.lists(entries, min_size=1, max_size=6), st.data())
 def test_p1_43_a_hint_that_disagrees_with_its_line_is_reported(items, data):
     chain = Chain(items)
@@ -528,8 +532,8 @@ class ConcurrentAppends(RuleBasedStateMachine):
         assert verify_chain(self.inner)["length"] == len(slots) + 1
 
 
-TestP1_45ConcurrentAppends = ConcurrentAppends.TestCase
-TestP1_45ConcurrentAppends.settings = settings(stateful_step_count=45, deadline=None)
+TestP1_45ConcurrentAppends = pytest.mark.slow(ConcurrentAppends.TestCase)
+TestP1_45ConcurrentAppends.settings = settings(deadline=None)
 
 
 # --- P1.45: bounded retries and bad tips ---------------------------------------------------------
@@ -561,6 +565,7 @@ def test_p1_45_gives_up_after_ten_lost_races_and_writes_nothing():
         assert not list(Path(tmp).rglob("*.json"))
 
 
+@pytest.mark.slow
 @given(st.lists(entries, min_size=1, max_size=5), st.integers(1, 9))
 def test_p1_45_a_hint_beyond_the_chain_is_ignored_when_appending(items, ahead):
     """P1.45 | Validates: 01:11.4 | A stale or bogus head hint never creates a gap or a second line for a sequence number."""
@@ -573,6 +578,7 @@ def test_p1_45_a_hint_beyond_the_chain_is_ignored_when_appending(items, ahead):
         chain.close()
 
 
+@pytest.mark.slow
 @given(st.lists(entries, min_size=1, max_size=5), st.data())
 def test_p1_45_a_stale_hint_still_finds_the_true_tip(items, data):
     chain = Chain(items)

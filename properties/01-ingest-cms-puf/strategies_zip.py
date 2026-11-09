@@ -76,6 +76,26 @@ def build_zip(entries: list[Entry], *, declared: dict[int, int] | None = None) -
     return bytes(data)
 
 
+def build_zip_streaming(name: str, size: int, *, method: int = zipfile.ZIP_DEFLATED, chunk: int = 64 * 1024) -> bytes:
+    """A zip with one entry of `size` zero bytes, written chunk by chunk.
+
+    The entry is never held in memory whole, so a 50 MiB bomb costs a few hundred kilobytes
+    of zeros at a time and a compressed archive of about 50 KB.
+    """
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = method
+        with archive.open(info, "w") as entry:
+            zeros = bytes(chunk)
+            remaining = size
+            while remaining > 0:
+                step = min(chunk, remaining)
+                entry.write(zeros if step == chunk else zeros[:step])
+                remaining -= step
+    return buffer.getvalue()
+
+
 def content_of(size: int, kind: str, seed: int) -> bytes:
     if kind == "zeros":
         return bytes(size)

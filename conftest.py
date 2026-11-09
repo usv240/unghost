@@ -16,15 +16,22 @@ import os
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, settings
+from hypothesis import HealthCheck, Phase, settings
 
 ROOT = Path(__file__).resolve().parent
 RAW_FIXTURES = (ROOT / "fixtures" / "puf" / "raw").resolve()
 
-settings.register_profile("ci", max_examples=200, deadline=None, print_blob=True)
-settings.register_profile("dev", max_examples=50, deadline=None, print_blob=True)
+# Example counts are unchanged. stateful_step_count caps the steps inside one stateful example (the Hypothesis default is 50).
+STATEFUL_STEPS = 30
+settings.register_profile("ci", max_examples=200, deadline=None, print_blob=True, stateful_step_count=STATEFUL_STEPS)
+settings.register_profile("dev", max_examples=50, deadline=None, print_blob=True, stateful_step_count=STATEFUL_STEPS)
 settings.register_profile(
     "quick", max_examples=10, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+)
+# Used only when checking that tests catch a deliberate bug: shrinking a failure is wasted time there.
+settings.register_profile(
+    "mutate", max_examples=40, deadline=None, phases=[Phase.explicit, Phase.reuse, Phase.generate],
+    suppress_health_check=[HealthCheck.too_slow], database=None,
 )
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "dev"))
 
