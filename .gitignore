@@ -8,6 +8,9 @@ fixtures/puf/raw/
 # Local pipeline output (unghost puf ... --out ./out). data/ is committed: it holds data/schemas/.
 out/
 
+# import-linter cache
+.import_linter_cache/
+
 # Test reports read by the pbt-failure-to-evidence hook
 reports/
 

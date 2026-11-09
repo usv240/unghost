@@ -22,3 +22,15 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-08T20:55:59Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#1.5` | Task 1.5 done: Implement the Fixture_Script |
 | 2026-11-08T20:55:59Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#1.6` | Task 1.6 done: Generate the redacted fixtures for both plan years |
 | 2026-11-08T20:55:59Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#1.7` | Task 1.7 done: Add the repository checks for Requirement 15 |
+| 2026-11-08T23:18:26Z | pbt-failure | `P1.43 test_p1_43_single_tampering_is_detected_at_the_earliest_affected_seq` | P1.43 (validates 01:11.5, 01:11.2) failed at 2380636+dirty with counterexample AssertionError: ('insert', (0, ('source', '0', '0000000000000000000000000000000000000000000000000000000000000000')), {'first_broken_seq': 1, 'intact': False, 'length': 2, 'reason': 'line 1 is malformed: seq says 0 but th; no issue opened (no GitHub remote yet). |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#2` | Task 2 done: Storage, canonical hashing and logging |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#2.1` | Task 2.1 done: Write the property tests for storage and canonical JSON |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#2.2` | Task 2.2 done: Confirm conditional writes in the S3 test double |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#2.3` | Task 2.3 done: Implement BlobStore, canonical JSON and the structured logger |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#3` | Task 3 done: Evidence_Writer |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#3.1` | Task 3.1 done: Write the evidence chain property tests |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#3.2` | Task 3.2 done: Implement append and verify |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#3.3` | Task 3.3 done: Enforce that only the coordinator appends |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#4` | Task 4 done: Archive and workbook safety checks |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#4.1` | Task 4.1 done: Write the property tests for archive and workbook limits |
+| 2026-11-09T03:33:19Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#4.2` | Task 4.2 done: Implement the checks |

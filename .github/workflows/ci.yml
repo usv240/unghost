@@ -24,6 +24,9 @@ jobs:
       - name: Install the locked dependencies
         run: uv sync --locked --python 3.12
 
+      - name: Only coordinators import the evidence writer (spec 01, 01:11.8)
+        run: uv run lint-imports
+
       - name: Fixture policy (spec 01, 01:15.1 and 01:15.5)
         run: uv run python scripts/ci/check_fixture_policy.py
 

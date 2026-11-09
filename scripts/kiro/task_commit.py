@@ -43,6 +43,13 @@ def tasks(text: str) -> dict[str, tuple[bool, str]]:
     return found
 
 
+def uncommitted_tail(working: bytes, committed: bytes | None) -> str:
+    """The part of the evidence log that is not in the last commit (all of it if there is no commit)."""
+    if committed is not None and working.startswith(committed):
+        working = working[len(committed):]
+    return working.decode("utf-8", errors="replace")
+
+
 def newly_done() -> list[Item]:
     done: list[Item] = []
     for path in sorted((ROOT / ".kiro" / "specs").glob("*/tasks.md")):
@@ -77,8 +84,13 @@ def main() -> int:
     if not items:
         return 0
 
+    committed = git_bytes("show", "HEAD:.kiro/EVIDENCE.md") if has_head() else None
+    pending = uncommitted_tail(evidence.EVIDENCE.read_bytes(), committed)
     for spec, task_id, title in items:
-        evidence.append("task", f".kiro/specs/{spec}/tasks.md#{task_id}", f"Task {task_id} done: {title}")
+        ref = f".kiro/specs/{spec}/tasks.md#{task_id}"
+        if f"`{ref}`" in pending:
+            continue  # an earlier run appended this line and stopped before committing; do not log it twice
+        evidence.append("task", ref, f"Task {task_id} done: {title}")
 
     ok, message = evidence.verify()
     if not ok:

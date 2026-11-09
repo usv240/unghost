@@ -36,6 +36,14 @@ SOURCES: dict[str, Source] = {
 
 DEFAULT_PLAN_YEAR = "2026"
 
+# Limits from the spec 01 design (Configuration). "MB" in the design is 1024 * 1024 bytes, as elsewhere in the code.
+MIB = 1024 * 1024
+ARCHIVE_MAX_BYTES = 10 * MIB  # the MR-PUF zip (01:1.7)
+ARCHIVE_EXPANDED_MAX_BYTES = 50 * MIB  # the workbook entry once expanded (01:1.7)
+WORKBOOK_PARTS_MAX_BYTES = 20 * MIB  # all XML parts of the workbook together (01:1.8)
+WORKBOOK_MAX_ROWS = 10_000  # first worksheet (01:1.8)
+WORKBOOK_MAX_COLUMNS = 50  # first worksheet (01:1.8)
+
 HEADERS: dict[str, tuple[str, ...]] = {
     "state": ("State",),
     "issuer_id": ("Issuer ID",),

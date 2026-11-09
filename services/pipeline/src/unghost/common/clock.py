@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import threading
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Protocol
+
+
+def format_utc(moment: datetime) -> str:
+    """UTC ISO 8601 with a trailing Z, whole seconds. Refuses naive datetimes."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("A timezone-aware datetime is required; naive datetimes are ambiguous.")
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class Clock(Protocol):
@@ -14,24 +23,38 @@ class Clock(Protocol):
 
 class SystemClock:
     def now(self) -> datetime:
-        raise NotImplementedError("task 2.3")
+        return datetime.now(timezone.utc)
 
     def monotonic(self) -> float:
-        raise NotImplementedError("task 2.3")
+        return time.monotonic()
 
     def sleep(self, seconds: float) -> None:
-        raise NotImplementedError("task 2.3")
+        time.sleep(seconds)
 
 
 class FakeClock:
+    """Time that only moves when told to. `sleep` advances it instead of waiting."""
+
     def __init__(self, start: datetime) -> None:
-        self.start = start
+        if start.tzinfo is None or start.utcoffset() is None:
+            raise ValueError("FakeClock needs a timezone-aware start time.")
+        self.start = start.astimezone(timezone.utc)
+        self._elapsed = 0.0
+        self._lock = threading.Lock()
 
     def now(self) -> datetime:
-        raise NotImplementedError("task 2.3")
+        with self._lock:
+            return self.start + timedelta(seconds=self._elapsed)
 
     def monotonic(self) -> float:
-        raise NotImplementedError("task 2.3")
+        with self._lock:
+            return self._elapsed
 
     def sleep(self, seconds: float) -> None:
-        raise NotImplementedError("task 2.3")
+        self.advance(seconds)
+
+    def advance(self, seconds: float) -> None:
+        if seconds < 0:
+            raise ValueError("Time cannot move backwards.")
+        with self._lock:
+            self._elapsed += seconds

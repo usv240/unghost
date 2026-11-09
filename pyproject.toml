@@ -25,9 +25,28 @@ unghost = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["properties", "services/pipeline/tests"]
-addopts = "-ra --strict-markers --junitxml=reports/junit/pytest.xml -m \"not smoke\""
+addopts = "-ra --strict-markers --junitxml=reports/junit/pytest.xml -m \"not smoke and not integration\""
 markers = [
     "smoke: reaches CMS over the network and reads the real downloads in fixtures/puf/raw/; run with -m smoke",
+    "integration: needs a real AWS bucket (UNGHOST_TEST_BUCKET) and credentials; see docs/decisions/0001-s3-conditional-write-tests.md; run with -m integration",
 ]
 junit_family = "xunit2"
 junit_logging = "out-err"
+
+[tool.importlinter]
+root_package = "unghost"
+
+# Spec 01, 01:11.8 and .kiro/steering/data-rules.md: only coordinators append to the evidence
+# chain. Reading and verifying live in unghost.evidence.chain, which anything may import.
+# Indirect imports are allowed: a CLI that imports a coordinator is fine.
+[[tool.importlinter.contracts]]
+name = "Only coordinators import the evidence writer"
+type = "forbidden"
+# import-linter ignores imports inside a source package, so a source of just "unghost" can never fire
+# (the writer lives inside it). Listing the packages and their modules one and two levels down does.
+source_modules = ["unghost.*", "unghost.*.*"]
+forbidden_modules = ["unghost.evidence.writer"]
+allow_indirect_imports = true
+# No coordinator imports the writer yet (task 9.2 adds the first); the wildcard covers later specs too.
+unmatched_ignore_imports_alerting = "warn"
+ignore_imports = ["unghost.*.coordinator -> unghost.evidence.writer"]

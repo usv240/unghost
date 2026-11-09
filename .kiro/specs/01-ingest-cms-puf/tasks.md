@@ -49,40 +49,40 @@ How to work through it:
     - A CI step that runs the email check over `fixtures/` (excluding `fixtures/puf/raw/`), reusing the scanner in `scripts/kiro/pii_lint.py`, with example tests: a fixture containing `name@domain` fails, a bare domain passes.
     - _Requirements: 01:15.1, 01:15.5_
 
-- [ ] 2. Storage, canonical hashing and logging
-  - [ ] 2.1 Write the property tests for storage and canonical JSON
+- [x] 2. Storage, canonical hashing and logging
+  - [x] 2.1 Write the property tests for storage and canonical JSON
     - `test_storage.py`: P1.1 against `LocalBlobStore` for archives and index bodies.
     - `test_canonical.py`: P1.44, plus the RFC 8785 published vectors as example tests.
     - _Requirements: 01:1.1, 01:1.2, 01:6.10, 01:11.3_
     - _Properties: P1.1, P1.44_
-  - [ ] 2.2 Confirm conditional writes in the S3 test double
+  - [x] 2.2 Confirm conditional writes in the S3 test double
     - Check whether the pinned `moto` honors `If-None-Match: *` and `If-Match` on `PutObject`. Record the answer in `docs/decisions/0001-s3-conditional-write-tests.md`; if it does not, S3 conditional-write tests run against the dev account and are marked as integration tests.
-  - [ ] 2.3 Implement BlobStore, canonical JSON and the structured logger
+  - [x] 2.3 Implement BlobStore, canonical JSON and the structured logger
     - `common/storage.py`: `LocalBlobStore` (`O_EXCL` create, ETag file) and `S3BlobStore` (conditional writes); `common/hashing.py` `canonical` via `rfc8785`; `common/clock.py` real and fake clocks; a JSON logger that carries `run_id`, `plan_year`, `component` and refuses fields named like emails, bodies or query strings.
     - Integration test for `S3BlobStore` conditional writes, using the path chosen in 2.2.
     - P1.1 and P1.44 pass.
     - _Requirements: 01:1.1, 01:6.10, 01:11.3, 01:14.1_
 
-- [ ] 3. Evidence_Writer
-  - [ ] 3.1 Write the evidence chain property tests
+- [x] 3. Evidence_Writer
+  - [x] 3.1 Write the evidence chain property tests
     - `test_evidence.py`: P1.43 (integrity and tamper detection) and P1.45 (a stateful test with up to 8 writers, conditional-write conflicts and stale head hints).
     - _Requirements: 01:11.1, 01:11.2, 01:11.4, 01:11.5_
     - _Properties: P1.43, P1.45_
-  - [ ] 3.2 Implement append and verify
+  - [x] 3.2 Implement append and verify
     - `evidence/writer.py` per the design's append algorithm: probe forward from the head hint, write-once slots at `evidence/chain/<seq>.json`, give up after 10 conflicts; `verify()` reports the first broken sequence number. Lines carry hashes and references only.
     - P1.43 and P1.45 pass.
     - _Requirements: 01:11.1, 01:11.2, 01:11.4, 01:11.5, 01:11.7_
-  - [ ] 3.3 Enforce that only the coordinator appends
+  - [x] 3.3 Enforce that only the coordinator appends
     - An `import-linter` contract: inside `unghost`, only `unghost.puf.coordinator` may import `unghost.evidence.writer`. Add it to CI and show it failing on a deliberate violation in a throwaway branch, then remove the violation.
     - _Requirements: 01:11.8_
 
-- [ ] 4. Archive and workbook safety checks
-  - [ ] 4.1 Write the property tests for archive and workbook limits
+- [x] 4. Archive and workbook safety checks
+  - [x] 4.1 Write the property tests for archive and workbook limits
     - `test_archive.py`: P1.5 over generated zips (entry counts, `..` names, declared versus real sizes, compression ratios).
     - `test_workbook_limits.py`: P1.56, using a second generator that writes raw XLSX zip parts directly (oversized parts, DTD and entity declarations, lying sheet dimensions), because `openpyxl` will not produce them.
     - _Requirements: 01:1.7, 01:1.8_
     - _Properties: P1.5, P1.56_
-  - [ ] 4.2 Implement the checks
+  - [x] 4.2 Implement the checks
     - `puf/archive.py`: central-directory checks, exactly one `.xlsx` entry, `EXTRA_ENTRIES`, streamed extraction capped at 50 MB.
     - `puf/workbook.py`: 20 MB parts cap (declared and real), DTD and entity scan before parsing, `defusedxml` installed, row and column limits counted while iterating.
     - P1.5 and P1.56 pass.
