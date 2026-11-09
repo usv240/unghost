@@ -21,7 +21,8 @@ def _find_root() -> Path:
 
 ROOT = _find_root()
 EVIDENCE = ROOT / ".kiro" / "EVIDENCE.md"
-STATE_DIR = ROOT / ".kiro" / "hooks" / "state"
+# Hook run state (dedupe markers) lives outside .kiro: the rules forbid ignoring any part of .kiro.
+STATE_DIR = ROOT / ".cache" / "kiro-hooks"
 
 
 def read_hook_input() -> dict:

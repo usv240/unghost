@@ -2,8 +2,9 @@
 # Only redacted copies are committed (spec 01, Requirement 15).
 fixtures/puf/raw/
 
-# Kiro hook run state (dedupe markers). The Kiro evidence log itself is committed.
-.kiro/hooks/state/
+# Kiro hook run state (dedupe markers). Kept outside .kiro, because the hackathon rules
+# forbid ignoring .kiro or any folder inside it. The Kiro evidence log itself is committed.
+.cache/
 
 # Local pipeline output (unghost puf ... --out ./out). data/ is committed: it holds data/schemas/.
 out/
