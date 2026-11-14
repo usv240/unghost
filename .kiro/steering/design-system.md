@@ -1,5 +1,6 @@
 ---
-inclusion: always
+inclusion: fileMatch
+fileMatchPattern: ["apps/web/**", "content/**", "**/*.css", "**/*.tsx", "**/*.html"]
 ---
 
 # Design system: Unghost
