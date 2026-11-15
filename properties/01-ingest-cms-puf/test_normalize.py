@@ -399,6 +399,7 @@ link_targets = st.one_of(valid_urls(), st.sampled_from(["mailto:someone@example.
 
 
 @given(url=valid_urls(), target=st.one_of(st.none(), link_targets), left=pads, right=pads)
+@example(url="https://0.0.0.0:1", target="https://0.0.0.0:1/", left="", right="")  # Nov 15, 2026: the target equals the url_key
 def test_p1_57_the_cell_text_wins_and_a_different_target_is_a_finding(url, target, left, right):
     """P1.57 | Validates: 01:3.10 | index_url is the cell text; HYPERLINK_TARGET_DIFFERS iff a different target exists; the target is never stored."""
     result = normalize_row(row("TX", 12345, left + url + right, "a@example.org", link=target))
@@ -406,9 +407,12 @@ def test_p1_57_the_cell_text_wins_and_a_different_target_is_a_finding(url, targe
     assert result.index_url == url
     assert ("HYPERLINK_TARGET_DIFFERS" in result.findings) == differs
     assert result.row_status == "valid"
-    if differs and target not in (url,) and target.strip() not in url:
-        stored = repr((result.state, result.issuer_id, result.index_url, result.url_key, result.tech_poc_domain, result.findings, result.raw))
-        assert target not in stored, "the hyperlink target leaked into the normalized output"
+    # Differential oracle: the target may only change the findings. Comparing with the same row without a link avoids
+    # a substring check, which reports a leak whenever the target happens to equal a value derived from the cell text.
+    without = normalize_row(row("TX", 12345, left + url + right, "a@example.org", link=None))
+    stored = lambda r: (r.row_number, r.raw, r.state, r.issuer_id, r.index_url, r.url_key, r.tech_poc_domain, r.row_status)
+    assert stored(result) == stored(without), "the hyperlink target changed a stored field"
+    assert set(result.findings) - set(without.findings) == ({"HYPERLINK_TARGET_DIFFERS"} if differs else set())
 
 
 @pytest.mark.parametrize("target", ["https://a.example.org/i", " https://a.example.org/i", "https://a.example.org/i \t"])

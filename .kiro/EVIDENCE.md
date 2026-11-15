@@ -51,3 +51,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#9.1` | Task 9.1 done: Write the property tests for retries, fetching, the manifest and the lock |
 | 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#9.2` | Task 9.2 done: Implement the retry policy, config, fetcher and ingest coordinator |
 | 2026-11-15T05:02:56Z | pbt-failure | `P1.58 test_p1_58_redaction_preserves_normalized_output` | P1.58 (validates 01:15.3, 01:3.8) failed at 418798e+dirty with counterexample assert [] == [(2, None, No...e, None, ...)]; no issue opened (no GitHub remote yet). |
+| 2026-11-15T16:58:12Z | pbt-failure | `P1.57 test_p1_57_the_cell_text_wins_and_a_different_target_is_a_finding` | P1.57 failed at 1cc68bb+dirty with counterexample AssertionError: the hyperlink target leaked into the normalized output; no issue opened (no GitHub remote yet). |

@@ -35,8 +35,9 @@ ARCHIVE_LIMITS = Limits(max_body_bytes=10 * 1024 * 1024)
 MAX_EXPANDED_BYTES = 50 * 1024 * 1024
 FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 REDACTION_RULE = (
-    "Tech POC Email cells replaced by their lower-cased domain; the creator and lastModifiedBy "
-    "document properties cleared; no other cell, type, row or sheet name changed"
+    "Tech POC Email text cells replaced by their lower-cased domain, or by the placeholder 'redacted' when they have "
+    "no domain; empty and whitespace-only cells left as published; the creator and lastModifiedBy document properties "
+    "cleared; no other cell, type, row or sheet name changed"
 )
 # Written in place of a Tech POC Email cell that has no readable domain. It has no dot, so it has no domain either.
 NO_DOMAIN_PLACEHOLDER = "redacted"
@@ -242,7 +243,7 @@ def run(plan_year: str, *, transport, fixtures_root, now: datetime) -> dict:
         "created_at": now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "script_version": __version__,
     })
-    sidecar_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    sidecar_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")  # LF on Windows too
     return {"plan_year": plan_year, "raw": where["raw"], "fixture": where["fixture"], "sidecar": sidecar_path,
             "source_sha256": actual, "redacted_sha256": meta["redacted_sha256"], **stats}
 

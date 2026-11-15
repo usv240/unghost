@@ -154,9 +154,11 @@ How to work through it:
     - _Requirements: 01:11.9_
     - _Properties: none (example tests)_
 
-Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs one issuer, not a probe of every issuer.
+## Deferred until after submission
 
-- [-] 10. Probe classification
+The demo needs one issuer, not a probe of every issuer, so tasks 10 to 18 wait until after submission (revisions 5 and 6).
+
+- [ ] 10. Probe classification
   - [ ] 10.1 Write the property tests for classification
     - `test_classify.py`: P1.29 (total and closed), P1.30 (precedence), P1.31 (content oracle, including truncation inside strings, numbers and literals), P1.32 (index round trip).
     - _Requirements: 01:7.1, 01:7.2, 01:7.3, 01:7.4, 01:7.5, 01:7.6, 01:7.7, 01:7.8_
@@ -166,7 +168,7 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - P1.29, P1.30, P1.31 and P1.32 pass.
     - _Requirements: 01:7.1, 01:7.2, 01:7.3, 01:7.4, 01:7.5, 01:7.6, 01:7.7, 01:7.8_
 
-- [-] 11. Index_Prober: scheduling, retries and budgets
+- [ ] 11. Index_Prober: scheduling, retries and budgets
   - [ ] 11.1 Write the property tests for the prober
     - `test_probe.py`: P1.23 (one probe per `url_key`, issuer filter), P1.28 (TLS failures are final), P1.34 (politeness under every schedule), P1.35 (host and run budgets drop nothing).
     - _Requirements: 01:6.1, 01:6.9, 01:8.3, 01:8.4, 01:8.5, 01:8.6, 01:10.5_
@@ -179,7 +181,7 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - A local server that stalls on connect and on read; assert the 10, 30 and 60 second limits end in `TIMEOUT` with retries.
     - _Requirements: 01:6.3_
 
-- [-] 12. Finding_Builder
+- [ ] 12. Finding_Builder
   - [ ] 12.1 Write the property tests for findings
     - `test_findings.py`: P1.36 (one finding per row, shared outcome), P1.37 (summary conservation and deltas), P1.38 (citations resolve), P1.39 (earlier runs immutable, stateful).
     - _Requirements: 01:9.1, 01:9.2, 01:9.3, 01:9.4, 01:9.5, 01:9.6, 01:9.7_
@@ -189,7 +191,7 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - P1.36, P1.37, P1.38 and P1.39 pass.
     - _Requirements: 01:9.1, 01:9.2, 01:9.3, 01:9.4, 01:9.5, 01:9.6, 01:9.7_
 
-- [-] 13. Handoff_Publisher
+- [ ] 13. Handoff_Publisher
   - [ ] 13.1 Write the property tests for the handoff
     - `test_handoff.py`: P1.40 (exact set), P1.41 (idempotency keys, including delimiter-collision tuples), P1.42 (partial publish keeps the record whole).
     - _Requirements: 01:10.1, 01:10.2, 01:10.3, 01:10.4, 01:10.5, 01:10.6, 01:10.7_
@@ -199,7 +201,7 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - P1.40, P1.41 and P1.42 pass.
     - _Requirements: 01:10.1, 01:10.2, 01:10.3, 01:10.4, 01:10.6, 01:10.7_
 
-- [-] 14. Run_Coordinator probe path, plan years and observability
+- [ ] 14. Run_Coordinator probe path, plan years and observability
   - [ ] 14.1 Write the property tests for the probe path
     - `test_coordinator.py`: P1.46 (one evidence line per artifact), P1.47 (no personal data in evidence lines or logs, over a full run), P1.50 (reachability alarm), P1.60 (plan years independent, stateful).
     - _Requirements: 01:1.9, 01:11.6, 01:11.7, 01:13.5, 01:14.1, 01:14.3_
@@ -213,7 +215,7 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - A fake metrics sink receives exactly the metric names in the design; the manifest carries `fetched_at`, SHA-256 and `last_probe.completed_at`.
     - _Requirements: 01:14.2, 01:14.4_
 
-- [-] 15. Ingest_CLI
+- [ ] 15. Ingest_CLI
   - [ ] 15.1 Write the CLI tests
     - `test_cli.py`: P1.48 (findings never fail the CLI), example tests for each command in 01:12.1, and for the summary sentence and `--json` output.
     - _Requirements: 01:12.1, 01:12.3, 01:12.4_
@@ -223,10 +225,10 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - P1.48 and the example tests pass.
     - _Requirements: 01:12.1, 01:12.2, 01:12.3, 01:12.4_
 
-- [-] 16. Checkpoint
+- [ ] 16. Checkpoint
   - Run the full suite with `HYPOTHESIS_PROFILE=ci`. Run `unghost puf ingest --plan-year 2026 --file fixtures/puf/2026/machine-readable-url-puf-2026-redacted.zip --out ./out` offline and read the summary. Ask the user before any step that reaches the network or AWS.
 
-- [-] 17. AWS infrastructure
+- [ ] 17. AWS infrastructure
   - [ ] 17.1 Write the CDK assertion tests
     - `IngestPuf`: an optional plan year leads to a Map over configured plan years; lock, `fetch_puf`, `probe_all`, `summarize_probe`; `release_lock` on every path including the catch; 2.5 hour timeout.
     - IAM: only the `fetch_puf` and `summarize_probe` roles can write `evidence/`; `probe_all` cannot; no role has `DeleteObject`.
@@ -242,7 +244,7 @@ Tasks 10 to 18 are deferred until after submission (revision 5): the demo needs 
     - Ask the user before deploying. Run `IngestPuf` once for 2026. Record the measured cost per run in `docs/methodology/cost.md` for the methodology page.
     - _Requirements: 01:13.4, 01:14.2_
 
-- [-] 18. Captured index files, end-to-end and smoke tests
+- [ ] 18. Captured index files, end-to-end and smoke tests
   - [ ] 18.1 Capture real index files
     - Save two or three real issuer index files into `fixtures/index/<issuer>/` with `.source.json` sidecars, including one that is not valid JSON if the first real probe run finds one. `fixture_check.py` passes.
   - [ ] 18.2 End-to-end integration test

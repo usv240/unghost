@@ -6,7 +6,7 @@
   "posted": "2026-10-30",
   "redacted_sha256": "2e998d8fcdda242a276406778e89863c524a7ef9de34facc85b5bcc18aad7bce",
   "redacted_bytes": 14796,
-  "redaction_rule": "Tech POC Email cells replaced by their lower-cased domain; the creator and lastModifiedBy document properties cleared; no other cell, type, row or sheet name changed",
+  "redaction_rule": "Tech POC Email text cells replaced by their lower-cased domain, or by the placeholder 'redacted' when they have no domain; empty and whitespace-only cells left as published; the creator and lastModifiedBy document properties cleared; no other cell, type, row or sheet name changed",
   "created_at": "2026-11-08T19:31:27Z",
   "script_version": "0.1.0"
 }

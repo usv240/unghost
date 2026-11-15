@@ -9,6 +9,7 @@
 
 | 3 | Nov 8, 2026 | 01:15.3 also clears the `creator` and `lastModifiedBy` document properties, because the real files name a CMS staff member there (found during task 1.6). Approved Nov 8, 2026 |
 | 4 | Nov 9, 2026 | Adds 01:11.9, the evidence anchor: the chain cannot show a change to its final line without an outside witness (found while building P1.43, task 3), so the head of the chain is published at the end of every run that appended, which gives at least one anchor per UTC day on which the chain grew. No other requirement changed. The decision was approved Nov 9, 2026. Wording of 01:11.9 approved Nov 9, 2026 |
+| 6 | Nov 15, 2026 | 01:11.9 reworded to promise what P1.62 proves: each run that appended publishes one anchor naming the chain tip at publish time, and the links cover every earlier line. The revision 4 wording promised an anchor for every UTC day the chain grew, which a run appending across midnight does not give. Revision 5 changed only the design. No other criterion changed. Approval pending |
 
 Numbering rule: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired, so citations in tests, commits and the Kiro evidence log stay valid.
 
@@ -206,7 +207,7 @@ Citation forms follow `testing.md`: criterion `01:3.2` is requirement 3, criteri
 6. WHEN an ingest or probe run writes an archive, a normalized table, a findings file or a handoff list, THE Run_Coordinator SHALL append one evidence line for it whose `payload_hash` is the SHA-256 of that object.
 7. THE Evidence_Writer SHALL NOT include personal data in any line; lines carry hashes and storage references only.
 8. THE Run_Coordinator SHALL be the only component in this spec that appends to the evidence chain; the PUF_Fetcher, PUF_Parser, Index_Prober, Finding_Builder and Handoff_Publisher SHALL return the references and SHA-256 values of what they wrote to the Run_Coordinator instead.
-9. WHEN a run that appended to the evidence chain ends, THE Run_Coordinator SHALL publish an anchor for the chain's last line, a write-once object in the public anchor location holding `{ seq, line_hash, utc_date, published_at }`, so that every UTC day on which the chain grew has an anchor naming the last line appended that day, and THE Evidence_Writer's verification operation SHALL accept the newest anchor as an external witness, so that a change to the final line is reported at that line's sequence number.
+9. WHEN a run that appended to the evidence chain ends, THE Run_Coordinator SHALL publish exactly one anchor naming the chain tip at publish time, a write-once object in the public anchor location holding `{ seq, line_hash, utc_date, published_at }` where `utc_date` is the UTC date of that line's `ts`, and THE Evidence_Writer's verification operation SHALL accept the newest anchor as an external witness, so that a change to the anchored line is reported at that line's sequence number and a change to any earlier line is reported through the chain links, whatever UTC date the line carries.
 
 ### Requirement 12: Run it from the command line, locally or on AWS
 
