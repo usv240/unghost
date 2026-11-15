@@ -5,7 +5,8 @@
 | Revision | Date | Change |
 |---|---|---|
 | 1 | Nov 15, 2026 | First draft, for requirements revision 2. 15 properties, P2.1 to P2.15. Approved Nov 15, 2026 with the changes in revision 2 |
-| 2 | Nov 15, 2026 | NUCC data built locally and never committed (AMA copyright); taxonomy text for users from the NPPES response; attribution line. Classifier rule: `163W00000X` is `unclear`. Specialty synonyms seeded, bare "therapist" and "counselor" are `no`. At least 1 second between NPPES requests (02:2.3, requirements revision 3). P2.9 now runs on generated code sets, with one integration example over the real file; P2.15 adds the request spacing. No property renumbered. Approval pending |
+| 2 | Nov 15, 2026 | NUCC data built locally and never committed (AMA copyright); taxonomy text for users from the NPPES response; attribution line. Classifier rule: `163W00000X` is `unclear`. Specialty synonyms seeded, bare "therapist" and "counselor" are `no`. At least 1 second between NPPES requests (02:2.3, requirements revision 3). P2.9 now runs on generated code sets, with one integration example over the real file; P2.15 adds the request spacing. No property renumbered. Approved Nov 15, 2026 |
+| 3 | Nov 15, 2026 | For requirements revision 4: an NPI that fails the check digit is resolved by name, with a note and no points (registry table, error table, settled table, `notes` in the result). P2.1 rewritten to cover the whole check; P2.3 no longer has a failed-check-digit row. `--nucc-dir` defaults to the repository root's `docs/sources/nucc`, and the missing-files reason names the absolute path. The no-claim specialty sentence. Task 8 rewritten with the chosen directory. No property added or renumbered. Approved Nov 15, 2026, with the review answers recorded in task 7.3 (a note for every unusable listed NPI; the typing error comparison), which 7.3 adds to this design |
 
 ## Overview
 
@@ -75,7 +76,7 @@ The NUCC code set is copyright American Medical Association on behalf of the NUC
 2. Writes `docs/sources/nucc/taxonomy-classes-26.1.csv` (`code,class,rule`) by the ordered rules in the script. The rules are code: a class change is a rule change in the script, reviewed like any other code, never a hand edit of the output. Its SHA-256 is recorded in `nppes-verified.md`, and the script refuses to finish if the output differs from it.
 3. Writes `docs/sources/nucc/specialty-synonyms-nucc-26.1.csv`: the normalized display names of the `mental_health` codes, each `yes`, except the excluded bare terms (`therapist`, `counselor`, `counsellor`). It is derived from the code set, so it is gitignored too.
 
-At run time `check/taxonomy.py` loads the classes file and the NUCC-derived synonyms from `docs/sources/nucc/` (or `--nucc-dir`). When they are missing, the specialty signal is `not_checked` with the reason "NUCC taxonomy classes not built; run python scripts/nucc_classes.py"; the check does not fail. `classes_version` is `nucc-26.1/<first 12 hex of the classes file SHA-256>`.
+At run time `check/taxonomy.py` loads the classes file and the NUCC-derived synonyms from `<repository root>/docs/sources/nucc/` (or `--nucc-dir`). The repository root is the nearest folder above the module's own file that holds `pyproject.toml`, so the default does not depend on the working directory (revision 3). When the files are missing, the specialty signal is `not_checked` with the reason "NUCC taxonomy classes not built in <absolute path>; run python scripts/nucc_classes.py"; the check does not fail. `classes_version` is `nucc-26.1/<first 12 hex of the classes file SHA-256>`.
 
 Taxonomy text shown to users (in reason details) comes from the `desc` field of the NPPES API response, never from our copy of the code set. The README and the methodology page carry: "Uses the Health Care Provider Taxonomy code set, copyright American Medical Association on behalf of the NUCC. Not endorsed by the AMA or the NUCC."
 
@@ -83,7 +84,7 @@ Taxonomy text shown to users (in reason details) comes from the `desc` field of 
 
 | Topic | Decision |
 |---|---|
-| Malformed NPI | An NPI that is not 10 ASCII digits (or not text) is `null` with `NOT_TEN_DIGITS` or `NOT_TEXT`, and the listing is resolved by name. Only a 10-digit NPI that fails the check digit fires `no_such_provider` (02:1.3) |
+| Malformed NPI | An NPI that is not 10 ASCII digits (or not text) is `null` with `NOT_TEN_DIGITS` or `NOT_TEXT`, and a 10-digit NPI that fails the check digit is `null` with `NPI_CHECK_DIGIT` (revision 3, 02:1.3). In all three cases nothing is sent for that NPI and the listing is resolved by name. A failed check digit adds a note to the result, "The NPI shown fails the NPI check digit, so we searched by name.", adds no points and fires no signal |
 | Credentials | Removed from the end of the name, and a leading "Dr", only while more than two words remain, so a surname such as "Do" survives. "Jane Smith, LCSW" is not read as "Last, First" because only credentials follow the comma |
 | Name text | Letters and digits of every script are kept (a first name "Øster" has the initial "ø"); accents are dropped, case folded |
 | Two-word given names | "Ana-María Lee" also tries the surname "María Lee"; generous by design, so a record whose surname is "María" matches |
@@ -92,6 +93,9 @@ Taxonomy text shown to users (in reason details) comes from the `desc` field of 
 | Stored check files | `checks/<check_id>/listing.json` (the normalized listing only, so nothing outside the listing schema is kept), `checks/<check_id>/result-<first 12 hex of its SHA-256>.json`, and `checks/<check_id>/run.json` (evidence sequence numbers, `anchor_seq`, `anchor_error`). `check_id` is the first 16 hex of the SHA-256 of the canonical normalized listing and check time |
 | CLI exit codes | 2 for invalid arguments, including a listing or Deactivation File that cannot be read; 1 when the check fails or the Deactivation File given was rejected (the result is still printed) |
 | Request spacing | Kept per clock object, process-wide, under one lock for the NPPES host |
+| `--nucc-dir` default (revision 3) | `<repository root>/docs/sources/nucc`, the root found from the module's own path (the nearest folder above it holding `pyproject.toml`); the not_checked reason names the absolute path looked in |
+| No mental health claim (revision 3) | The specialty reason is `not_applicable` with "The listed specialty is not a mental health specialty, so it was not compared with the record."; the label is `UNKNOWN` at best, by design |
+| Check digit (revision 3) | See "Malformed NPI": resolved by name, a note in `notes`, no points, no signal |
 
 ### Specialty synonyms (revision 2)
 
@@ -144,7 +148,7 @@ class Reason(TypedDict):
     kind: Literal["hard", "soft"]
     status: Status
     points: int                # soft points when fired, else 0; hard signals carry 0
-    source: str                # "nppes-api", "nppes-deactivation", "nucc-taxonomy", "npi-check-digit", "listing"
+    source: str                # "nppes-api", "nppes-deactivation", "nucc-taxonomy", "listing"
     source_record_ref: list[RecordRef]   # empty only when status is not_checked or not_applicable for want of a record
     detail: str                # one plain sentence, US English, no em dashes
 
@@ -161,6 +165,7 @@ class CheckResult(TypedDict):
     source_versions: list[SourceVersion]
     versions: dict             # scorer, classes, synonyms, credentials
     budget_exhausted: bool
+    notes: list[str]           # plain sentences that add no points, e.g. the failed-check-digit note (revision 3)
 ```
 
 Signals, in result order:
@@ -196,15 +201,16 @@ Evidence lines, appended by the Check_Coordinator: `nppes-response` for each new
 
 ### NPI check digit (02:1.2)
 
-Prefix `80840` to the first 9 digits, apply the Luhn algorithm (double every second digit from the right, starting with the rightmost of the 14), and the check digit is `(10 - sum mod 10) mod 10`. It must equal the 10th digit. Luhn catches every single-digit error and most adjacent swaps, so an NPI that fails it cannot have been issued.
+Prefix `80840` to the first 9 digits, apply the Luhn algorithm (double every second digit from the right, starting with the rightmost of the 14), and the check digit is `(10 - sum mod 10) mod 10`. It must equal the 10th digit. Luhn catches every single-digit error and most adjacent swaps. An NPI that fails it was not issued as written, but it is most likely a mistyped real NPI, so it is evidence of a typing error, not of a missing provider (revision 3): the listing is resolved by name.
 
 ### Registry signals (02:2.4, 02:3, 02:4, 02:11.1)
 
 Inputs: the check-digit result, the lookup outcome (`active` with a record, `empty` with the stored empty body, `failed` with an error class), the Deactivation_Index state (`not_loaded`, `not_cumulative`, or loaded) and the entry for the NPI (a date or none).
 
+An NPI that fails the check digit is not an input to this table (revision 3, 02:1.3): it is `null`, never sent, and the listing goes through name resolution like a listing with no NPI. A resolved listing enters the table as "passes, active" with the record from the search; an unresolved one takes the last row.
+
 | Check digit | Lookup | Index | Entry | `npi_deactivated` | `no_such_provider` |
 |---|---|---|---|---|---|
-| fails | not sent | any | any | not_applicable | fired (source `npi-check-digit`) |
 | passes | active | any | any | clear (cites the API record, and the row when present: 02:3.6) | clear |
 | passes | empty | loaded | date | fired, with the date and row | clear |
 | passes | empty | loaded | none | clear | fired (cites the empty body and the file version) |
@@ -212,7 +218,7 @@ Inputs: the check-digit result, the lookup outcome (`active` with a record, `emp
 | passes | empty | not_cumulative | none | clear | not_checked (same reason) |
 | passes | empty | not_loaded | none | not_checked | not_checked |
 | passes | failed | any | any | not_checked (error class) | not_checked (error class) |
-| no NPI and not resolved | none | any | any | not_checked | not_checked |
+| no valid NPI (none, malformed or failing the check digit) and not resolved | none | any | any | not_checked | not_checked |
 
 "Active" means the API returned a record for the number; NPPES returns nothing for a deactivated NPI. A record with a deactivation entry is the reactivated case, and the live record wins.
 
@@ -255,7 +261,7 @@ Normalize both sides: NFKD, drop combining marks, case-fold, replace punctuation
 | Listing claims | Record codes | `specialty_mismatch` |
 |---|---|---|
 | `None` (no synonym) | any | not_checked ("specialty text not recognized") |
-| no | any | not_applicable |
+| no | any | not_applicable ("The listed specialty is not a mental health specialty, so it was not compared with the record."). Such a listing cannot be `RECORDS_MATCH` and stays `UNKNOWN` at best: a records match says the record backs what a mental health listing claims (revision 3) |
 | yes | at least one `mental_health` | clear |
 | yes | no `mental_health`, at least one `unclear` or unknown code | not_checked, naming those codes |
 | yes | all `not_mental_health` (and at least one code) | fired, citing every code and description |
@@ -287,13 +293,13 @@ The six signals of 02:8.4 are `npi_deactivated`, `specialty_mismatch`, `address_
 | Situation | Behavior | Label |
 |---|---|---|
 | Listing JSON unreadable or not an object | CLI exit 2, nothing stored | none |
-| NPI fails the check digit | `no_such_provider` fired, no API request | `GHOST` |
+| NPI fails the check digit | Never sent; the listing is resolved by name; the note "The NPI shown fails the NPI check digit, so we searched by name." | as computed from the resolved record, or `UNKNOWN` |
 | API unreachable, unexpected body or budget exhausted | Registry and record-based signals not_checked with the error class | `UNKNOWN` unless another hard signal fired |
 | No Deactivation File loaded | `npi_deactivated` and an empty-result `no_such_provider` not_checked | as computed |
 | Deactivation File fails a limit or its format check | Load fails with the row number or limit; the check runs as "not loaded" | as computed |
 | Name query too broad or ambiguous | Candidates listed, no signals computed | `UNKNOWN` |
 | Anchor publish fails | `anchor_error` in the run record | unchanged |
-| NUCC taxonomy classes not built | `specialty_mismatch` not_checked, naming the build command | as computed |
+| NUCC taxonomy classes not built | `specialty_mismatch` not_checked, naming the absolute path looked in and the build command | as computed |
 
 User-facing text follows `copy.md`. Example: "We could not reach the federal provider registry (NPPES) within 30 seconds, so this listing is unknown, not a ghost."
 
@@ -301,13 +307,13 @@ User-facing text follows `copy.md`. Example: "We could not reach the federal pro
 
 Each property is a Hypothesis test in `properties/02-ghost-check/`, named `test_p2_<n>_<slug>` with a docstring starting `P2.<n> | Validates: ...`. The fake NPPES API is a pure function from a query to a page, built from a generated provider population; it can repeat pages past `skip=1000` and cap results at 1,200, like the real one.
 
-**P2.1 NPI check digit.** For any 9 digits, appending the Luhn check digit computed with prefix `80840` gives an NPI that is accepted; changing any one digit of an accepted NPI, or any input that is not exactly 10 ASCII digits, is refused; a refused NPI fires `no_such_provider` and the transport receives no request. Oracle: an independent Luhn written in the test, plus published valid NPIs of public organizations as examples.
-Validates: 02:1.2, 02:1.3 | File: `test_listing.py`
+**P2.1 NPI check digit.** For any 9 digits, appending the Luhn check digit computed with prefix `80840` gives an NPI that is accepted; changing any one digit of an accepted NPI, or any input that is not exactly 10 ASCII digits, is refused. For a whole check of a listing whose NPI fails the check digit: no request names that NPI (every request is a name search), the result carries the note "The NPI shown fails the NPI check digit, so we searched by name.", and the score and every reason equal those of the same listing with the NPI removed, so the failed check digit adds no points and fires nothing (revision 3). Oracle: an independent Luhn written in the test, plus the CMS example NPI.
+Validates: 02:1.2, 02:1.3 | Files: `test_listing.py` (the digit laws), `test_check.py` (the whole check)
 
 **P2.2 Listing normalization.** For any listing, every field keeps its raw value, an absent or unreadable field is `None` with a reason and never `""`, the state is a USPS code or `None`, and normalizing the normalized listing changes nothing.
 Validates: 02:1.1, 02:1.4, 02:1.5 | File: `test_listing.py`
 
-**P2.3 The registry table.** For any combination of check-digit result, lookup outcome (active, empty, failed), index state (loaded, not cumulative, not loaded) and entry (date or none), `npi_deactivated` and `no_such_provider` take the statuses in the registry table; in particular neither fires when the API returned an active record, and `no_such_provider` never fires from a failed lookup, a missing file or a file that is not cumulative.
+**P2.3 The registry table.** For any combination of NPI field (valid, absent, malformed, failing the check digit), lookup outcome (active, empty, failed, not sent), index state (loaded, not cumulative, not loaded) and entry (date or none), `npi_deactivated` and `no_such_provider` take the statuses in the registry table; in particular neither fires when the API returned an active record, `no_such_provider` never fires from a failed lookup, a missing file, a file that is not cumulative or a failed check digit, and an NPI with no valid value takes the last row unless name resolution supplied a record.
 Validates: 02:2.4, 02:3.2, 02:3.3, 02:3.4, 02:3.6, 02:4.1, 02:4.2, 02:4.3, 02:11.1 | File: `test_registry_signals.py`
 
 **P2.4 Deactivation File round trip.** For any generated file in the verified layout (title row, header, text NPIs, `MM/DD/YYYY` dates, any order), the index maps exactly the NPIs written to their latest dates, reports the row count and date range, and `cumulative` iff the earliest date is on or before Dec 31, 2005; a file with a changed header or any malformed row is refused naming the row.
