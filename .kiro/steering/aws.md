@@ -26,7 +26,7 @@ Anything else needs a decision record in `docs/decisions/` before it appears in 
 
 - Whole project: under 150 USD for the hackathon. Budgets with alarms at 50, 80 and 100 percent to SNS and email.
 - Every feature that calls Bedrock declares a daily token cap in its spec design and enforces it at runtime. No cap, no ship.
-- Voice minutes have a daily cap declared in spec 12 and enforced before dialling.
+- Voice minutes have a daily cap declared in spec 07 and enforced before dialling.
 - Presets and report cards are served statically from S3 through CloudFront so judge traffic has no variable cost.
 - Prefer Lambda and on-demand services over anything billed per hour. No NAT gateways; Lambdas that need the internet run outside a VPC.
 

@@ -45,22 +45,19 @@ State these as properties of the product, never as apologies.
 
 ## What ships, by spec
 
+Order after the scope cut of Nov 15, 2026 (`docs/decisions/0002-spec-order-after-scope-cut.md`).
+
 | Spec | Slice |
 |---|---|
-| 01 ingest-cms-puf | MR-PUF ingest, index probing, unreachable-file findings, evidence chain writer |
-| 02 stream-parse-providers | Multi-GB `providers.json` streamed into parquet parts |
-| 03 nppes-crosscheck | NPPES bulk plus API cross-check |
-| 04 deactivation-join | Deactivation dates on every ghost |
-| 05 ghost-score | The deterministic scoring engine |
-| 06 paste-extraction | Screenshot or text to listings |
-| 07 letters | NSA letter, regulator complaint, delisting letter |
-| 08 report-card | Ghost Rate report card per insurer and plan |
-| 09 haunted-ui | The Haunted Directory interface |
-| 10 mcp-server-and-api | Public API and MCP server |
-| 11 eval-harness | The published numbers |
-| 12 verification-calls | Disclosed AI verification calls |
-| 13 developer-keys-and-console | Self-serve keys and live console |
-| 14 judge-tour-and-glossary | Judge tour and glossary |
+| 01 ingest-cms-puf | MR-PUF ingest and the evidence chain writer; index probing deferred until after submission |
+| 02 ghost-check | One listing checked against NPPES, the Deactivation File and the NUCC classes: Ghost Score, label, cited reasons |
+| 03 paste-mode | Screenshot or text to listings, each run through the ghost check |
+| 04 haunted-directory | The Haunted Directory interface at a live URL |
+| 05 one-insurer-audit | One insurer's listings checked, and its Ghost Rate |
+| 06 letters | NSA letter, regulator complaint, delisting letter |
+| 07 one-recorded-call | One disclosed verification call, recorded, as the call outcome |
+
+Deferred until after submission: streaming the multi-GB `providers.json` directory file, the public API and MCP server, the evaluation harness, developer keys and the console, and the judge tour. Their former spec numbers (02 and 08 to 14 in the first plan) are not reused for other work; they get new numbers when they are scheduled.
 
 A term such as "Ghost Rate" is defined in the spec that owns it. Do not compute or display a number before its owning spec defines it.
 

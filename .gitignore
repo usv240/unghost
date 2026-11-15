@@ -44,3 +44,8 @@ cdk.out/
 .DS_Store
 Thumbs.db
 .idea/
+
+# NUCC taxonomy code set: AMA copyright, distribution terms forbid derivatives and limit it to the US.
+# Fetched and hash-checked locally; never committed. See docs/sources/nppes-verified.md.
+docs/sources/nucc/nucc_taxonomy_*.csv
+docs/sources/nucc/taxonomy-classes-*.csv

@@ -13,7 +13,7 @@ Every claim cites a record. A score reason, a finding, a number on a page, a sen
 | Source | What we take | Cadence | Notes |
 |---|---|---|---|
 | CMS Machine-Readable URL PUF (MR-PUF), `machine-readable-url-puf.zip` from the Exchange PUFs page | State, Issuer ID (5-digit HIOS), URL Submitted (index URL), Tech POC Email | yearly per plan year, with corrections | Variable names per the CMS PY26 data dictionary. Spec 01 |
-| Issuer index file | `provider_urls[]`, `plan_urls[]`, `formulary_urls[]` | per issuer | Spec 01 probes it; spec 02 fetches what it points to |
+| Issuer index file | `provider_urls[]`, `plan_urls[]`, `formulary_urls[]` | per issuer | Spec 01 probes it (deferred until after submission); fetching what it points to is deferred too |
 | Issuer `providers.json`, `plans.json` | CMS QHP provider schema (github.com/CMSgov/QHP-provider-formulary-APIs) | per issuer; `last_updated_on` per record | Files run from MB to multiple GB; always stream |
 | NPPES monthly and weekly dissemination files (V2 format) | full registry | monthly, weekly | Primary for lookups |
 | NPPES Monthly NPI Deactivation File | NPI, deactivation date | monthly | Gives every deactivated ghost its date |

@@ -9,7 +9,7 @@ Distilled from `docs/plan/DESIGN_SYSTEM.md` plus the Unghost palette, idea and s
 
 ## The idea
 
-The insurer's directory becomes a haunted house where only the living are solid. Verified listings are opaque and still. Ghost listings are translucent and drift a few pixels. A deactivated NPI is a tombstone with its date carved. The Ghost Rate is a dial. Translucency carries information (uncertainty), so the costume is the function. Never add decoration that does not carry information.
+The insurer's directory becomes a haunted house where only the living are solid. Listings whose records match are solid and still; only a listing a call verified carries the accent (decision 0003). Ghost listings are translucent and drift a few pixels. A deactivated NPI is a tombstone with its date carved. The Ghost Rate is a dial. Translucency carries information (uncertainty), so the costume is the function. Never add decoration that does not carry information.
 
 ## Signature move
 
@@ -32,19 +32,20 @@ Components reference tokens only, never raw values. Both themes are first class:
 |---|---|---|---|
 | `--ground` | `#030407` | `#F4F5F7` | page background |
 | `--ink` | `#F2F2F2` | `#0B0D12` | running text and headings |
-| `--accent` | `#D4FF24` | `#D4FF24` as a fill only | the primary action and the Verified state, nothing else |
+| `--accent` | `#D4FF24` | `#D4FF24` as a fill only | the primary action and the Verified state (a call outcome), nothing else |
 | `--accent-ink` | `#030407` | `#0B0D12` | text on accent |
 | `--accent-line` | `#D4FF24` | `#435400` | the accent role drawn as text, icon stroke, border, underline, dial needle or focus ring on ground or a surface |
 | `--radius` | `0` | `0` | square corners everywhere |
-| `--surface`, `--surface-2`, `--ink-muted`, `--ok`, `--warn`, `--bad`, `--focus` | set in spec 09 | set in spec 09 | must pass the contrast rules below |
+| `--surface`, `--surface-2`, `--ink-muted`, `--ok`, `--warn`, `--bad`, `--focus` | set in spec 04 | set in spec 04 | must pass the contrast rules below |
 
 Accent fill versus accent line: `#D4FF24` on `#F4F5F7` is about 1.1:1, so the light theme splits the accent into two tokens.
 
-- `--accent` is for fills only (the primary button, the Verified badge background), always carrying `--accent-ink` text.
-- `--accent-line` is for every other appearance of the accent role: text, icon strokes, borders, underlines, the Ghost Rate dial needle, and the Verified state's outline. In the dark theme it equals `--accent` (17.7:1 on ground). In the light theme it is `#435400`, a dark olive of the same hue, at 7.7:1 on `#F4F5F7`.
+- `--accent` is for fills only (the primary button, the Verified badge background on a call outcome), always carrying `--accent-ink` text.
+- `--accent-line` is for every other appearance of the accent role: text, icon strokes, borders, underlines, the Ghost Rate dial needle, and the Verified state's outline (a call outcome only). In the dark theme it equals `--accent` (17.7:1 on ground). In the light theme it is `#435400`, a dark olive of the same hue, at 7.7:1 on `#F4F5F7`.
 - Never put `--accent` on ground or a surface as a line or text in either theme; use `--accent-line`. The inspector flags `--accent` used as `color`, `border-color`, `outline-color` or `stroke`.
-- When spec 09 sets `--surface` and `--surface-2`, `--accent-line` must stay at least 4.5:1 on both in the light theme (it measures 6.8:1 on `#E6E8EC` and 6.3:1 on `#DCDFE4`, so it holds for surfaces up to that depth). `--focus` may reuse `--accent-line`.
+- When spec 04 sets `--surface` and `--surface-2`, `--accent-line` must stay at least 4.5:1 on both in the light theme (it measures 6.8:1 on `#E6E8EC` and 6.3:1 on `#DCDFE4`, so it holds for surfaces up to that depth). `--focus` may reuse `--accent-line`.
 - A Verified state still carries its word label; the accent never carries meaning alone.
+- Verified means a call outcome (`VERIFIED_ACCEPTING_IN_NETWORK` in `calling-rules.md`). A records-only result is never Verified: its best label is "Records match" (`RECORDS_MATCH`, spec 02), shown solid and still with no accent.
 
 Motion tokens: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`, `--dur-press: 140ms`, `--dur-tip: 150ms`, `--dur-menu: 200ms`, `--dur-modal: 260ms`.
 
@@ -52,7 +53,7 @@ Contrast: body text at least 7:1 on ground in both themes. Secondary notes at le
 
 ## Type
 
-- One family: a humanist sans with tabular figures, variable, self-hosted, `font-display: swap`. Chosen in spec 09.
+- One family: a humanist sans with tabular figures, variable, self-hosted, `font-display: swap`. Chosen in spec 04.
 - Three working sizes do the visible work (display, body 16 to 18px at leading 1.5 and 45 to 75 characters per line, small 13 to 14px). A fourth for section headings, a fifth at most for tables. Five is the ceiling.
 - Display tracking -0.02 to -0.04em, leading 0.9 to 1.05. Every headline fits in two lines at 390, 768 and 1440px. About 32 characters is safe.
 - Left aligned. Centre at most one moment per page.
@@ -101,7 +102,7 @@ Every list and panel designs five states: loading (skeleton in surface tone; aft
 
 ## Listing card states
 
-`ListingCard` has exactly these states: verified (opaque, still, accent), ghost (translucent, drifts, reason and date), likely ghost, unknown ("verify by call"), verifying, called (outcome with the heard sentence). A deactivated NPI renders as a tombstone carrying the deactivation date. Every state carries a word label, never colour or opacity alone.
+`ListingCard` has exactly these states: records match (opaque, still, no accent, "Records match"), verified (opaque, still, accent; only from a call outcome), ghost (translucent, drifts, reason and date), likely ghost, unknown ("verify by call"), verifying, called (outcome with the heard sentence). A deactivated NPI renders as a tombstone carrying the deactivation date. Every state carries a word label, never colour or opacity alone.
 
 ## Accessibility
 
@@ -122,7 +123,7 @@ Order: the product's own interface fragments with real data, then real pictures 
 7. No blank stretch taller than one viewport.
 8. Every screen has a naming heading; exactly one `h1`.
 9. No gradients, glass, resting shadows, hairline boxes, pill navigation, eyebrow labels.
-10. One accent role, plus the Verified state.
+10. One accent role, plus the Verified state, which only a call outcome earns.
 11. axe: zero serious or critical issues. Lighthouse accessibility 100, performance 90 or more on a throttled phone.
 
 Screenshots go to `.taste-skill/`. Look at every screenshot, fix the top three problems, look again; three rounds at most.

@@ -6,3 +6,5 @@
 # GitHub's no-reply commit addresses and SSH remotes
 @users\.noreply\.github\.com$
 ^git@github\.com$
+# NPPES file names in URLs (a date and version, not a secret)
+NPPES_Deactivated_NPI_Report_\d{6}_V2
