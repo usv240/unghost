@@ -110,10 +110,10 @@ def test_p1_58_redaction_preserves_cells(generated, puf_fixture_script):
         is_email_cell = sheet == first_sheet and column == generated.email_column and row > generated.header_row
         old = before.get(key)
         new = after.get(key)
-        if is_email_cell and old is not None and old[1] == "s":
+        if is_email_cell and old is not None and old[1] == "s" and old[0].strip() != "":
             expected = tech_poc_domain(old[0])
             if expected is None:
-                assert new is None
+                assert new == ("redacted", "s"), "a cell with no domain becomes the placeholder, never empty"
             else:
                 assert new == (expected, "s")
         else:
@@ -173,6 +173,14 @@ def normalized_view(workbook_bytes: bytes):
 
 @pytest.mark.slow
 @given(generated=mr_puf_workbooks())
+@example(  # Found by Hypothesis on Nov 14, 2026: an email cell with no domain was its row's only value; clearing it dropped the row.
+    generated=GeneratedWorkbook(
+        sheets=[GeneratedSheet(name="0", rows=[["State", "Issuer ID", "URL Submitted", "Tech POC Email"],
+                                               [None, None, None, "0"]])],
+        header_row=1,
+        email_column=4,
+    )
+)
 def test_p1_58_redaction_preserves_normalized_output(generated, puf_fixture_script):
     """P1.58 | Validates: 01:15.3, 01:3.8 | Normalizing the redacted workbook equals normalizing the original, in every column and row code."""
     original = generated.to_bytes()

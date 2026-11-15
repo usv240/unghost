@@ -38,6 +38,8 @@ REDACTION_RULE = (
     "Tech POC Email cells replaced by their lower-cased domain; the creator and lastModifiedBy "
     "document properties cleared; no other cell, type, row or sheet name changed"
 )
+# Written in place of a Tech POC Email cell that has no readable domain. It has no dot, so it has no domain either.
+NO_DOMAIN_PLACEHOLDER = "redacted"
 EMAIL_HEADERS = {name.strip().casefold() for name in HEADERS["tech_poc_email"]}
 MODIFIED = re.compile(rb"(<dcterms:modified\b[^>]*>)([^<]*)(</dcterms:modified>)")
 
@@ -125,12 +127,17 @@ def redact(xlsx: bytes) -> tuple[bytes, dict[str, int]]:
             # Numbers, booleans, dates and Excel errors hold no address; leave them as published.
             # Error cells such as "#N/A" arrive as str with data_type "e", so the type check matters.
             continue
+        if cell.value.strip() == "":
+            continue  # whitespace holds no address, and the parser reads it as empty either way
         stats["email_cells"] += 1
         domain = tech_poc_domain(cell.value)
-        cell.value = domain
         if domain is None:
+            # Not None: if this was the row's only value, an empty cell would turn the row blank and the
+            # parser would drop it, while the original keeps it as an invalid row (P1.58 part two).
+            cell.value = NO_DOMAIN_PLACEHOLDER
             stats["cleared"] += 1
         else:
+            cell.value = domain
             cell.data_type = "s"  # a domain such as "=x.org" must stay text, never become a formula
             stats["domains_kept"] += 1
     # Document properties are not cells, but the real files name a CMS staff member in
@@ -257,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         print(
             f"{plan_year}: SHA-256 matches the verified file. Redacted {out['email_cells']} email cells "
-            f"({out['domains_kept']} kept as a domain, {out['cleared']} cleared, {out['hyperlinks_removed']} links removed). "
+            f"({out['domains_kept']} kept as a domain, {out['cleared']} without a domain replaced by '{NO_DOMAIN_PLACEHOLDER}', {out['hyperlinks_removed']} links removed). "
             f"Wrote {out['fixture'].relative_to(ROOT).as_posix()} ({out['redacted_sha256'][:12]})."
         )
     return status

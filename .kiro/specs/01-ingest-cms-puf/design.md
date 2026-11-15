@@ -8,6 +8,7 @@
 | 2 | Nov 7, 2026 | Aligned with `docs/sources/mr-puf-verified.md`. XLSX reader replaces the CSV reader. Numeric `Issuer ID` rendering. Plan years 2026 and 2027 configured with verified hashes. Redacted fixtures and the Fixture_Script. Only the Run_Coordinator appends evidence. One `probe_all` Lambda replaces the per-host Map (the Map pattern moves to spec 02, where files are large). Module names in US English (`normalize.py`, `summarize_probe`). Properties P1.7, P1.8 and P1.11 retired; P1.51 to P1.61 added; nothing renumbered |
 | 3 | Nov 8, 2026 | Redaction also clears the `creator` and `lastModifiedBy` document properties (01:15.3), refuses workbooks with formulas, and writes sidecars as `<fixture>.zip.source.json`. Recorded in this table in revision 4; the design text was changed on Nov 8 |
 | 4 | Nov 9, 2026 | Evidence anchor: 01:11.9 and P1.62 added, with the anchor storage layout, the `Anchor` model and the publish and verify algorithm. P1.43 now says the final line needs a witness (the head hint or an anchor). P1.5 gains the unsafe-entry-name clause that its algorithm paragraph already had. Traceability regenerated. No property renumbered or reused |
+| 5 | Nov 14, 2026 | P1.62 rewritten: the newest anchor names the chain tip at publish time and the links cover every earlier line, so a run that appends across midnight is handled and no date is skipped. The task 9 decisions are accepted and recorded in "Ingest path decisions (task 9)". A failed anchor publish stays non-fatal and is reported as `anchor_error` in the run record and the last log line. The Redaction section says what a Tech POC cell with no domain becomes. Tasks 10 to 18 deferred until after submission. No requirement changed, no property renumbered or reused. Approval pending |
 
 ## Overview
 
@@ -205,6 +206,8 @@ sources/manifest/cms-mr-puf-<yyyy>.json
 evidence/chain/<seq, 12 digits>.json
 evidence/head.json
 evidence/anchors/<seq, 12 digits>.json     the only part of evidence/ that is publicly readable (01:11.9)
+sources/puf/plan_year=<yyyy>/failures/<run_id>.json   payload of a source-fetch-failed line (revision 5)
+runs/<run_id>.json                         the run record, rewritten once when the run ends (revision 5)
 ```
 
 Every key under `raw/`, `sources/` (except the manifest) and `evidence/chain/` is written once with `put_if_absent`. The bucket policy denies `PutObject` without `If-None-Match` on those prefixes and denies `DeleteObject` to every pipeline role. Versioning stays on.
@@ -248,7 +251,7 @@ Updated only with `put_if_match(etag)` (01:5.5).
 ### DynamoDB (`job` table from the technical design)
 
 - Lock: `pk=LOCK#PUF#<plan_year>`, attributes `run_id`, `expires_at` (epoch seconds, also the TTL attribute). Acquire with a conditional put: `attribute_not_exists(pk) OR expires_at < :now`. Release with a conditional delete on `run_id = :mine`.
-- Run record: `pk=JOB#<run_id>`, type `puf_ingest` or `puf_probe`, plan year, status (`RUNNING`, `COMPLETED`, `COMPLETED_PARTIAL`, `UNCHANGED`, `SKIPPED_LOCKED`, `FAILED`), counts, output keys.
+- Run record (superseded in revision 5: the record lives at `runs/<run_id>.json`, see "Ingest path decisions (task 9)"): `pk=JOB#<run_id>`, type `puf_ingest` or `puf_probe`, plan year, status (`RUNNING`, `COMPLETED`, `COMPLETED_PARTIAL`, `UNCHANGED`, `SKIPPED_LOCKED`, `FAILED`), counts, output keys.
 - Local mode uses a lock file per plan year created with `O_EXCL` that holds the same fields.
 
 ## Algorithms
@@ -301,7 +304,7 @@ Hyperlinks (01:3.10): if `cell.hyperlink` is set on an `index_url` cell and its 
 
 ### Redaction (Fixture_Script, 01:15.3)
 
-`redact(workbook)`: for every data row of the first worksheet, replace the Tech POC Email text cell's value with `tech_poc_domain` of that value (null stays null), keep it a text cell, remove any hyperlink on it, and change no other cell. Cells of other types (numbers, booleans, dates, Excel errors such as `#N/A`, which `openpyxl` returns as a string with data type `e`) are left as published. Clear the workbook's `creator` and `lastModifiedBy` document properties: the real files name a CMS staff member in `lastModifiedBy` (found when the fixtures were first generated, Nov 8, 2026). Refuse workbooks that contain formulas, because saving with `openpyxl` drops cached results. Save with `openpyxl`, then rewrite the zip with fixed entry timestamps and the original `modified` time so the same input gives the same bytes, and wrap it in a zip with the original entry name. The redacted file is checked before it is written: no `@` in any part.
+`redact(workbook)`: for every data row of the first worksheet, replace the Tech POC Email text cell's value with `tech_poc_domain` of that value, keep it a text cell, write the fixed placeholder `redacted` (no dot, so no domain) when the value has no domain, leave an empty or whitespace-only cell as it is, remove any hyperlink on it, and change no other cell. Cells of other types (numbers, booleans, dates, Excel errors such as `#N/A`, which `openpyxl` returns as a string with data type `e`) are left as published. Clear the workbook's `creator` and `lastModifiedBy` document properties: the real files name a CMS staff member in `lastModifiedBy` (found when the fixtures were first generated, Nov 8, 2026). Refuse workbooks that contain formulas, because saving with `openpyxl` drops cached results. Save with `openpyxl`, then rewrite the zip with fixed entry timestamps and the original `modified` time so the same input gives the same bytes, and wrap it in a zip with the original entry name. The redacted file is checked before it is written: no `@` in any part.
 
 ### Deterministic parquet (01:5.2)
 
@@ -369,10 +372,27 @@ Called only by the Run_Coordinator (01:11.8).
 Each line commits to the one before it, so a change to any line but the last breaks a later link. The last line has no successor, so a change to it is visible only to a witness outside the chain. The head hint is such a witness only while it is trusted, and it sits in the same bucket. An anchor is the same fact published where the writer cannot rewrite it.
 
 - Layout: `evidence/anchors/<seq, 12 digits>.json` holds an `Anchor`, written once with `put_if_absent`. `utc_date` is the UTC date of the anchored line's `ts`, so a run that crosses midnight still anchors the day the chain grew. This prefix is the only part of `evidence/` served publicly (task 17.1), so the status page and `GET /sources` (spec 10) can show the newest anchor and anyone can compare it with the chain.
-- Publish: after its last append, and only when the run appended, the Run_Coordinator calls `publish_anchor()`. It finds the tip with the same probe as append and writes the anchor named by the tip's `seq`. If that anchor already exists the tip has not moved since it was published; nothing is written and the call returns `None`. Every run that appended ends with this step, so the newest anchor of each UTC day names the last line appended that day, and `NightlyRefresh` needs no separate step.
+- Publish: after its last append, and only when the run appended, the Run_Coordinator calls `publish_anchor()`. It finds the tip with the same probe as append and writes the anchor named by the tip's `seq`. If that anchor already exists the tip has not moved since it was published; nothing is written and the call returns `None`. Every run that appended ends with this step, so the newest anchor always names the tip at the time it was published, every earlier line is covered by the links, and `NightlyRefresh` needs no separate step. A run that appends on both sides of midnight publishes one anchor, dated the day of its tip; the day before gets no anchor from that run (revision 5).
+- A failed publish does not fail the run: the run keeps its own status, and `anchor_error` is written to the run record and to the run's last log line (revision 5). The next run that appends publishes an anchor that covers the missed tip through the links.
 - Newest anchor: `latest_anchor(store)` in `chain.py` lists `evidence/anchors/` and returns the anchor with the highest `seq`, or `None`.
 - Verify: `verify(anchor=...)` treats an anchor like the head hint. The line it names must exist and hash to `line_hash`; a changed final line is reported at its own `seq`; an anchor naming a line beyond the chain reports the removed tail at the first missing `seq`. An anchor older than the tip, with a correct hash, leaves the chain intact.
 - Limits: an anchor does not stop someone with write access to the bucket from removing both the chain tail and the anchor. IAM denies `DeleteObject`, the bucket policy denies overwrites (task 17.1), and the copy of the newest anchor shown on the status page is the check that does not depend on the bucket.
+
+### Ingest path decisions (task 9)
+
+Accepted in revision 5. Where this table and an earlier section disagree, this table wins.
+
+| Topic | Decision |
+|---|---|
+| Lock store | Only `LocalLockStore` (`puf/lock.py`) exists: a hard-linked lock file per plan year, takeover of an expired lock under a guard file, release only by the holder, free when `expires_at < now`. The DynamoDB conditional put and delete arrive with task 17.2 behind the same `LockStore` protocol |
+| Retry `decide()` | `decide(attempt, transient, retry_after, jitter, *, now=None)`. The keyword `now` lets an HTTP-date `Retry-After` be turned into seconds; without it only whole seconds are read. `run_with_retries(attempt, judge, clock, rng)` drives it |
+| Result type | `run_ingest` returns an `IngestResult` dataclass (`run_id`, `plan_year`, `status`, `error`, `error_class`, `configured_years`, `holder_run_id`, `version`, `parquet_key`, `summary_key`, `evidence_seqs`, `anchor`, `anchor_error`, `retry_after_s`, `started_at`), not a dict |
+| Run record | `runs/<run_id>.json` in the blob store, in both modes: written with `put_if_absent` when the run starts and rewritten once with `put_if_match` when it ends. It holds the result fields above, including `anchor_error`. DynamoDB holds only the lock |
+| Failed download | The payload of the `source-fetch-failed` line (`plan_year`, `run_id`, `error_class`, `attempts`, `status`, `retry_after_s`, `failed_at`) is written once to `sources/puf/plan_year=<yyyy>/failures/<run_id>.json`; the line's `ref` is that key and its `payload_hash` the SHA-256 of those bytes |
+| `evidence_seq` | `current.evidence_seq` and each `history[].evidence_seq` in the manifest name the `normalized` line of that version, the last line its ingest appended |
+| Rejected archives | An archive that fails the archive, workbook or header checks is not stored under `raw/puf/`; the run record names the error. Only an archive that parsed is stored |
+| Limits | `IngestLimits` in `puf/config.py` carries the archive and workbook limits of 01:1.7 and 01:1.8 with the spec's values as defaults; tests pass narrower ones |
+| Anchor failure | Non-fatal. `anchor_error` is set on the result, written to the run record, and included in the run's last log line |
 
 
 ## Error handling
@@ -389,6 +409,7 @@ Each line commits to the one before it, so a change to any line but the last bre
 | Manifest compare-and-swap fails 3 times | No partial pointer, outputs already written stay as unreferenced versions | `FAILED` |
 | SQS batch fails 3 times | Keys recorded, `handoff.jsonl` complete | `COMPLETED_PARTIAL` |
 | Lock held | No work | `SKIPPED_LOCKED` |
+| Anchor publish fails after the run appended | Run outcome unchanged; `anchor_error` in the run record and the last log line | as the run |
 
 User-facing messages follow `copy.md`, for example: "The CMS file is missing the column 'URL Submitted'. Found: State, Issuer ID, Index URL, Tech POC Email. Nothing was changed."
 
@@ -604,7 +625,7 @@ Validates: 01:1.10
 
 ### Added in revision 4
 
-**P1.62 An anchor catches a change to the final line.** For any sequence of runs, each appending zero or more lines at generated times across several UTC dates: a run that appended publishes exactly one anchor `{ seq, line_hash, utc_date, published_at }` whose `seq` is the chain's last line, whose `line_hash` is that line's hash and whose `utc_date` is the UTC date of that line's `ts`; a run that appended nothing publishes none; a published anchor is never changed; and for every UTC date on which the chain grew, the newest anchor with that `utc_date` names the last line appended on that date, including when the run that appended it ended after midnight. For any chain of one or more lines and any change to the final line, with the head hint missing or stale, `verify` against the newest anchor reports not intact with `first_broken_seq` equal to the final line's sequence number. Against an anchor older than the tip with a correct hash it reports intact, and against an anchor naming a line beyond the chain it reports the removed tail at the first missing sequence number.
+**P1.62 An anchor catches a change to the final line.** For any sequence of runs, each appending zero or more lines at generated times across several UTC dates, including runs that append on both sides of midnight: a run that appended publishes exactly one anchor `{ seq, line_hash, utc_date, published_at }` naming the chain tip at publish time, so `seq` is the chain's last line, `line_hash` is that line's hash and `utc_date` is the UTC date of that line's `ts`; a run that appended nothing publishes none; a published anchor is never changed; and every line before the newest anchor's `seq` is covered by the chain links, whatever its UTC date: with the head hint missing, a change to line `k` is reported at `k + 1` against the newest anchor (at `k` when `k` is the anchored tip). A line appended before midnight by a run that went on appending after midnight has no anchor of its own; the links cover it. For any chain of one or more lines and any change to the final line, with the head hint missing or stale, `verify` against the newest anchor reports not intact with `first_broken_seq` equal to the final line's sequence number. Against an anchor older than the tip with a correct hash it reports intact, and against an anchor naming a line beyond the chain it reports the removed tail at the first missing sequence number.
 Validates: 01:11.9, 01:11.5
 
 ### Not property tested

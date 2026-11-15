@@ -77,14 +77,53 @@ class World:
         return lines, before, published, format_utc(self.clock.now())
 
 
+def assert_every_line_is_covered(world: World, newest: dict) -> None:
+    """Every line, whatever its UTC date, is covered by the newest anchor: with the head hint gone, changing line k
+    is reported at k + 1 (the next line's link) when k is before the anchored tip, and at k itself when k is the tip."""
+    head = world.root / HEAD_KEY
+    hint = head.read_bytes() if head.exists() else None
+    head.unlink(missing_ok=True)
+    try:
+        for k in range(newest["seq"] + 1):
+            path = slot(world.root, k)
+            original = path.read_bytes()
+            line = json.loads(original)
+            line["ref"] = line["ref"] + "x"
+            path.write_bytes(json.dumps(line, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+            try:
+                report = verify_chain(world.store, (newest["seq"], newest["line_hash"]))
+                assert report["intact"] is False, f"a change to line {k} ({line['ts'][:10]}) was not seen"
+                assert report["first_broken_seq"] == (k + 1 if k < newest["seq"] else k)
+            finally:
+                path.write_bytes(original)
+        assert verify_chain(world.store, (newest["seq"], newest["line_hash"]))["intact"] is True
+    finally:
+        if hint is not None:
+            head.write_bytes(hint)
+
+
+def test_p1_62_a_run_that_appends_across_midnight_anchors_its_tip_and_the_links_cover_the_day_before():
+    """P1.62 | Validates: 01:11.9, 01:11.5 | The anchor carries the tip's date; the line from before midnight has no anchor of its own."""
+    world = World(datetime(2026, 11, 8, 23, 59, 30, tzinfo=UTC))
+    try:
+        world.writer.append("source", "raw/puf/2026/a.zip", "a" * 64)
+        world.clock.sleep(60)
+        world.writer.append("normalized", "normalized/2026/z.parquet", "b" * 64)
+        anchor = world.writer.publish_anchor()
+        assert (anchor["seq"], anchor["utc_date"]) == (1, "2026-11-09")
+        assert [json.loads(v)["utc_date"] for v in anchor_files(world.root).values()] == ["2026-11-09"]
+        assert_every_line_is_covered(world, anchor)
+    finally:
+        world.close()
+
+
 @pytest.mark.slow
 @given(start=start_times, runs=st.lists(run_strategy, min_size=1, max_size=5))
 def test_p1_62_a_run_that_appended_publishes_exactly_one_correct_anchor_and_never_changes_one(start, runs):
-    """P1.62 | Validates: 01:11.9 | Anchors follow the runs, name the last line, carry its UTC date and are never rewritten."""
+    """P1.62 | Validates: 01:11.9, 01:11.5 | Each anchor names the tip at publish time and is never rewritten; the links cover every earlier line, on any date."""
     world = World(start)
     try:
         seen: dict[str, bytes] = {}
-        tips_by_date: dict[str, dict] = {}  # utc date -> the last line of the newest run that ended with its tip on that date
         for wait, appends, tail in runs:
             lines, before, published, now = world.do_run(wait, appends, tail)
             after = anchor_files(world.root)
@@ -96,7 +135,7 @@ def test_p1_62_a_run_that_appended_publishes_exactly_one_correct_anchor_and_neve
                 assert published == expected and set(published) == ANCHOR_FIELDS
                 assert sorted(set(after) - set(before)) == [f"{last['seq']:012d}.json"]
                 assert json.loads(after[f"{last['seq']:012d}.json"]) == expected
-                tips_by_date[last["ts"][:10]] = last
+                assert latest_anchor(world.store) == expected, "the newest anchor names the tip at publish time"
             for name, content in seen.items():
                 assert after[name] == content, "a published anchor changed"
             seen = after
@@ -104,19 +143,10 @@ def test_p1_62_a_run_that_appended_publishes_exactly_one_correct_anchor_and_neve
         newest = latest_anchor(world.store)
         if seen:
             assert newest is not None and f"{newest['seq']:012d}.json" == max(seen)
+            assert newest["seq"] == len(list((world.root / "evidence" / "chain").glob("*.json"))) - 1
+            assert_every_line_is_covered(world, newest)  # no date is skipped: every line, before or after midnight
         else:
             assert newest is None
-        # For each UTC date on which a run ended with its tip, the newest anchor with that date names the last line of that date,
-        # also when the run ended after midnight (the date is the line's, not the publish time's).
-        for date, last in tips_by_date.items():
-            chain_lines = [json.loads(p.read_bytes()) for p in sorted((world.root / "evidence" / "chain").glob("*.json"))]
-            if any(line["ts"][:10] == date and line["seq"] > last["seq"] for line in chain_lines):
-                # A run that appended on this date and went on appending past midnight has its last line of this date
-                # inside the chain, not at its tip. Any later anchor covers it through the links (no anchor names it).
-                continue
-            same_day = [json.loads(v) for v in seen.values() if json.loads(v)["utc_date"] == date]
-            top = max(same_day, key=lambda a: a["seq"])
-            assert (top["seq"], top["line_hash"]) == (last["seq"], oracle_hash(last))
     finally:
         world.close()
 
