@@ -1,0 +1,185 @@
+"""Check_Coordinator: one ghost check, end to end (02:2 to 02:11).
+
+Owns the 30 second budget, calls the components in order, stores the normalized listing and the result, and
+appends every evidence line of the check: `deactivation-file` for a Deactivation File stored for the first
+time, `nppes-response` for each NPPES body stored for the first time, `ghost-check` for the result. A check
+that appended ends with `publish_anchor()`; a failed publish is `anchor_error` in the run record and in the
+last log line, never a failed check. Nothing outside the listing schema is stored or logged.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+
+from unghost.check.address import ABBREVIATIONS
+from unghost.check.deactivation import DeactivationRejected, load_deactivation
+from unghost.check.listing import Field, normalize_listing
+from unghost.check.names import CREDENTIAL_WORDS
+from unghost.check.nppes import Budget, LookupOutcome, NppesClient
+from unghost.check.resolve import resolve
+from unghost.check.score import SCORER_VERSION, score
+from unghost.check.signals import (
+    SIGNALS,
+    accepting_reason,
+    address_reason,
+    licence_reason,
+    many_addresses_reason,
+    name_reason,
+    phone_reason,
+    reason,
+    registry_reasons,
+    specialty_reason,
+    stale_reason,
+)
+from unghost.common.clock import Clock, format_utc
+from unghost.common.hashing import canonical, sha256_hex
+from unghost.common.jsonlog import JsonLogger
+from unghost.common.storage import BlobStore, PreconditionFailed
+from unghost.evidence.writer import EvidenceWriter
+
+BUDGET_S = 30.0
+CREDENTIALS_VERSION = sha256_hex("\n".join(sorted(CREDENTIAL_WORDS)).encode("utf-8"))[:12]
+ADDRESS_VERSION = sha256_hex("\n".join(f"{k},{v}" for k, v in sorted(ABBREVIATIONS.items())).encode("utf-8"))[:12]
+
+
+@dataclass(frozen=True)
+class CheckOutcome:
+    result: dict
+    result_key: str
+    run: dict
+
+
+def _put(store: BlobStore, key: str, data: bytes) -> None:
+    try:
+        store.put_if_absent(key, data)
+    except PreconditionFailed:
+        if store.get(key)[0] != data:
+            raise
+
+
+def _listing_json(listing) -> dict:
+    fields = {name: asdict(getattr(listing, name)) for name in ("name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting")}
+    return {**fields, "address_key": listing.address_key, "phone_digits": listing.phone_digits}
+
+
+def _unresolved_reasons(why: str) -> list[dict]:
+    return [reason(name, "not_checked", "nppes-api", [], why) for name, _, _ in SIGNALS]
+
+
+def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: Clock, taxonomy,
+              deactivation: bytes | None = None, deactivation_url: str | None = None, rng: Callable[[], float] | None = None,
+              log_sink: Callable[[str], None] | None = None, budget_s: float = BUDGET_S) -> CheckOutcome:
+    budget = Budget(clock, budget_s)
+    checked_at = format_utc(clock.now())
+    listing = normalize_listing(raw_listing if isinstance(raw_listing, dict) else {})
+    listing_doc = _listing_json(listing)
+    check_id = sha256_hex(canonical({"listing": listing_doc, "checked_at": checked_at}))[:16]
+    log = JsonLogger("ghost_check", run_id=check_id, clock=clock, sink=log_sink)
+    writer = EvidenceWriter(store, clock)
+    seqs: list[int] = []
+
+    listing_bytes = canonical(listing_doc)
+    listing_key = f"checks/{check_id}/listing.json"
+    _put(store, listing_key, listing_bytes)
+    listing_ref = {"key": listing_key, "sha256": sha256_hex(listing_bytes), "locator": None}
+
+    loaded = None
+    deactivation_error = None
+    if deactivation is not None:
+        try:
+            loaded = load_deactivation(store, deactivation, url=deactivation_url or "file:deactivation.zip", fetched_at=checked_at)
+        except DeactivationRejected as exc:
+            deactivation_error = str(exc)
+        else:
+            if loaded.new:
+                seqs.append(writer.append("deactivation-file", loaded.raw_key, loaded.version["sha256"])["seq"])
+
+    client = NppesClient(store, transport, clock, budget, rng=rng or random.random)
+    check_date = clock.now().date()
+    claims = taxonomy.claims_mental_health(listing.specialty.value)
+    resolution = None
+    npi_field = listing.npi
+    npi_source = "listed" if listing.npi.raw is not None else "none"
+    if listing.npi.value is not None:
+        lookup = client.lookup(listing.npi.value)
+    elif listing.npi.reason == "NPI_CHECK_DIGIT":
+        lookup = LookupOutcome("not_sent", None, None, None, None)
+    else:
+        resolution = resolve(listing, client, claims_mental_health=claims, code_class=taxonomy.code_class if taxonomy.classes else None)
+        if resolution.status == "resolved":
+            npi_source = "resolved"
+            npi_field = Field(None, resolution.npi, None)
+            lookup = LookupOutcome("active", resolution.record, resolution.ref, None, None)
+        else:
+            lookup = None
+
+    if lookup is None:
+        why = {"ambiguous": f"The name matches {resolution.total} NPPES records, so no NPI was chosen.",
+               "none": "No active NPPES record matches the name, state and specialty.",
+               "too_broad": "The name is too common to resolve within the query limits.",
+               "failed": f"The NPPES search failed ({resolution.error_class}).",
+               "no_name": "The listing has no NPI and no name and state to search by."}[resolution.status]
+        reasons = _unresolved_reasons(why)
+    else:
+        deactivated, missing = registry_reasons(npi_field, lookup, loaded, listing_ref)
+        record, ref = lookup.record, lookup.ref
+        reasons = [
+            deactivated,
+            missing,
+            specialty_reason(listing, record, ref, taxonomy),
+            licence_reason(),
+            address_reason(listing, record, ref),
+            phone_reason(listing, record, ref),
+            stale_reason(listing, check_date, listing_ref),
+            many_addresses_reason(),
+            accepting_reason(listing, record, ref, check_date),
+            name_reason(listing, record, ref),
+        ]
+    value, label = score(reasons)
+
+    for body_ref in client.new_bodies:
+        seqs.append(writer.append("nppes-response", body_ref["key"], body_ref["sha256"])["seq"])
+
+    versions = list(client.versions) + ([loaded.version] if loaded else [])
+    result = {
+        "check_id": check_id,
+        "checked_at": checked_at,
+        "listing": listing_doc,
+        "npi": npi_field.value,
+        "npi_source": npi_source,
+        "resolution": None if resolution is None else {
+            "status": resolution.status, "total": resolution.total, "candidates": resolution.candidates, "queries": resolution.queries},
+        "score": value,
+        "label": label,
+        "reasons": reasons,
+        "source_versions": versions,
+        "deactivation": None if loaded is None else {"rows": loaded.index.row_count, "cumulative": loaded.index.cumulative,
+                                                     "age_days": loaded.index.age_days(check_date)},
+        "deactivation_error": deactivation_error,
+        "versions": {"scorer": SCORER_VERSION, "classes": taxonomy.classes_version, "synonyms": taxonomy.synonyms_version,
+                     "credentials": CREDENTIALS_VERSION, "address_abbreviations": ADDRESS_VERSION},
+        "budget_exhausted": budget.exhausted,
+    }
+    result_bytes = canonical(result)
+    result_sha = sha256_hex(result_bytes)
+    result_key = f"checks/{check_id}/result-{result_sha[:12]}.json"
+    _put(store, result_key, result_bytes)
+    seqs.append(writer.append("ghost-check", result_key, result_sha)["seq"])
+
+    anchor, anchor_error = None, None
+    try:
+        anchor = writer.publish_anchor()
+    except Exception as exc:  # noqa: BLE001 - a failed anchor never fails the check; it is reported
+        anchor_error = f"{type(exc).__name__}: {exc}"
+    run = {"check_id": check_id, "result_key": result_key, "evidence_seqs": seqs,
+           "anchor_seq": None if anchor is None else anchor["seq"], "anchor_error": anchor_error}
+    run_key = f"checks/{check_id}/run.json"
+    try:
+        store.put_if_absent(run_key, canonical(run))
+    except PreconditionFailed:
+        store.put_if_match(run_key, canonical(run), store.get(run_key)[1])
+    log.info("check_finished", label=label, score=value, reasons_fired=sum(1 for r in reasons if r["status"] == "fired"),
+             budget_exhausted=budget.exhausted, anchor_error=anchor_error)
+    return CheckOutcome(result, result_key, run)

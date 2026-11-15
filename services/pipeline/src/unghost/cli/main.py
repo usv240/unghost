@@ -1,7 +1,88 @@
-"""`unghost puf ingest | probe | show` (01:12)."""
+"""`unghost check` (02:12) and `unghost puf ...` (01:12, deferred until after submission).
+
+Exit codes: 0 when a check returns a result, whatever its label; 1 when the check fails; 2 when the arguments are
+invalid, including a file that cannot be read.
+"""
 
 from __future__ import annotations
 
+import argparse
+import json
+import sys
+from pathlib import Path
 
-def main(argv: list[str] | None = None) -> int:
-    raise NotImplementedError("task 15.2")
+from unghost.check.coordinator import run_check
+from unghost.check.taxonomy import Taxonomy
+from unghost.common.clock import SystemClock
+from unghost.common.hashing import canonical
+from unghost.common.storage import LocalBlobStore
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str):  # argparse exits with 2 on its own; raise instead so main returns 2
+        raise _Usage(message)
+
+
+class _Usage(Exception):
+    pass
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _Parser(prog="unghost", description="Unghost command line.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check", help="Check one directory listing against public records.")
+    check.add_argument("--listing", required=True, help="Path to the listing JSON.")
+    check.add_argument("--deactivation-file", help="Path to the NPPES Monthly NPI Deactivation File (zip).")
+    check.add_argument("--out", default="out", help="Local directory for stored sources, results and evidence (default: out).")
+    check.add_argument("--nucc-dir", default="docs/sources/nucc", help="Where scripts/nucc_classes.py wrote the taxonomy classes.")
+    check.add_argument("--json", action="store_true", help="Print the result as JSON.")
+    commands.add_parser("puf", help="MR-PUF ingest and probe (deferred until after submission).")
+    return parser
+
+
+def _say(result: dict) -> str:
+    lines = [f"Ghost Score {result['score']} ({result['label']}). {len(result['reasons'])} reasons; see below."]
+    for r in result["reasons"]:
+        points = f", {r['points']} points" if r["points"] else ""
+        lines.append(f"- {r['signal']}: {r['status'].replace('_', ' ')}{points}. {r['detail']}")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None, *, transport=None, clock=None) -> int:
+    try:
+        args = _parser().parse_args(argv)
+    except _Usage as exc:
+        print(f"unghost: {exc}", file=sys.stderr)
+        return 2
+    if args.command == "puf":
+        print("unghost puf is deferred until after submission (spec 01, tasks 10 to 18).", file=sys.stderr)
+        return 2
+    try:
+        listing = json.loads(Path(args.listing).read_text(encoding="utf-8"))
+        if not isinstance(listing, dict):
+            raise ValueError("the listing must be a JSON object")
+        deactivation = Path(args.deactivation_file).read_bytes() if args.deactivation_file else None
+    except (OSError, ValueError) as exc:
+        print(f"unghost: cannot read the input: {exc}", file=sys.stderr)
+        return 2
+    if transport is None:
+        from unghost.common.http_safe import SafeTransport
+        from unghost.puf.config import USER_AGENT
+
+        transport = SafeTransport(user_agent=USER_AGENT)
+    try:
+        outcome = run_check(
+            listing, store=LocalBlobStore(args.out), transport=transport, clock=clock or SystemClock(),
+            taxonomy=Taxonomy.load(args.nucc_dir), deactivation=deactivation,
+            deactivation_url=f"file:{Path(args.deactivation_file).name}" if args.deactivation_file else None,
+            log_sink=lambda line: print(line, file=sys.stderr),
+        )
+    except Exception as exc:  # noqa: BLE001 - any failure of the check itself is exit 1 with the reason
+        print(f"unghost: the check failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    print(canonical(outcome.result).decode("utf-8") if args.json else _say(outcome.result))
+    if outcome.result.get("deactivation_error"):
+        print(f"unghost: the Deactivation File given was not used: {outcome.result['deactivation_error']}", file=sys.stderr)
+        return 1
+    return 0
+
