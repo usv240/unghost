@@ -79,8 +79,21 @@ def commit_message(items: list[Item]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__)
+        print("Usage: task_commit.py [--dry-run]. With no argument it commits; --dry-run only lists the tasks.")
+        return 0
+    if args not in ([], ["--dry-run"]):
+        print(f"Unknown arguments: {' '.join(args)}. Nothing was committed. Try --help.", file=sys.stderr)
+        return 2
     items = newly_done()
+    if args == ["--dry-run"]:
+        for spec, task_id, title in items:
+            print(f"{spec} {task_id} {title}")
+        print(f"{len(items)} task(s) would be committed. Nothing was changed.")
+        return 0
     if not items:
         return 0
 
