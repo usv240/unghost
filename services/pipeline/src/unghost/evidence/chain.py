@@ -192,3 +192,55 @@ def verify_chain(store: BlobStore, anchor: tuple[int, str] | None = None) -> Ver
         return VerifyReport(intact=True, length=length, first_broken_seq=None, reason=None)
     seq, reason = min(breaks, key=lambda item: item[0])
     return VerifyReport(intact=False, length=length, first_broken_seq=seq, reason=reason)
+
+
+# --- anchors (01:11.9) ---------------------------------------------------------------------------
+# An anchor is the chain's tip published where the writer cannot rewrite it: evidence/anchors/<seq>.json,
+# written once. It is the witness for the final line that does not sit next to the chain's own head hint.
+
+ANCHOR_PREFIX = "evidence/anchors/"
+ANCHOR_FIELDS = ("seq", "line_hash", "utc_date", "published_at")
+_ANCHOR_SLOT = re.compile(re.escape(ANCHOR_PREFIX) + r"(\d{12})\.json")
+_DATE = re.compile(r"\d{4}-\d\d-\d\d")
+
+
+class Anchor(TypedDict):
+    seq: int  # the chain's last line when the anchor was published
+    line_hash: str  # sha256 of that line's canonical form
+    utc_date: str  # YYYY-MM-DD, the UTC date of that line's ts (the day the chain grew)
+    published_at: str  # UTC ISO 8601 with Z, when the anchor was written
+
+
+def anchor_key(seq: int) -> str:
+    if isinstance(seq, bool) or not isinstance(seq, int) or not 0 <= seq <= MAX_SEQ:
+        raise ValueError(f"A sequence number must be an integer from 0 to {MAX_SEQ}.")
+    return f"{ANCHOR_PREFIX}{seq:012d}.json"
+
+
+def parse_anchor(data: bytes, seq: int) -> Anchor:
+    """Parse and check one stored anchor; raise LineMalformed with the reason."""
+    try:
+        value = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise LineMalformed("the anchor is not valid JSON") from exc
+    if not isinstance(value, dict) or set(value) != set(ANCHOR_FIELDS):
+        raise LineMalformed(f"an anchor must be an object with exactly the fields {', '.join(ANCHOR_FIELDS)}")
+    if isinstance(value["seq"], bool) or value["seq"] != seq:
+        raise LineMalformed(f"the anchor's seq says {value['seq']} but its object is for {seq}")
+    ok = (
+        isinstance(value["line_hash"], str) and _HEX64.fullmatch(value["line_hash"])
+        and isinstance(value["utc_date"], str) and _DATE.fullmatch(value["utc_date"])
+        and isinstance(value["published_at"], str) and _TS.fullmatch(value["published_at"])
+    )
+    if not ok:
+        raise LineMalformed("an anchor field is not in its expected form")
+    return Anchor(**{name: value[name] for name in ANCHOR_FIELDS})
+
+
+def latest_anchor(store: BlobStore) -> Anchor | None:
+    """The anchor with the highest seq, or None. A malformed newest anchor raises LineMalformed."""
+    seqs = [int(m.group(1)) for key in store.list(ANCHOR_PREFIX) if (m := _ANCHOR_SLOT.fullmatch(key))]
+    if not seqs:
+        return None
+    newest = max(seqs)
+    return parse_anchor(store.get(anchor_key(newest))[0], newest)

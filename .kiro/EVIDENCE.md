@@ -44,3 +44,9 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7.1` | Task 7.1 done: Write the property tests for the table |
 | 2026-11-09T14:23:13Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7.2` | Task 7.2 done: Implement duplicates, shared sets and the parquet writer |
 | 2026-11-09T14:23:14Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#7.3` | Task 7.3 done: Example tests over the redacted fixtures |
+| 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#3` | Task 3 done: Evidence_Writer |
+| 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#3.4` | Task 3.4 done: Publish evidence anchors (added in revision 4) |
+| 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#8` | Task 8 done: Checkpoint |
+| 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#9` | Task 9 done: Retry policy, PUF_Fetcher and the Run_Coordinator ingest path |
+| 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#9.1` | Task 9.1 done: Write the property tests for retries, fetching, the manifest and the lock |
+| 2026-11-15T03:59:34Z | task | `.kiro/specs/01-ingest-cms-puf/tasks.md#9.2` | Task 9.2 done: Implement the retry policy, config, fetcher and ingest coordinator |

@@ -316,6 +316,17 @@ def test_p1_10_a_repeated_header_fails_loudly_instead_of_picking_one():
     assert caught.value.code == "DUPLICATE_HEADERS"
 
 
+def test_a_chart_sheet_without_a_drawing_is_reported_not_crashed():
+    """openpyxl raises AttributeError on it; the caller must see WorkbookStructureError(NO_WORKSHEET)."""
+    wb = Workbook()
+    wb.remove(wb.active)
+    wb.create_chartsheet("Chart")
+    with pytest.raises(WorkbookStructureError) as caught:
+        parse_workbook(save(wb))
+    assert caught.value.code == "NO_WORKSHEET"
+    assert str(caught.value).endswith("Nothing was changed.")
+
+
 def test_a_workbook_with_only_a_chart_sheet_has_no_worksheet_to_read():
     from openpyxl.chart import BarChart, Reference
 

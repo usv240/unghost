@@ -63,7 +63,7 @@ How to work through it:
     - P1.1 and P1.44 pass.
     - _Requirements: 01:1.1, 01:6.10, 01:11.3, 01:14.1_
 
-- [ ] 3. Evidence_Writer
+- [x] 3. Evidence_Writer
   - [x] 3.1 Write the evidence chain property tests
     - `test_evidence.py`: P1.43 (integrity and tamper detection) and P1.45 (a stateful test with up to 8 writers, conditional-write conflicts and stale head hints).
     - _Requirements: 01:11.1, 01:11.2, 01:11.4, 01:11.5_
@@ -76,7 +76,7 @@ How to work through it:
     - An `import-linter` contract: inside `unghost`, only `unghost.puf.coordinator` may import `unghost.evidence.writer`. Add it to CI and show it failing on a deliberate violation in a throwaway branch, then remove the violation.
     - _Requirements: 01:11.8_
 
-  - [ ] 3.4 Publish evidence anchors (added in revision 4, not yet done)
+  - [x] 3.4 Publish evidence anchors (added in revision 4)
     - Test first, `test_evidence_anchor.py`: P1.62 over generated runs across UTC dates (including a run that ends after midnight), a change to the final line caught with the head hint missing or stale, an older anchor leaving the chain intact, an anchor beyond the chain reporting the removed tail, and anchors never changed.
     - Then `chain.anchor_key`, `chain.latest_anchor` and `EvidenceWriter.publish_anchor()` per the design (Evidence anchor). `verify(anchor=...)` already accepts an anchor.
     - _Requirements: 01:11.9, 01:11.5_
@@ -128,11 +128,11 @@ How to work through it:
     - 2026: 346 rows, 30 states, 108 distinct `url_key` values, 89 hosts, and zero `http` URLs, empty URLs and duplicate rows. 2027: 317 rows, 29 states, Oregon absent. Sheet names `05.20.2026 MR PUF` and `10.30.2026 MR PUF`.
     - _Requirements: 01:2.8, 01:4.1, 01:4.3, 01:5.3_
 
-- [ ] 8. Checkpoint
+- [x] 8. Checkpoint
   - Run the whole property suite with `HYPOTHESIS_PROFILE=ci` and `python scripts/kiro/fixture_check.py`. All pass. Ask the user if anything in tasks 1 to 7 raised a question about the design.
 
-- [ ] 9. Retry policy, PUF_Fetcher and the Run_Coordinator ingest path
-  - [ ] 9.1 Write the property tests for retries, fetching, the manifest and the lock
+- [x] 9. Retry policy, PUF_Fetcher and the Run_Coordinator ingest path
+  - [x] 9.1 Write the property tests for retries, fetching, the manifest and the lock
     - `test_retry.py`: P1.33.
     - `test_fetch.py`: P1.2 (no request for an unconfigured year), P1.3 (unchanged input is a no-op), P1.4 (failures never move the manifest), P1.6 (local file and URL agree), P1.61 (changed-since-verified is a flag).
     - `test_manifest.py`: P1.22 (stateful).
@@ -140,7 +140,7 @@ How to work through it:
     - Example test for 01:1.9: the config has 2026 and 2027 with the URLs and hashes in `docs/sources/mr-puf-verified.md`.
     - _Requirements: 01:1.2, 01:1.3, 01:1.4, 01:1.5, 01:1.6, 01:1.7, 01:1.8, 01:1.9, 01:1.10, 01:2.4, 01:5.4, 01:5.5, 01:5.6, 01:8.1, 01:8.2, 01:8.3, 01:12.2, 01:13.1, 01:13.2_
     - _Properties: P1.2, P1.3, P1.4, P1.6, P1.22, P1.33, P1.49, P1.61_
-  - [ ] 9.2 Implement the retry policy, config, fetcher and ingest coordinator
+  - [x] 9.2 Implement the retry policy, config, fetcher and ingest coordinator
     - `common/retry.py`: the pure backoff and `Retry-After` policy from the design.
     - `puf/config.py`: the 2026 and 2027 rows, header aliases, limits, `default_plan_year`.
     - `puf/fetch.py`: download through SafeTransport with the retry policy, or read a local file; source versions; verified-hash comparison. Returns artifact references; does not touch the evidence chain.

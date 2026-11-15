@@ -57,10 +57,12 @@ def test_2026_counts_states_urls_and_hosts():
     assert len(table.shared_indexes) == 108
 
 
-def test_2027_has_29_states_and_no_oregon():
+def test_2027_has_29_states_no_oregon_and_the_recorded_url_and_host_counts():
     _, table = load("2027")
     states = {r.state for r in table.rows}
     assert len(states) == STATES["2027"] and "OR" not in states
+    assert len({r.url_key for r in table.rows}) == 98
+    assert len({urlsplit(r.url_key).hostname for r in table.rows}) == 83
 
 
 @pytest.mark.parametrize("year", ["2026", "2027"])

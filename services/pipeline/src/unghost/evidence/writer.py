@@ -9,6 +9,10 @@ Append, per the design (Evidence append):
 3. Write it to its own slot with put_if_absent. If another writer took the slot, start over.
    After MAX_CONFLICTS lost races, give up. Nothing is written by a failed attempt.
 4. Move the head hint forward, best effort. A failure here never fails the append.
+
+publish_anchor (01:11.9): after a run's last append, write the tip's {seq, line_hash, utc_date, published_at} to
+evidence/anchors/<seq>.json with put_if_absent. If that anchor exists the tip has not moved since it was published,
+and nothing is written.
 """
 
 from __future__ import annotations
@@ -18,6 +22,8 @@ from unghost.common.hashing import canonical
 from unghost.common.storage import BlobStore, NoSuchKey, PreconditionFailed
 from unghost.evidence.chain import (
     GENESIS,
+    Anchor,
+    anchor_key,
     HEAD_KEY,
     EvidenceChainBroken,
     EvidenceLine,
@@ -70,6 +76,23 @@ class EvidenceWriter:
                 continue
             self._advance_head(line)
             return line
+
+    def publish_anchor(self) -> Anchor | None:
+        """Publish the tip as an anchor; None when the chain is empty or the tip is already anchored."""
+        tip = self._find_tip()
+        if tip is None:
+            return None
+        anchor = Anchor(
+            seq=tip["seq"],
+            line_hash=line_hash(tip),
+            utc_date=tip["ts"][:10],
+            published_at=format_utc(self.clock.now()),
+        )
+        try:
+            self.store.put_if_absent(anchor_key(tip["seq"]), canonical(anchor))
+        except PreconditionFailed:
+            return None
+        return anchor
 
     def verify(self, anchor: tuple[int, str] | None = None) -> VerifyReport:
         return verify_chain(self.store, anchor)

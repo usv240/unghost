@@ -104,7 +104,14 @@ def _structure_message(missing: tuple[str, ...], found: tuple[str, ...]) -> str:
 
 def parse_workbook(data: bytes) -> ParsedSheet:
     """Read the first worksheet of an XLSX workbook. Raises WorkbookStructureError on a wrong shape."""
-    workbook = load_workbook(io.BytesIO(data), data_only=True, keep_links=False)
+    try:
+        workbook = load_workbook(io.BytesIO(data), data_only=True, keep_links=False)
+    except AttributeError as exc:
+        # openpyxl 3.1 raises AttributeError for a chart sheet that has no drawing. Such a file has
+        # no worksheet we could read, so it gets the same answer as a workbook with only chart sheets.
+        raise WorkbookStructureError(
+            "NO_WORKSHEET", "The CMS file has no worksheet to read. Nothing was changed."
+        ) from exc
     try:
         if not workbook.worksheets:
             raise WorkbookStructureError("NO_WORKSHEET", "The CMS file has no worksheet to read. Nothing was changed.")

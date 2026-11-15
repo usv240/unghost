@@ -54,3 +54,18 @@ HEADERS: dict[str, tuple[str, ...]] = {
 # data-rules.md asks for "(+https://<site>/about-our-crawler)". The site does not exist yet;
 # replace the comment part with that URL when it does.
 USER_AGENT = "Unghost/0.1.0 (provider directory accuracy research)"
+
+
+@dataclass(frozen=True)
+class IngestLimits:
+    """The archive and workbook limits one ingest run applies (01:1.7, 01:1.8). Tests narrow them; the defaults are the spec's."""
+
+    archive_max_bytes: int = ARCHIVE_MAX_BYTES
+    expanded_max_bytes: int = ARCHIVE_EXPANDED_MAX_BYTES
+    parts_max_bytes: int = WORKBOOK_PARTS_MAX_BYTES
+    max_rows: int = WORKBOOK_MAX_ROWS
+    max_columns: int = WORKBOOK_MAX_COLUMNS
+
+
+LOCK_TTL_S = 3 * 60 * 60  # longer than the state machine's 2.5 hour timeout (01:13.1)
+MANIFEST_ATTEMPTS = 3  # compare-and-swap attempts before the run fails without a partial update (01:5.5)
