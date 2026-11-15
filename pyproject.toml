@@ -30,7 +30,7 @@ addopts = "-ra --strict-markers --junitxml=reports/junit/pytest.xml -m \"not smo
 markers = [
     "smoke: reaches CMS over the network and reads the real downloads in fixtures/puf/raw/; run with -m smoke",
     "slow: takes over 60 seconds at the ci profile; left out of the default run and run by its own CI job with -m slow",
-    "integration: needs a real AWS bucket (UNGHOST_TEST_BUCKET) and credentials; see docs/decisions/0001-s3-conditional-write-tests.md; run with -m integration",
+    "integration: needs something outside the repository: a real AWS bucket (UNGHOST_TEST_BUCKET, see docs/decisions/0001-s3-conditional-write-tests.md) or a downloaded third-party file such as the NUCC code set (python scripts/nucc_classes.py); run with -m integration",
 ]
 junit_family = "xunit2"
 junit_logging = "out-err"

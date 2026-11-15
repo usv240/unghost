@@ -27,4 +27,5 @@ Deferred until after submission: streaming the directory file (first plan 02), t
 - `product.md` carries the new table. Steering files that named the old numbers now name the new ones: calls are spec 07 (`calling-rules.md`, `aws.md`), the interface is spec 04 (`design-system.md`), and `data-rules.md` says fetching what an index file points to is deferred.
 - Spec 01's out-of-scope paragraph still names the old numbers. It is left as written, because it describes what spec 01 excluded when it was approved; a later revision of spec 01 can update it.
 - "More than 3 addresses for one NPI" needs every listing of an issuer, so spec 02 reports it as not checked and spec 05 computes it.
+- Spec 05 (one-insurer audit) never resolves names in bulk. Name resolution sends up to 8 NPPES queries per listing, one request in flight, at least 1 second apart, with a 24 hour cache (spec 02, 02:2.3); that is acceptable for one listing a person asked about, not for every listing of an issuer. How the audit reports listings without an NPI is decided in spec 05.
 - Deferred numbers are not reused for other work. A deferred slice gets a new number when it is scheduled.

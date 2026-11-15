@@ -49,3 +49,4 @@ Thumbs.db
 # Fetched and hash-checked locally; never committed. See docs/sources/nppes-verified.md.
 docs/sources/nucc/nucc_taxonomy_*.csv
 docs/sources/nucc/taxonomy-classes-*.csv
+docs/sources/nucc/specialty-synonyms-nucc-*.csv

@@ -8,3 +8,5 @@
 ^git@github\.com$
 # NPPES file names in URLs (a date and version, not a secret)
 NPPES_Deactivated_NPI_Report_\d{6}_V2
+# Fictional US phone numbers reserved for examples (555-0100 to 555-0199)
+555[-. )]*01[0-9]{2}$

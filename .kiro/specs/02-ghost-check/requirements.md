@@ -5,7 +5,8 @@
 | Revision | Date | Change |
 |---|---|---|
 | 1 | Nov 14, 2026 | First draft, from `ideas.md` sections 1.5 and 1.6. The Ghost Score rubric in section 1.6 is the source of truth |
-| 2 | Nov 15, 2026 | Review answers. Optional `accepting` field and the +10 accepting signal (02:1.1, 02:7.6). The live API wins over the Deactivation File (02:3.2, 02:3.6). "No such provider" kept, because `docs/sources/nppes-verified.md` shows the Deactivation File is cumulative, with a guard if a later file is not (02:4.1, 02:4.3). Name split and name match rules (02:5.1, 02:5.7, 02:7.4). Three-class NUCC taxonomy list built from NUCC 26.1 (02:6.1 to 02:6.4). Hard-signal score `max(90, soft sum)` (02:8.2). `VERIFIED` renamed `RECORDS_MATCH` (02:8.4, decision 0003). A 30 second budget for a live check (02:2.2, 02:11.2, 02:11.3). Spec numbers follow decision 0002. No criterion retired. Approval pending |
+| 2 | Nov 15, 2026 | Review answers. Optional `accepting` field and the +10 accepting signal (02:1.1, 02:7.6). The live API wins over the Deactivation File (02:3.2, 02:3.6). "No such provider" kept, because `docs/sources/nppes-verified.md` shows the Deactivation File is cumulative, with a guard if a later file is not (02:4.1, 02:4.3). Name split and name match rules (02:5.1, 02:5.7, 02:7.4). Three-class NUCC taxonomy list built from NUCC 26.1 (02:6.1 to 02:6.4). Hard-signal score `max(90, soft sum)` (02:8.2). `VERIFIED` renamed `RECORDS_MATCH` (02:8.4, decision 0003). A 30 second budget for a live check (02:2.2, 02:11.2, 02:11.3). Spec numbers follow decision 0002. No criterion retired. Approved Nov 15, 2026 |
+| 3 | Nov 15, 2026 | 02:2.3 adds at least 1 second between NPPES requests, so up to 8 name queries per check stay polite. The NUCC code set is AMA copyright and is not redistributed: the taxonomy classes are built locally from the NUCC download (design, revision 2), and taxonomy text shown to users comes from the NPPES response. No other criterion changed. Approval pending |
 
 Numbering rule: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired, so citations in tests, commits and the Kiro evidence log stay valid.
 
@@ -17,7 +18,7 @@ A listing is what a directory shows for one provider: a name, the NPI if shown, 
 
 1. The NPPES NPI Registry API, version 2.1, for the live record of an active NPI. A request returns at most 200 results and `skip` goes up to 1,000, so one query reaches at most 1,200 records; pages requested past `skip=1000` have been measured to repeat earlier records without an error. A deactivated NPI returns no result, which looks the same as an NPI that never existed.
 2. The NPPES Monthly NPI Deactivation File (V2). The Nov 9, 2026 file is one worksheet of 360,673 rows, `NPI` and `NPPES Deactivation Date`, with dates from May 23, 2005, the day NPPES began, to Nov 8, 2026. It is cumulative.
-3. The NUCC Health Care Provider Taxonomy code set, version 26.1, stored with its SHA-256 in `docs/sources/nucc/`, with every code in one of three classes: mental health, not mental health, unclear.
+3. The NUCC Health Care Provider Taxonomy code set, version 26.1, with every code in one of three classes: mental health, not mental health, unclear. The code set is copyright American Medical Association on behalf of the NUCC and may not be redistributed or changed, so neither it nor the classes file is in the repository: `scripts/nucc_classes.py` downloads it, checks its SHA-256 against `docs/sources/nppes-verified.md` and builds the classes file locally.
 
 The rubric signals that need a source outside this spec are not evaluated here and appear in the result as "not checked" with the reason: the state licence board (licence expired or revoked), the bulk NPPES dissemination file, the whole directory ("same NPI at more than 3 addresses", computed over one issuer's listings in spec 05), and geocoded distance.
 
@@ -33,7 +34,7 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 - **NPI**: the 10-digit National Provider Identifier, always handled as a string.
 - **NPPES record**: the API's result for one NPI: names (including other names such as a former name), status, last update date, addresses with phones, and taxonomies.
 - **Deactivation File**: the NPPES Monthly NPI Deactivation File, one row per deactivated NPI with its deactivation date.
-- **Taxonomy classes**: `docs/sources/nucc/taxonomy-classes-26.1.csv`, which puts each of the 883 NUCC 26.1 codes in exactly one class, `mental_health`, `not_mental_health` or `unclear`, with the rule that put it there. A code a licensed mental health clinician could plausibly be registered under is never `not_mental_health`.
+- **Taxonomy classes**: `docs/sources/nucc/taxonomy-classes-26.1.csv`, built locally and gitignored, which puts each of the 883 NUCC 26.1 codes in exactly one class, `mental_health`, `not_mental_health` or `unclear`, with the rule that put it there. A code a licensed mental health clinician could plausibly be registered under is never `not_mental_health`.
 - **Specialty synonyms**: a versioned list mapping exact, normalized specialty texts to "claims mental health" or "does not claim mental health".
 - **Credential list**: a versioned list of credentials and suffixes removed from a listed name before it is split (MD, DO, PhD, PsyD, LCSW, LPC, LMFT, NP, PMHNP, Jr, III and similar).
 - **Hard signal** and **soft signal**: the two kinds of evidence in the Ghost Score rubric. Any hard signal makes a listing a ghost; soft signals add points.
@@ -64,7 +65,7 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 
 1. WHEN a listing has a valid `npi`, THE NPPES_Client SHALL request `https://npiregistry.cms.hhs.gov/api/?version=2.1&number=<npi>` through the safe transport from spec 01 and record the response's source version.
 2. THE NPPES_Client SHALL retry with the policy in `common/retry.py` (spec 01, 01:8.1 to 01:8.3): timeouts, connection failures, HTTP 429 and HTTP 5xx are transient, at most 3 attempts, and `Retry-After` is honored up to 120 seconds or up to the time left in the budget of 02:11.2, whichever is less.
-3. THE NPPES_Client SHALL keep at most one request in flight to the NPPES host and SHALL reuse a stored response for the same request for up to 24 hours.
+3. THE NPPES_Client SHALL keep at most one request in flight to the NPPES host, SHALL start each request at least 1 second after the previous one started, and SHALL reuse a stored response for the same request for up to 24 hours.
 4. IF the API cannot be reached after the retry policy is exhausted, or returns a response that is not the documented JSON shape, THEN THE Ghost_Checker SHALL record the lookup as failed with the error class, and SHALL NOT treat the failure as "no such provider" or as any other signal.
 5. THE NPPES_Client SHALL store each API response body as received, content-addressed by its SHA-256, so that a reason can cite the exact bytes it was based on.
 
