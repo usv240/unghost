@@ -308,7 +308,7 @@ def test_the_deactivation_load_is_outside_the_budget_and_its_source_version_is_s
         assert load_s > BUDGET_S, "the load takes longer than the whole budget"
         assert lookup_url(listing["npi"]) in transport.urls, "the NPPES lookup is still sent after a long load"
         assert first.result["budget_exhausted"] is False
-        checked_at = datetime.fromisoformat(first.result["checked_at"].replace("Z", "+00:00"))
+        checked_at = datetime.fromisoformat(first.result["checked_at"])
         assert checked_at >= START + timedelta(seconds=load_s), "the check time is taken after the load"
         run = json.loads(store.get(f"checks/{first.result['check_id']}/run.json")[0])
         assert run["deactivation_load_ms"] == int(load_s * 1000)

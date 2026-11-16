@@ -1,6 +1,6 @@
 # Implementation plan: 02 ghost-check
 
-Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4.
+Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4; task 10 follows requirements revision 6 and design revision 4.
 
 How to work through it:
 
@@ -160,18 +160,29 @@ How to work through it:
     - Nothing from `reports/tmp/` is committed. Do not commit.
     - _Requirements: 02:2.1, 02:5.1, 02:5.5, 02:6.6, 02:11.2, 02:11.4, 02:12.1, 02:12.2, 02:12.4_
 
+- [ ] 10. Checkpoint and traceability
+  - Before starting: task 9 is done, and requirements revision 6 and design revision 4 are approved.
+  - Run each as its own shell command, so the property-failure hook reads every report:
+    - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite)
+    - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6` (slow suite)
+    - `uv run lint-imports`
+    - `uv run python scripts/kiro/pii_lint.py --all`
+    - `uv run python scripts/kiro/copy_lint.py`
+    - `uv run python scripts/kiro/fixture_check.py`
+  - All pass. If one fails, fix the code, not a property, and report what changed.
+  - Add a traceability table under this task with one row for each of the 61 criteria of spec 02 (02:1.1 to 02:12.4) and one row for each property P2.1 to P2.16. Each row names the passing tests that cover it, as `<file>::<test function>`, taken from the test docstrings and the JUnit reports in `reports/junit/` of the runs above. A criterion listed under "Not property tested" in `design.md` names its example test. A row with no passing test is a gap: list it after the table, and do not mark this task done.
+  - Then stop and ask the user to review the results and the table before spec 03 starts. Do not start spec 03 and do not commit.
+  - _Requirements: every criterion of spec 02_
+  - _Properties: P2.1 to P2.16_
+
 ## Task Dependency Graph
 
-Only the open task 9 is scheduled; tasks 1 to 8 are done. Tasks that write the same file are in different waves (9.1 and 9.3 both write `test_check.py`; 9.2 and 9.4 both change `check/coordinator.py`).
+Only the open task 10 is scheduled; tasks 1 to 9 are done.
 
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["9.1", "9.5"] },
-    { "id": 1, "tasks": ["9.2", "9.3", "9.6"] },
-    { "id": 2, "tasks": ["9.4"] },
-    { "id": 3, "tasks": ["9.7"] },
-    { "id": 4, "tasks": ["9.8"] }
+    { "id": 0, "tasks": ["10"] }
   ]
 }
 ```
