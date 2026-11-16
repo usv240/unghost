@@ -98,7 +98,7 @@ How to work through it:
     - _Requirements: 02:1.3, 02:3.3, 02:4.1, 02:4.2, 02:5.1, 02:6.3, 02:6.4_
     - _Properties: P2.1, P2.3, P2.8_
 
-- [ ] 8. Live check of one real listing
+- [x] 8. Live check of one real listing
   - Before starting: task 7.3 is done, and the default and slow suites pass at `HYPOTHESIS_PROFILE=ci`.
   - Everything this task downloads or writes stays in `reports/tmp/task8/`, which is gitignored: the directory PDF, the listing JSON, the Deactivation File, the `--out` directory and every stored NPPES body. Nothing from it is committed.
   - Source directory: Aetna Better Health of Michigan, "2026 Provider and Pharmacy Directory", volume 1, https://www.aetnabetterhealth.com/content/dam/aetna/medicaid/pdfs/provider-directories/Vol1_Aetna_MI06_Accessible_PaperDirectory.pdf. Download it into `reports/tmp/task8/` and read it there without adding a project dependency (a tool already on the machine, or a throwaway script in `reports/tmp/`). If it cannot be downloaded or read, use CareSource MyCare Ohio volume 1, https://www.caresource.com/documents/2026-mycare-medicare-and-medicaid-provider-directory-vol-1-of-3.pdf, and say why.

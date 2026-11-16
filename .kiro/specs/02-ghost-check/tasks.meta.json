@@ -19,6 +19,18 @@
         "chatSessionId": "sess_f4be6724-edff-447d-9b4a-e7e5fdfc67fe",
         "timestamp": 1794786818231
       }
+    ],
+    "8. Live check of one real listing": [
+      {
+        "executionId": "b06315bf-cbaf-430d-bcae-e24d4bc9e920",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794806679021
+      },
+      {
+        "executionId": "b06315bf-cbaf-430d-bcae-e24d4bc9e920",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794808272065
+      }
     ]
   }
 }
