@@ -8,6 +8,7 @@
 | 2 | Nov 15, 2026 | Review answers. Optional `accepting` field and the +10 accepting signal (02:1.1, 02:7.6). The live API wins over the Deactivation File (02:3.2, 02:3.6). "No such provider" kept, because `docs/sources/nppes-verified.md` shows the Deactivation File is cumulative, with a guard if a later file is not (02:4.1, 02:4.3). Name split and name match rules (02:5.1, 02:5.7, 02:7.4). Three-class NUCC taxonomy list built from NUCC 26.1 (02:6.1 to 02:6.4). Hard-signal score `max(90, soft sum)` (02:8.2). `VERIFIED` renamed `RECORDS_MATCH` (02:8.4, decision 0003). A 30 second budget for a live check (02:2.2, 02:11.2, 02:11.3). Spec numbers follow decision 0002. No criterion retired. Approved Nov 15, 2026 |
 | 3 | Nov 15, 2026 | 02:2.3 adds at least 1 second between NPPES requests, so up to 8 name queries per check stay polite. The NUCC code set is AMA copyright and is not redistributed: the taxonomy classes are built locally from the NUCC download (design, revision 2), and taxonomy text shown to users comes from the NPPES response. No other criterion changed. Approved Nov 15, 2026 |
 | 4 | Nov 15, 2026 | 02:1.3 rewritten: the check digit exists to catch typing errors, so an NPI that fails it is most likely a mistyped real NPI, not proof that no provider exists. It is now `null` with `NPI_CHECK_DIGIT`, never sent to the API, and the listing is resolved by name; the result says so, and it adds no points. "No such provider" fires only by 02:4.1. No other criterion changed. Approved Nov 15, 2026 |
+| 5 | Nov 16, 2026 | Findings of the live check in task 8. 02:11.2 rewritten and 02:11.4 added: loading and indexing a Deactivation File is preparation, done before the check time is taken and the 30 second budget starts, so a first load of 360,673 rows no longer uses up the budget; its duration is `deactivation_load_ms` in `run.json`, and 02:12.4 adds a stderr line when the index is built. 02:5.6 rewritten and 02:5.8 added: when no NPI is resolved, `listing_stale`, `licence_expired` and `many_addresses` are computed as usual, and only the signals that need the NPPES record carry the resolution reason. 02:6.1 rewritten, 02:6.5 and 02:6.6 added: four clinical counseling synonyms, and a listed specialty that is not on the list as a whole is split into parts and classified part by part. The design may hold 16 correctness properties (P2.16, the specialty split). No criterion retired. Approved Nov 16, 2026 |
 
 Numbering rule: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired, so citations in tests, commits and the Kiro evidence log stay valid.
 
@@ -27,7 +28,7 @@ Records can show that a listing agrees with the registry. They cannot show that 
 
 Out of scope, with spec numbers from `docs/decisions/0002-spec-order-after-scope-cut.md`: screenshots or pasted text (spec 03), any UI (spec 04), checking a whole issuer and its Ghost Rate (spec 05), letters (spec 06), verification calls (spec 07), streaming a multi-GB directory file (deferred), and any AWS resource.
 
-Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criterion 2 of this spec. The design holds at most 15 correctness properties, numbered `P2.n`.
+Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criterion 2 of this spec. The design holds at most 16 correctness properties (15 until revision 5), numbered `P2.n`.
 
 ## Glossary
 
@@ -41,7 +42,10 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 - **Hard signal** and **soft signal**: the two kinds of evidence in the Ghost Score rubric. Any hard signal makes a listing a ghost; soft signals add points.
 - **Reason**: one entry of `reasons[]`: the signal, whether it fired, was clear, was not checked or did not apply, the points it added, the source and the record it cites.
 - **Source version**: `{ url, fetched_at, sha256, bytes }` of a fetched source, as in `data-rules.md`.
-- **Check time**: the time the check runs, from the injected clock. Staleness and the time budget are measured from it.
+- **Check time**: the time the check runs, from the injected clock, taken after the Deactivation File has been loaded (revision 5). Staleness and the time budget are measured from it.
+- **Deactivation load**: reading, checking, storing and indexing a Deactivation File, or reading its stored index. It is preparation for a check and is not part of the check's time budget (revision 5).
+- **Listing-only signals**: `listing_stale`, `licence_expired` and `many_addresses`, the signals that do not need the NPPES record (revision 5).
+- **Specialty part**: one piece of a listed specialty after splitting it at " - ", ";", "," and "/" and trimming (revision 5).
 - **Ghost_Checker, NPPES_Client, Deactivation_Index, NPI_Resolver, Scorer, Check_Coordinator, Check_CLI**: the components the design defines.
 
 ## Requirements
@@ -104,8 +108,9 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 3. IF a query returns a full page of 200 results, THEN THE NPI_Resolver SHALL narrow the query (for example by taxonomy description, city or postal code) instead of paging further, and IF the narrowest query still fills a page, THEN THE NPI_Resolver SHALL stop and report the listing as too broad to resolve.
 4. THE NPI_Resolver SHALL drop duplicate records by NPI across pages and queries, so that a page repeated by the API never counts as a second candidate.
 5. WHEN exactly one candidate remains, THE NPI_Resolver SHALL use its NPI and the result SHALL say that the NPI was resolved by name, state and taxonomy, with the queries it came from.
-6. WHEN no candidate or more than one candidate remains, THE Ghost_Checker SHALL return label `UNKNOWN` with every candidate's NPI and name (up to 10, with the total count), and SHALL NOT pick one or compute signals for any of them.
+6. WHEN no candidate or more than one candidate remains, THE Ghost_Checker SHALL return label `UNKNOWN` with every candidate's NPI and name (up to 10, with the total count), SHALL NOT pick one or compute signals from any candidate's record, and SHALL build the reasons by 02:5.8. (Rewritten in revision 5: it said no signals were computed.)
 7. THE NPI_Resolver SHALL split a listed name as "Last, First" when it contains a comma; otherwise it SHALL remove the words on the credential list and take the first and last remaining tokens as first and last name, and WHEN three or more tokens remain, it SHALL also try the split with the last two tokens as the last name, and pool the candidates of both splits.
+8. WHEN no NPI is resolved (no candidate, more than one candidate, a query too broad, a failed search, or no name and state to search by), THE Ghost_Checker SHALL compute the listing-only signals from the listing exactly as for a resolved listing, and SHALL report every other signal as not checked with source `nppes-api` and the resolution reason. (Added in revision 5.)
 
 ### Requirement 6: Specialty mismatch
 
@@ -113,10 +118,12 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 
 #### Acceptance criteria
 
-1. THE Ghost_Checker SHALL decide whether a listing claims a mental health specialty only by an exact match of its normalized specialty text against the specialty synonyms, and WHEN the text matches no synonym, THE Ghost_Checker SHALL report the specialty signal as not checked with the reason, never as a mismatch.
+1. THE Ghost_Checker SHALL decide whether a listing claims a mental health specialty only by an exact match of its normalized specialty text, or of its specialty parts by 02:6.6, against the specialty synonyms, and WHEN the specialty is not on the list by 02:6.6, THE Ghost_Checker SHALL report the specialty signal as not checked with the reason, never as a mismatch. (Rewritten in revision 5 to add the parts.)
 2. WHEN a listing claims a mental health specialty and every taxonomy code on the NPPES record is in the `not_mental_health` class, THE Ghost_Checker SHALL report the hard signal "specialty mismatch" citing every taxonomy code and description on the record and the taxonomy classes version.
 3. WHEN a listing does not claim a mental health specialty, THE Ghost_Checker SHALL report the specialty signal as not applicable, not as a mismatch.
 4. WHEN a listing claims a mental health specialty and the record holds no `mental_health` code but at least one `unclear` code, or a code missing from the taxonomy classes, THE Ghost_Checker SHALL report the specialty signal as not checked, naming those codes.
+5. THE specialty synonyms SHALL list as claiming mental health "clinical counseling", "clinical counselor", "professional clinical counselor" and "licensed professional clinical counselor". (Added in revision 5.)
+6. WHEN the whole normalized specialty text matches no synonym, THE Ghost_Checker SHALL split it at " - ", ";", "," and "/", trim each part, drop empty parts, and classify each part against the specialty synonyms; the listing SHALL claim a mental health specialty WHEN any part is listed as claiming one, SHALL NOT claim one WHEN every part is listed as not claiming one, and SHALL be not on the list otherwise. A match of the whole text SHALL win over its parts. (Added in revision 5.)
 
 ### Requirement 7: Soft signals
 
@@ -173,8 +180,9 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 #### Acceptance criteria
 
 1. IF any lookup a hard signal needs failed, THEN THE Ghost_Checker SHALL report that signal as not checked with the error class, and the label SHALL be `GHOST` only if another hard signal fired.
-2. THE Ghost_Checker SHALL finish a check that makes live requests within 30 seconds of the check time, and IF the budget runs out, THEN THE Ghost_Checker SHALL return the signals it has with the rest not checked, and label `UNKNOWN` unless a hard signal fired.
+2. THE Ghost_Checker SHALL finish a check that makes live requests within 30 seconds of the check time, the budget starting only after the Deactivation load of 02:11.4 has finished, and IF the budget runs out, THEN THE Ghost_Checker SHALL return the signals it has with the rest not checked, and label `UNKNOWN` unless a hard signal fired. (Rewritten in revision 5: the Deactivation load is no longer counted against the budget.)
 3. IF a `Retry-After` is longer than the time left in the budget, THEN THE NPPES_Client SHALL not wait, and the lookup SHALL end as not checked with the value recorded. A check that uses only stored responses SHALL finish in under 1 second.
+4. WHEN a Deactivation File is given, THE Check_Coordinator SHALL load it before taking the check time and starting the budget, SHALL store the file and build its index at most once per file SHA-256, SHALL record as the file's `fetched_at` the time of the load that first stored it, and SHALL record the load's duration in milliseconds as `deactivation_load_ms` in `run.json`. (Added in revision 5.)
 
 ### Requirement 12: Run one check from the command line
 
@@ -185,3 +193,4 @@ Citation forms follow `testing.md`: criterion `02:3.2` is requirement 3, criteri
 1. THE Check_CLI SHALL provide `unghost check --listing <file.json> [--deactivation-file <path>] [--out <dir>] [--json]`, running the same code paths as the library function against a local directory with the storage layout of spec 01.
 2. THE Check_CLI SHALL print a plain sentence of the form "Ghost Score {score} ({label}). {reason count} reasons; see below." followed by one line per reason, and SHALL print the result as JSON when `--json` is given.
 3. THE Check_CLI SHALL exit with code 0 when a check returns a result, whatever its label, with code 1 when it fails, and with code 2 when arguments are invalid.
+4. WHEN a check builds a Deactivation File index rather than reading a stored one, THE Check_CLI SHALL print to stderr one line saying how many seconds building the index took. (Added in revision 5.)

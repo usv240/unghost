@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tempfile
 import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from strategies_02 import (
@@ -23,12 +25,14 @@ from strategies_02 import (
     luhn_npi,
     nine_digits,
     nppes_record,
+    ok,
     phones,
     render_address,
     us_date,
 )
-from unghost.check.coordinator import run_check
+from unghost.check.coordinator import BUDGET_S, run_check
 from unghost.check.listing import NOTE_CHECK_DIGIT, NOTE_NOT_TEN_DIGITS, NOTE_ONE_DIGIT
+from unghost.check.nppes import lookup_url
 from unghost.check.signals import SIGNALS
 from unghost.check.taxonomy import CLASSES_FILE, Taxonomy
 from unghost.cli.main import main
@@ -264,3 +268,165 @@ def test_the_cli_reads_the_nucc_classes_from_the_repository_root_whatever_the_wo
     else:
         specialty = next(r for r in result["reasons"] if r["signal"] == "specialty_mismatch")
         assert str(nucc) in specialty["detail"], specialty
+
+
+DEACTIVATION_KEYS = ("raw/nppes/deactivation/", "sources/nppes/deactivation/")
+
+
+class SlowDeactivationStore(LocalBlobStore):
+    """A local store where each Deactivation File write that succeeds takes `seconds` on the injected clock.
+
+    The real first load of 360,673 rows took 46 to 98 seconds (task 8). Only the Deactivation File's own writes
+    advance the clock, so all the time added is the load's, and `advanced` is how long the load took.
+    """
+
+    def __init__(self, root: str, clock: FakeClock, seconds: float) -> None:
+        super().__init__(root)
+        self.clock, self.seconds, self.advanced = clock, seconds, 0.0
+
+    def put_if_absent(self, key: str, data: bytes) -> str:
+        etag = super().put_if_absent(key, data)
+        if key.startswith(DEACTIVATION_KEYS):
+            self.clock.advance(self.seconds)
+            self.advanced += self.seconds
+        return etag
+
+
+def _deactivation_version(result: dict) -> dict:
+    [version] = [v for v in result["source_versions"] if v["url"] == "file:NPPES_Deactivated_NPI_Report_110926_V2.zip"]
+    return version
+
+
+def test_the_deactivation_load_is_outside_the_budget_and_its_source_version_is_stored():
+    """02:11.2, 02:11.4 | A load longer than the 30 second budget still leaves the check its full 30 seconds."""
+    listing, records, rows = good_world()
+    clock = FakeClock(START)
+    with tempfile.TemporaryDirectory() as root:
+        store = SlowDeactivationStore(root, clock, seconds=23.0)
+        first, transport = check(listing, records, rows, store=store, clock=clock)
+        load_s = store.advanced
+        assert load_s > BUDGET_S, "the load takes longer than the whole budget"
+        assert lookup_url(listing["npi"]) in transport.urls, "the NPPES lookup is still sent after a long load"
+        assert first.result["budget_exhausted"] is False
+        checked_at = datetime.fromisoformat(first.result["checked_at"].replace("Z", "+00:00"))
+        assert checked_at >= START + timedelta(seconds=load_s), "the check time is taken after the load"
+        run = json.loads(store.get(f"checks/{first.result['check_id']}/run.json")[0])
+        assert run["deactivation_load_ms"] == int(load_s * 1000)
+        assert run["deactivation_index_built"] is True
+        assert "deactivation_load_ms" not in first.result and "deactivation_index_built" not in first.result
+
+        clock.advance(60)
+        second, _ = check(listing, records, rows, store=store, clock=clock)
+        assert store.advanced == load_s, "the second check stores nothing new for the Deactivation File"
+        run = json.loads(store.get(f"checks/{second.result['check_id']}/run.json")[0])
+        assert run["deactivation_index_built"] is False, "the second check reads the stored index"
+        assert _deactivation_version(second.result) == _deactivation_version(first.result), "same file, same source version"
+
+
+BUILT_LINE = re.compile(r"Built the Deactivation File index in \d+\.\d seconds; later checks read the stored index\.")
+
+
+def test_the_cli_says_on_stderr_when_it_built_the_deactivation_index(tmp_path: Path, capsys):
+    """02:12.4"""
+    listing, records, rows = good_world()
+    (tmp_path / "listing.json").write_text(json.dumps(listing), encoding="utf-8")
+    (tmp_path / "deact.zip").write_bytes(deactivation_zip(rows))
+    args = ["check", "--listing", str(tmp_path / "listing.json"), "--deactivation-file", str(tmp_path / "deact.zip"),
+            "--out", str(tmp_path / "out"), "--nucc-dir", str(tmp_path / "nucc")]
+    transport = FakeTransport(api=FakeApi(records))
+    assert main(args, transport=transport, clock=FakeClock(START)) == 0
+    built = [line for line in capsys.readouterr().err.splitlines() if line.startswith("Built the Deactivation File index")]
+    assert len(built) == 1 and BUILT_LINE.fullmatch(built[0]), built
+    assert main(args, transport=transport, clock=FakeClock(START)) == 0
+    err = capsys.readouterr().err
+    assert "Built the Deactivation File index" not in err, "nothing is printed when the stored index is read"
+
+
+# --- reasons when no NPI is resolved (02:5.6, 02:5.8, design revision 4) ------------------------------
+
+RECORD_SIGNALS = ("npi_deactivated", "no_such_provider", "specialty_mismatch", "address_mismatch", "phone_mismatch",
+                  "accepting_old_record", "name_mismatch")
+
+
+def _ana_lee(first9: str) -> dict:
+    return nppes_record(luhn_npi(first9), first="Ana", last="Lee", taxonomies=[("2084P0800X", DESCS["2084P0800X"])],
+                        addresses=[("100 MAIN ST", "AUSTIN", "TX", "787010000", "512-555-0100")], last_updated="2026-09-01")
+
+
+def _unresolved_world(status: str):
+    """(listing without an NPI, transport) that the name search leaves at `status`, with its expected sentence."""
+    listing = {k: v for k, v in good_world()[0].items() if k != "npi"}
+    if status == "none":
+        return listing, FakeTransport(api=FakeApi([])), "No active NPPES record matches the name, state and specialty."
+    if status == "ambiguous":
+        api = FakeApi([_ana_lee("123456789"), _ana_lee("223456789")])
+        return listing, FakeTransport(api=api), "The name matches 2 NPPES records, so no NPI was chosen."
+    if status == "too_broad":
+        # Every narrowing step (name and state, taxonomy description, city, ZIP) still returns a full page of 200.
+        api = FakeApi([_ana_lee(f"{i:09d}") for i in range(1, 202)])
+        return ({**listing, "specialty": "Psychiatry"}, FakeTransport(api=api),
+                "The name is too common to resolve within the query limits.")
+    if status == "failed":
+        html = ok("https://npiregistry.cms.hhs.gov/api/", b"<html><body>Service Unavailable</body></html>", {"content-type": "text/html"})
+        return listing, FakeTransport(script=[html]), "The NPPES search failed (UNEXPECTED_RESPONSE)."
+    assert status == "no_name"
+    return ({k: v for k, v in listing.items() if k != "name"}, FakeTransport(api=FakeApi([])),
+            "The listing has no usable NPI and no name and state to search by.")
+
+
+# One example per resolution status; between them, listing_stale is fired, clear and not_checked.
+UNRESOLVED_CASES = [
+    ("none", (START.date() - timedelta(days=120)).isoformat()),
+    ("ambiguous", (START.date() - timedelta(days=10)).isoformat()),
+    ("too_broad", None),
+    ("failed", (START.date() - timedelta(days=91)).isoformat()),
+    ("no_name", (START.date() - timedelta(days=90)).isoformat()),
+]
+
+
+@pytest.mark.parametrize(("status", "updated"), UNRESOLVED_CASES, ids=[s for s, _ in UNRESOLVED_CASES])
+def test_an_unresolved_listing_computes_the_listing_signals_and_gives_the_record_signals_the_resolution_reason(status, updated):
+    """02:5.6, 02:5.8 | Design revision 4, "Reasons when no NPI is resolved"."""
+    listing, transport, why = _unresolved_world(status)
+    listing = {k: v for k, v in listing.items() if k != "last_updated_on"}
+    if updated is not None:
+        listing["last_updated_on"] = updated
+    _, _, rows = good_world()
+    with tempfile.TemporaryDirectory() as root:
+        store = LocalBlobStore(root)
+        outcome = run_check(listing, store=store, transport=transport, clock=FakeClock(START), taxonomy=TAXONOMY,
+                            deactivation=zip_for(rows), deactivation_url="file:NPPES_Deactivated_NPI_Report_110926_V2.zip",
+                            rng=lambda: 0.5, log_sink=lambda line: None)
+        result = outcome.result
+        listing_key = f"checks/{result['check_id']}/listing.json"
+        listing_ref = {"key": listing_key, "sha256": hashlib.sha256(store.get(listing_key)[0]).hexdigest(), "locator": None}
+    assert result["resolution"]["status"] == status, result["resolution"]
+    assert result["npi"] is None
+    reasons = {r["signal"]: r for r in result["reasons"]}
+    assert [r["signal"] for r in result["reasons"]] == [name for name, _, _ in SIGNALS]
+
+    stale = reasons["listing_stale"]
+    if updated is None:
+        assert stale == {"signal": "listing_stale", "kind": "soft", "status": "not_checked", "points": 0, "source": "listing",
+                         "source_record_ref": [], "detail": "The listing does not say when it was last updated."}
+    else:
+        age = (START.date() - date.fromisoformat(updated)).days
+        if age > 90:
+            expected = {"status": "fired", "points": 15,
+                        "detail": f"The listing was last updated {age} days before this check, more than the 90-day verification window."}
+        else:
+            expected = {"status": "clear", "points": 0, "detail": f"The listing was updated {age} days before this check."}
+        assert stale == {"signal": "listing_stale", "kind": "soft", "source": "listing", "source_record_ref": [listing_ref], **expected}
+
+    assert reasons["licence_expired"] == {"signal": "licence_expired", "kind": "hard", "status": "not_checked", "points": 0,
+                                          "source": "state-licence", "source_record_ref": [],
+                                          "detail": "State licence data is outside spec 02."}
+    assert reasons["many_addresses"] == {"signal": "many_addresses", "kind": "soft", "status": "not_checked", "points": 0,
+                                         "source": "directory", "source_record_ref": [],
+                                         "detail": "Computed over an issuer's listings in spec 05."}
+    for name in RECORD_SIGNALS:
+        r = reasons[name]
+        assert (r["status"], r["points"], r["source"], r["source_record_ref"], r["detail"]) == ("not_checked", 0, "nppes-api", [], why), r
+
+    assert result["label"] == "UNKNOWN"
+    assert result["score"] == (15 if stale["status"] == "fired" else 0)

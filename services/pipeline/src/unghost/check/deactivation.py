@@ -84,9 +84,11 @@ class DeactivationIndex:
             return None
         return (on - date.fromisoformat(self.latest)).days - 1
 
-    def to_json(self) -> bytes:
+    def to_json(self, source_version: SourceVersion | None = None) -> bytes:
         body = {"as_of": self.as_of, "row_count": self.row_count, "repeated": self.repeated, "earliest": self.earliest,
                 "latest": self.latest, "entries": [[n, e.date, e.row] for n, e in zip(self.npis, self.entries)]}
+        if source_version is not None:
+            body["source_version"] = dict(source_version)
         return json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
     @classmethod
@@ -162,22 +164,38 @@ class LoadedDeactivation:
     index_key: str
     index_sha256: str
     new: bool  # True when this load stored the file for the first time
+    index_built: bool = False  # True when this load parsed the file instead of reading a stored index
+
+
+def _stored_version(index_bytes: bytes) -> SourceVersion | None:
+    stored = json.loads(index_bytes).get("source_version")
+    return None if stored is None else SourceVersion(**stored)
 
 
 def load_deactivation(store: BlobStore, data: bytes, *, url: str, fetched_at: str) -> LoadedDeactivation:
-    """Store the file and its index once per SHA-256; read the stored index when it is there."""
+    """Store the file and its index once per SHA-256; read the stored index when it is there.
+
+    The index file holds the source version of the load that first stored it (`fetched_at` is that load's time),
+    and every later load returns that stored version, so the same file always gives the same source version
+    (design revision 4). `url` and `fetched_at` are used only when this load writes the index.
+    """
     digest = sha256_hex(data)
     index_key = f"sources/nppes/deactivation/version={digest}/index.json"
+    version = SourceVersion(url=url, fetched_at=fetched_at, sha256=digest, bytes=len(data))
+    built = False
     try:
         index_bytes = store.get(index_key)[0]
         index = DeactivationIndex.from_json(index_bytes)
     except NoSuchKey:
         index = parse_deactivation(data)  # a rejected file is never stored, as in spec 01
-        index_bytes = index.to_json()
+        index_bytes = index.to_json(version)
+        built = True
     stored = put_content_addressed(store, data, lambda d: f"raw/nppes/deactivation/{d}.zip")
-    try:
-        store.put_if_absent(index_key, index_bytes)
-    except PreconditionFailed:
-        index_bytes = store.get(index_key)[0]
-    version = SourceVersion(url=url, fetched_at=fetched_at, sha256=digest, bytes=len(data))
-    return LoadedDeactivation(index, version, stored.key, index_key, sha256_hex(index_bytes), stored.created)
+    if built:
+        try:
+            store.put_if_absent(index_key, index_bytes)
+        except PreconditionFailed:  # another load stored it first; its version wins
+            index_bytes = store.get(index_key)[0]
+    # An index stored before revision 4 has no source version; it is not migrated and gets this load's version.
+    version = _stored_version(index_bytes) or version
+    return LoadedDeactivation(index, version, stored.key, index_key, sha256_hex(index_bytes), stored.created, built)

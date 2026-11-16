@@ -1,6 +1,7 @@
 """Check_Coordinator: one ghost check, end to end (02:2 to 02:11).
 
-Owns the 30 second budget, calls the components in order, stores the normalized listing and the result, and
+Loads the Deactivation File first, outside the budget (02:11.4), then takes the check time and owns the 30 second
+budget, calls the components in order, stores the normalized listing and the result, and
 appends every evidence line of the check: `deactivation-file` for a Deactivation File stored for the first
 time, `nppes-response` for each NPPES body stored for the first time, `ghost-check` for the result. A check
 that appended ends with `publish_anchor()`; a failed publish is `anchor_error` in the run record and in the
@@ -21,17 +22,16 @@ from unghost.check.nppes import Budget, LookupOutcome, NppesClient
 from unghost.check.resolve import resolve
 from unghost.check.score import SCORER_VERSION, score
 from unghost.check.signals import (
-    SIGNALS,
     accepting_reason,
     address_reason,
     licence_reason,
     many_addresses_reason,
     name_reason,
     phone_reason,
-    reason,
     registry_reasons,
     specialty_reason,
     stale_reason,
+    unresolved_reasons,
 )
 from unghost.common.clock import Clock, format_utc
 from unghost.common.hashing import canonical, sha256_hex
@@ -64,37 +64,39 @@ def _listing_json(listing) -> dict:
     return {**fields, "address_key": listing.address_key, "phone_digits": listing.phone_digits}
 
 
-def _unresolved_reasons(why: str) -> list[dict]:
-    return [reason(name, "not_checked", "nppes-api", [], why) for name, _, _ in SIGNALS]
-
-
 def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: Clock, taxonomy,
               deactivation: bytes | None = None, deactivation_url: str | None = None, rng: Callable[[], float] | None = None,
               log_sink: Callable[[str], None] | None = None, budget_s: float = BUDGET_S) -> CheckOutcome:
+    writer = EvidenceWriter(store, clock)
+    seqs: list[int] = []
+
+    # Preparation, outside the budget (02:11.4, design "Order of a check"): a first load of a real file builds an
+    # index of about 360,000 rows, which alone can take longer than the whole budget.
+    loaded = None
+    deactivation_error = None
+    load_ms = None
+    if deactivation is not None:
+        load_start = clock.monotonic()
+        try:
+            loaded = load_deactivation(store, deactivation, url=deactivation_url or "file:deactivation.zip",
+                                       fetched_at=format_utc(clock.now()))
+        except DeactivationRejected as exc:
+            deactivation_error = str(exc)
+        load_ms = int((clock.monotonic() - load_start) * 1000)
+        if loaded is not None and loaded.new:
+            seqs.append(writer.append("deactivation-file", loaded.raw_key, loaded.version["sha256"])["seq"])
+
     budget = Budget(clock, budget_s)
     checked_at = format_utc(clock.now())
     listing = normalize_listing(raw_listing if isinstance(raw_listing, dict) else {})
     listing_doc = _listing_json(listing)
     check_id = sha256_hex(canonical({"listing": listing_doc, "checked_at": checked_at}))[:16]
     log = JsonLogger("ghost_check", run_id=check_id, clock=clock, sink=log_sink)
-    writer = EvidenceWriter(store, clock)
-    seqs: list[int] = []
 
     listing_bytes = canonical(listing_doc)
     listing_key = f"checks/{check_id}/listing.json"
     _put(store, listing_key, listing_bytes)
     listing_ref = {"key": listing_key, "sha256": sha256_hex(listing_bytes), "locator": None}
-
-    loaded = None
-    deactivation_error = None
-    if deactivation is not None:
-        try:
-            loaded = load_deactivation(store, deactivation, url=deactivation_url or "file:deactivation.zip", fetched_at=checked_at)
-        except DeactivationRejected as exc:
-            deactivation_error = str(exc)
-        else:
-            if loaded.new:
-                seqs.append(writer.append("deactivation-file", loaded.raw_key, loaded.version["sha256"])["seq"])
 
     client = NppesClient(store, transport, clock, budget, rng=rng or random.random)
     check_date = clock.now().date()
@@ -129,7 +131,7 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
                "too_broad": "The name is too common to resolve within the query limits.",
                "failed": f"The NPPES search failed ({resolution.error_class}).",
                "no_name": "The listing has no usable NPI and no name and state to search by."}[resolution.status]
-        reasons = _unresolved_reasons(why)
+        reasons = unresolved_reasons(listing, listing_ref, why, check_date)
     else:
         deactivated, missing = registry_reasons(npi_field, lookup, loaded, listing_ref)
         record, ref = lookup.record, lookup.ref
@@ -183,7 +185,8 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
     except Exception as exc:  # noqa: BLE001 - a failed anchor never fails the check; it is reported
         anchor_error = f"{type(exc).__name__}: {exc}"
     run = {"check_id": check_id, "result_key": result_key, "evidence_seqs": seqs,
-           "anchor_seq": None if anchor is None else anchor["seq"], "anchor_error": anchor_error}
+           "anchor_seq": None if anchor is None else anchor["seq"], "anchor_error": anchor_error,
+           "deactivation_load_ms": load_ms, "deactivation_index_built": loaded is not None and loaded.index_built}
     run_key = f"checks/{check_id}/run.json"
     try:
         store.put_if_absent(run_key, canonical(run))

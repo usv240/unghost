@@ -31,6 +31,149 @@
         "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
         "timestamp": 1794808272065
       }
+    ],
+    "9.1 Write the failing test for the Deactivation load and the budget": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841001567
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841009496
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841166468
+      }
+    ],
+    "9.2 Load the Deactivation File before the budget starts": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841002031
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841170826
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841795507
+      }
+    ],
+    "9.3 Write the example tests for reasons when no NPI is resolved": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841002557
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841171981
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841796538
+      }
+    ],
+    "9.4 Compute the listing-only signals when no NPI is resolved": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841002867
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841800442
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794842041542
+      }
+    ],
+    "9.5 Write the property test for the specialty split": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841003139
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841010453
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841167020
+      }
+    ],
+    "9.6 Add the four synonyms and the specialty split": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841003451
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841173018
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841797394
+      }
+    ],
+    "9.7 Run the suites and the lints": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841003629
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794842044606
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794842468694
+      }
+    ],
+    "9.8 Repeat the live check": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794841003861
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794842471817
+      },
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794842647036
+      }
+    ],
+    "9. Fix findings from the live check": [
+      {
+        "executionId": "9d00a1fa-4b48-4235-b682-8a5ead2daf2a",
+        "chatSessionId": "sess_373d97f4-ba15-4d8f-a4f0-3377e9544810",
+        "timestamp": 1794842647198
+      }
     ]
   }
 }

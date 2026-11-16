@@ -182,6 +182,25 @@ def stale_reason(listing, check_date: date, listing_ref: dict) -> dict:
     return reason("listing_stale", "clear", "listing", [listing_ref], f"The listing was updated {age} days before this check.")
 
 
+RECORD_SIGNALS = ("npi_deactivated", "no_such_provider", "specialty_mismatch", "address_mismatch", "phone_mismatch",
+                  "accepting_old_record", "name_mismatch")
+
+
+def unresolved_reasons(listing, listing_ref: dict, why: str, check_time: date) -> list[dict]:
+    """The reasons when no NPI is resolved (02:5.6, 02:5.8, design revision 4), in the signal table's order.
+
+    `listing_stale` reads only the listing, so it is computed as for a resolved listing; `licence_expired` and
+    `many_addresses` keep their usual reasons; the signals that need the NPPES record carry the resolution reason.
+    `check_time` is the check's date (a datetime is reduced to its date).
+    """
+    check_date = check_time.date() if hasattr(check_time, "date") and callable(check_time.date) else check_time
+    own = {"listing_stale": stale_reason(listing, check_date, listing_ref),
+           "licence_expired": licence_reason(),
+           "many_addresses": many_addresses_reason()}
+    own.update({name: reason(name, "not_checked", "nppes-api", [], why) for name in RECORD_SIGNALS})
+    return [own[name] for name, _, _ in SIGNALS]
+
+
 def accepting_reason(listing, record: dict | None, ref: dict | None, check_date: date) -> dict:
     if listing.accepting.value is None:
         return reason("accepting_old_record", "not_checked", "listing", [], "The listing does not say whether it accepts new patients.")

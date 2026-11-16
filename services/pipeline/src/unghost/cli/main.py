@@ -82,6 +82,9 @@ def main(argv: list[str] | None = None, *, transport=None, clock=None) -> int:
     except Exception as exc:  # noqa: BLE001 - any failure of the check itself is exit 1 with the reason
         print(f"unghost: the check failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
+    if outcome.run.get("deactivation_index_built"):  # 02:12.4; nothing when the stored index was read
+        seconds = outcome.run["deactivation_load_ms"] / 1000
+        print(f"Built the Deactivation File index in {seconds:.1f} seconds; later checks read the stored index.", file=sys.stderr)
     print(canonical(outcome.result).decode("utf-8") if args.json else _say(outcome.result))
     if outcome.result.get("deactivation_error"):
         print(f"unghost: the Deactivation File given was not used: {outcome.result['deactivation_error']}", file=sys.stderr)

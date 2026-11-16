@@ -7,6 +7,7 @@
 | 1 | Nov 15, 2026 | First draft, for requirements revision 2. 15 properties, P2.1 to P2.15. Approved Nov 15, 2026 with the changes in revision 2 |
 | 2 | Nov 15, 2026 | NUCC data built locally and never committed (AMA copyright); taxonomy text for users from the NPPES response; attribution line. Classifier rule: `163W00000X` is `unclear`. Specialty synonyms seeded, bare "therapist" and "counselor" are `no`. At least 1 second between NPPES requests (02:2.3, requirements revision 3). P2.9 now runs on generated code sets, with one integration example over the real file; P2.15 adds the request spacing. No property renumbered. Approved Nov 15, 2026 |
 | 3 | Nov 15, 2026 | For requirements revision 4: an NPI that fails the check digit is resolved by name, with a note and no points (registry table, error table, settled table, `notes` in the result). P2.1 rewritten to cover the whole check; P2.3 no longer has a failed-check-digit row. `--nucc-dir` defaults to the repository root's `docs/sources/nucc`, and the missing-files reason names the absolute path. The no-claim specialty sentence. Task 8 rewritten with the chosen directory. No property added or renumbered. Approved Nov 15, 2026, with the review answers recorded in task 7.3 (a note for every unusable listed NPI; the typing error comparison), added in task 7.3 under "Notes" below. Also in task 7.3: the repository root is the nearest folder holding both `pyproject.toml` and `docs/sources`, because `services/pipeline` has its own `pyproject.toml` |
+| 4 | Nov 16, 2026 | For requirements revision 5, from the live check in task 8. The Check_Coordinator loads the Deactivation File before taking the check time and starting the budget (02:11.2, 02:11.4); `deactivation_load_ms` in `run.json`; the source version recorded when a file is first stored is reused by later loads, so P2.14 still holds; a stderr line from the CLI when the index is built (02:12.4). Unresolved listings compute the listing-only signals and give the resolution reason only to the record signals (02:5.6, 02:5.8). Specialty split into parts and four clinical counseling synonyms (02:6.1, 02:6.5, 02:6.6). New property P2.16 (specialty split). P2.8 reworded from "no synonym" to "not on the list", because 02:6.1 now includes parts; its law is unchanged. P2.15 notes that the budget starts after the Deactivation load. P2.1 and P2.13 unchanged: both still hold as written, since a listing whose NPI fails the check digit and the same listing without the NPI take the same unresolved path, and every listing-only reason in an unresolved result cites the stored listing. Approved Nov 16, 2026 |
 
 ## Overview
 
@@ -36,7 +37,18 @@ flowchart TD
   RES --> B
 ```
 
-- The Check_Coordinator owns the check: it starts the 30 second budget, calls the components, stores the result and appends every evidence line (data-rules.md: only coordinators append).
+- The Check_Coordinator owns the check: it loads the Deactivation File first, then takes the check time and starts the 30 second budget, calls the components, stores the result and appends every evidence line (data-rules.md: only coordinators append).
+
+### Order of a check (revision 4)
+
+Task 8 measured 46 to 98 seconds for the first check into a new `--out` directory: `run_check` started the budget before `load_deactivation()`, building the index of 360,673 rows with `openpyxl` used the whole 30 seconds, and no NPPES request was sent. The order is now:
+
+1. **Preparation, outside the budget.** When a Deactivation File is given, `load_deactivation()` runs first. It stores the file and builds its index at most once per file SHA-256, as before; a later load reads the stored index. The coordinator measures the load on the injected clock's monotonic time and keeps it as `deactivation_load_ms` (an integer, rounded down; `null` when no file was given). `index_built` is true when this load built the index rather than reading a stored one.
+2. **The check.** Only then the coordinator takes the check time (`checked_at`) and starts `Budget(clock, 30)`. Normalizing, the NPPES lookup or name resolution, the signals, the score and storage all run inside the budget.
+
+`fetched_at` of the Deactivation File's source version is the load time of the load that first stored it. The source version is stored next to the index (`sources/nppes/deactivation/version=<sha256>/index.json` gains `source_version`), and every later load returns the stored one, so the same file always gives the same source version and P2.14 holds across runs. The file's age in days (02:3.5) is still measured at the check time.
+
+`run.json` gains `deactivation_load_ms` and `deactivation_index_built`. Neither is in the result, so the result bytes do not depend on how fast the machine is. When `deactivation_index_built` is true the CLI prints one line to stderr, of the form "Built the Deactivation File index in {seconds} seconds; later checks read the stored index." with seconds to one decimal place (02:12.4). Nothing is printed when the stored index was read.
 - Signals and the Scorer are pure. They see the normalized listing, the lookup outcome, the deactivation entry, the versioned lists and the check time, never the network.
 
 ## Components and interfaces
@@ -89,18 +101,20 @@ Taxonomy text shown to users (in reason details) comes from the `desc` field of 
 | Name text | Letters and digits of every script are kept (a first name "Øster" has the initial "ø"); accents are dropped, case folded |
 | Two-word given names | "Ana-María Lee" also tries the surname "María Lee"; generous by design, so a record whose surname is "María" matches |
 | `accepting_old_record` | `not_applicable` when the listing does not say "accepting" (it is about a listing that claims to accept new patients) |
-| Deactivation File | Parsed before it is stored, so a rejected file is never stored (as in spec 01). The given URL or `file:<name>` is its source URL; `fetched_at` is the check time |
-| Stored check files | `checks/<check_id>/listing.json` (the normalized listing only, so nothing outside the listing schema is kept), `checks/<check_id>/result-<first 12 hex of its SHA-256>.json`, and `checks/<check_id>/run.json` (evidence sequence numbers, `anchor_seq`, `anchor_error`). `check_id` is the first 16 hex of the SHA-256 of the canonical normalized listing and check time |
+| Deactivation File | Parsed before it is stored, so a rejected file is never stored (as in spec 01). The given URL or `file:<name>` is its source URL; `fetched_at` is the time of the load that first stored it, reused by later loads (revision 4, was the check time) |
+| Stored check files | `checks/<check_id>/listing.json` (the normalized listing only, so nothing outside the listing schema is kept), `checks/<check_id>/result-<first 12 hex of its SHA-256>.json`, and `checks/<check_id>/run.json` (evidence sequence numbers, `anchor_seq`, `anchor_error`, and from revision 4 `deactivation_load_ms` and `deactivation_index_built`). `check_id` is the first 16 hex of the SHA-256 of the canonical normalized listing and check time |
 | CLI exit codes | 2 for invalid arguments, including a listing or Deactivation File that cannot be read; 1 when the check fails or the Deactivation File given was rejected (the result is still printed) |
 | Request spacing | Kept per clock object, process-wide, under one lock for the NPPES host |
 | `--nucc-dir` default (revision 3) | `<repository root>/docs/sources/nucc`, the root found from the module's own path (the nearest folder above it holding `pyproject.toml` and `docs/sources`); the not_checked reason names the absolute path looked in |
 | Notes (revision 3, review of Nov 15, 2026) | `notes` is its own ordered field. Every listed NPI that cannot be used gets a note: `NPI_CHECK_DIGIT` "The NPI shown fails the NPI check digit, so we searched by name.", `NOT_TEN_DIGITS` "The NPI shown is not a 10-digit NPI, so we searched by name.", `NOT_TEXT` "The NPI shown is not written as text, so we searched by name." A blank or absent NPI gets none. Then, when the NPI failed the check digit and name resolution found exactly one NPI, the two are compared: exactly one digit different gives "The NPI found by name differs from the one shown in one digit, which looks like a typing error."; exactly two adjacent different digits swapped gives "The NPI found by name differs from the one shown by two swapped adjacent digits, which looks like a typing error."; anything else gives no note. The comparison is symmetric, adds no points and changes no signal (`npi_note` and `npi_typing_note` in `check/listing.py`) |
 | No mental health claim (revision 3) | The specialty reason is `not_applicable` with "The listed specialty is not a mental health specialty, so it was not compared with the record."; the label is `UNKNOWN` at best, by design |
 | Check digit (revision 3) | See "Malformed NPI": resolved by name, a note in `notes`, no points, no signal |
+| Unresolved reasons (revision 4) | See "Reasons when no NPI is resolved" under Algorithms: the listing-only signals are computed; the record signals carry the resolution reason |
+| Deactivation load (revision 4) | Before the check time and the budget; see "Order of a check" |
 
 ### Specialty synonyms (revision 2)
 
-The committed list holds our own directory terms, each `yes`: psychiatrist, psychiatry, psychologist, psychotherapist, mental health counselor, LCSW, LPC, LMFT, PMHNP, behavioral health, mental health, substance use, addiction. It never holds a bare "therapist" or "counselor": those are listed as `no`, because a physical therapist listed as "therapist" makes no mental health claim. The effective list is the committed list plus the NUCC-derived names; on a conflict the committed entry wins. Spec 04 reports the share of listings whose specialty came back `not_checked` and adds real directory values from there, each addition recorded in the file's history.
+The committed list holds our own directory terms, each `yes`: psychiatrist, psychiatry, psychologist, psychotherapist, mental health counselor, LCSW, LPC, LMFT, PMHNP, behavioral health, mental health, substance use, addiction, and from revision 4 (02:6.5, the task 8 listing) clinical counseling, clinical counselor, professional clinical counselor, licensed professional clinical counselor. It never holds a bare "therapist" or "counselor": those are listed as `no`, because a physical therapist listed as "therapist" makes no mental health claim. The effective list is the committed list plus the NUCC-derived names; on a conflict the committed entry wins. Spec 04 reports the share of listings whose specialty came back `not_checked` and adds real directory values from there, each addition recorded in the file's history.
 
 ## Configuration
 
@@ -191,7 +205,7 @@ Added to the spec 01 layout, same rules (write-once except pointers):
 ```
 raw/nppes/api/<sha256(request url)>/<body_sha256>.json     every API body as received
 raw/nppes/deactivation/<sha256>.zip                         every Deactivation File as received
-sources/nppes/deactivation/version=<sha256>/index.json      sorted [[npi, yyyy-mm-dd, row], ...] plus row count and date range
+sources/nppes/deactivation/version=<sha256>/index.json      sorted [[npi, yyyy-mm-dd, row], ...] plus row count, date range and (revision 4) source_version
 sources/nppes/api-cache/<sha256(request url)>.json          pointer {body_key, body_sha256, fetched_at}, put_if_match
 checks/<check_id>/result.json                               the canonical CheckResult
 ```
@@ -219,7 +233,7 @@ An NPI that fails the check digit is not an input to this table (revision 3, 02:
 | passes | empty | not_cumulative | none | clear | not_checked (same reason) |
 | passes | empty | not_loaded | none | not_checked | not_checked |
 | passes | failed | any | any | not_checked (error class) | not_checked (error class) |
-| no valid NPI (none, malformed or failing the check digit) and not resolved | none | any | any | not_checked | not_checked |
+| no valid NPI (none, malformed or failing the check digit) and not resolved | none | any | any | not_checked (the resolution reason, 02:5.8) | not_checked (the resolution reason, 02:5.8) |
 
 "Active" means the API returned a record for the number; NPPES returns nothing for a deactivated NPI. A record with a deactivation entry is the reactivated case, and the live record wins.
 
@@ -249,6 +263,21 @@ Query plan for one split, stopping at the first query whose page is not full (fe
 
 `skip` is always 0: the resolver narrows instead of paging, so it never sends `skip` above 1,000 and never meets repeated pages. If step 4, or the last step available, still returns 200 results, the split is `TOO_BROAD`. Candidates from both splits are pooled and deduplicated by NPI, then filtered by 02:5.1 (a `mental_health` or `unclear` code when the listing claims mental health). Exactly one remains: resolved. Otherwise the result is `UNKNOWN` with up to 10 candidates sorted by NPI and the total count; a `TOO_BROAD` split makes the reason say so.
 
+### Reasons when no NPI is resolved (02:5.6, 02:5.8, revision 4)
+
+In task 8, a failed name search gave all ten signals the same reason, "The NPPES search failed (...)", with source `nppes-api`, including three signals that never read the NPPES record. `_unresolved_reasons(why)` in `check/coordinator.py` becomes `unresolved_reasons(listing, listing_ref, why, check_time)` in `check/signals.py` (pure), which builds the reasons in the signal table's order:
+
+| Signal | When no NPI is resolved |
+|---|---|
+| `listing_stale` | computed from the listing and the check time, as for a resolved listing; source `listing`, citing the stored listing |
+| `licence_expired` | not_checked, "state licence data is outside spec 02", as always |
+| `many_addresses` | not_checked, "computed over an issuer's listings in spec 05", as always |
+| `npi_deactivated`, `no_such_provider`, `specialty_mismatch`, `address_mismatch`, `phone_mismatch`, `accepting_old_record`, `name_mismatch` | not_checked, source `nppes-api`, the resolution reason (`why`), no record reference |
+
+The resolution reasons, one per resolution status, keep their current sentences: `none` (no candidate), `ambiguous`, `too_broad`, `failed` (with the error class) and `no_name`. The coordinator passes the status's sentence as `why`.
+
+The label is unchanged in practice: only `listing_stale` can fire, for 15 points, below 50, and no hard signal can fire, so an unresolved listing is `UNKNOWN` with score 0 or 15.
+
 ### Name match (02:7.4)
 
 Normalize both sides: NFKD, drop combining marks, case-fold, replace punctuation and hyphens with spaces, collapse spaces. Record names are the basic name and every `other_names` entry. The listed name matches when some record name has an equal last name (also comparing the listed last name with each token of a multi-token record last name, so "Garcia Lopez" matches "Lopez") and the first names are equal, or one is a single letter equal to the other's first letter, or one is a prefix of the other, or `jaro_winkler(first_a, first_b) >= 0.90`. Anything the split cannot read (no first or last token) is treated as a match, with the detail saying the name was not compared. `name_mismatch` fires only when no record name matches.
@@ -257,11 +286,17 @@ Normalize both sides: NFKD, drop combining marks, case-fold, replace punctuation
 
 ### Specialty (02:6)
 
-`claims_mental_health(text)`: normalize (case-fold, collapse spaces, strip punctuation) and look the text up in the synonyms file. `yes` or `no` is the answer; no entry is `None`.
+`claims_mental_health(text)`: normalize (case-fold, collapse spaces, strip punctuation) and look the text up in the synonyms file. `yes` or `no` is the answer. With no entry for the whole text, the parts decide (revision 4, 02:6.6):
+
+1. Split the text after case-folding and collapsing spaces but before punctuation is stripped, at " - " (a hyphen with a space on each side, so "Ana-María" or "Child-Adolescent" is not split), ";", "," and "/".
+2. Trim each part, drop empty parts, and normalize each part as the whole text is normalized.
+3. Look each part up. Any part `yes` gives `yes`; every part `no` gives `no`; otherwise (no part `yes` and at least one part with no entry) `None`.
+
+A text with no separator has one part, the whole text, so it stays `None`. A whole-text entry always wins over the parts, so a synonym that itself contains a separator keeps its listed answer. In task 8 the listed specialty "Clinical Counseling - CANS Assessor" was `None`; with the split and the new synonym "clinical counseling" it is `yes`.
 
 | Listing claims | Record codes | `specialty_mismatch` |
 |---|---|---|
-| `None` (no synonym) | any | not_checked ("specialty text not recognized") |
+| `None` (not on the list, whole text or parts) | any | not_checked ("specialty text not recognized") |
 | no | any | not_applicable ("The listed specialty is not a mental health specialty, so it was not compared with the record."). Such a listing cannot be `RECORDS_MATCH` and stays `UNKNOWN` at best: a records match says the record backs what a mental health listing claims (revision 3) |
 | yes | at least one `mental_health` | clear |
 | yes | no `mental_health`, at least one `unclear` or unknown code | not_checked, naming those codes |
@@ -287,7 +322,7 @@ label = GHOST if hard
         else UNKNOWN
 ```
 
-The six signals of 02:8.4 are `npi_deactivated`, `specialty_mismatch`, `address_mismatch`, `phone_mismatch`, `listing_stale` and `name_mismatch`. `npi_deactivated` is clear only with an active API record, so `RECORDS_MATCH` implies an active NPI. A listing that could not be resolved has every signal not_checked, so it scores 0 with label `UNKNOWN`.
+The six signals of 02:8.4 are `npi_deactivated`, `specialty_mismatch`, `address_mismatch`, `phone_mismatch`, `listing_stale` and `name_mismatch`. `npi_deactivated` is clear only with an active API record, so `RECORDS_MATCH` implies an active NPI. A listing that could not be resolved has every record signal not_checked, so it scores 0, or 15 when `listing_stale` fired, with label `UNKNOWN` (revision 4).
 
 ## Error handling
 
@@ -298,7 +333,8 @@ The six signals of 02:8.4 are `npi_deactivated`, `specialty_mismatch`, `address_
 | API unreachable, unexpected body or budget exhausted | Registry and record-based signals not_checked with the error class | `UNKNOWN` unless another hard signal fired |
 | No Deactivation File loaded | `npi_deactivated` and an empty-result `no_such_provider` not_checked | as computed |
 | Deactivation File fails a limit or its format check | Load fails with the row number or limit; the check runs as "not loaded" | as computed |
-| Name query too broad or ambiguous | Candidates listed, no signals computed | `UNKNOWN` |
+| Name query too broad or ambiguous, or the search failed | Candidates listed; the listing-only signals computed, the record signals not_checked with the resolution reason (revision 4) | `UNKNOWN` |
+| First load of a Deactivation File is slow (more than 30 seconds for the 360,673-row file in task 8; measured in task 9) | Runs before the budget; `deactivation_load_ms` in `run.json` and one stderr line; later checks read the stored index (revision 4) | unchanged |
 | Anchor publish fails | `anchor_error` in the run record | unchanged |
 | NUCC taxonomy classes not built | `specialty_mismatch` not_checked, naming the absolute path looked in and the build command | as computed |
 
@@ -329,7 +365,7 @@ Validates: 02:5.7 | File: `test_names.py`
 **P2.7 Name match is generous.** For any record name: the same name after any change of case, accents or punctuation matches; a first name replaced by its initial or a prefix matches; a listed name equal to any of the record's other names matches; a listed last name that equals no record last name (and no token of one) does not match. `jaro_winkler` is symmetric, in [0, 1], and 1 exactly for equal strings, and reproduces Winkler's published examples (MARTHA and MARHTA 0.961, DWAYNE and DUANE 0.840, DIXON and DICKSONX 0.813).
 Validates: 02:7.4 | File: `test_names.py`
 
-**P2.8 Specialty never accuses a real clinician.** For any record whose taxonomies include at least one `mental_health` or `unclear` code, or a code missing from the classes, `specialty_mismatch` never fires; it fires exactly when the listing claims mental health and every code on a non-empty list is `not_mental_health`; specialty text with no synonym is not_checked, never fired.
+**P2.8 Specialty never accuses a real clinician.** For any record whose taxonomies include at least one `mental_health` or `unclear` code, or a code missing from the classes, `specialty_mismatch` never fires; it fires exactly when the listing claims mental health and every code on a non-empty list is `not_mental_health`; specialty text that is not on the list (whole text or parts, 02:6.6) is not_checked, never fired. (Revision 4: "with no synonym" became "not on the list"; the law is unchanged.)
 Validates: 02:6.1, 02:6.2, 02:6.3, 02:6.4 | File: `test_specialty.py`
 
 **P2.9 The taxonomy classifier is total and rule-driven.** For any generated code set in the NUCC column layout (codes drawn from the shapes and groupings the rules name, plus random others, in both sections): every code gets exactly one class and the rule that gave it; the output bytes are a function of the input rows, independent of their order; a code named by a rule gets that rule's class whatever its text; a no-specialization code (`163W00000X`, `104100000X`, `363L00000X` and the others the rules list) is `unclear`; a `Non-Individual` code is `mental_health` iff its name matches the facility keywords and `unclear` otherwise; the derived synonyms never contain a bare "therapist" or "counselor". Generated codes only; the real file is never read by this property.
@@ -352,8 +388,11 @@ Validates: 02:2.5, 02:9.1, 02:9.2, 02:9.4, 02:9.5 | File: `test_check.py`
 **P2.14 Same records, same bytes.** For any listing and stored sources, checking twice with the same check time gives byte-identical canonical JSON, whatever order the stored API bodies were written in; the Scorer gets the same answer from the same inputs.
 Validates: 02:8.1, 02:10.1 | File: `test_check.py`
 
-**P2.15 The budget holds.** For any scripted sequence of slow responses, transient failures and `Retry-After` values against a fake clock: the check never waits past 30 seconds after its start; a `Retry-After` longer than the time left ends that lookup as not_checked without waiting and records the value; a lookup within 24 hours of a stored one sends no request; at most one request is in flight at a time, and each request starts at least 1 second after the previous one started.
+**P2.15 The budget holds.** For any scripted sequence of slow responses, transient failures and `Retry-After` values against a fake clock: the check never waits past 30 seconds after its start (the start comes after the Deactivation load, revision 4); a `Retry-After` longer than the time left ends that lookup as not_checked without waiting and records the value; a lookup within 24 hours of a stored one sends no request; at most one request is in flight at a time, and each request starts at least 1 second after the previous one started.
 Validates: 02:2.2, 02:2.3, 02:11.2, 02:11.3 | File: `test_budget.py`
+
+**P2.16 Specialty split (revision 4).** For any specialty synonym listed `yes` and any suffix text, "<synonym> - <suffix>" (and the same with ";", "," or "/" as the separator) claims mental health, whatever the suffix says; for any two synonyms listed `no` joined by any of the separators, the text does not claim mental health; for any parts where no part is `yes` and at least one part is not on the list, the specialty is not on the list (`None`); and a text that is itself on the list keeps its listed answer whatever its parts say. Generated synonym tables and generated suffixes; the committed list is used only to pick real `yes` and `no` entries.
+Validates: 02:6.1, 02:6.6 | File: `test_specialty.py`
 
 ### Not property tested
 
@@ -363,10 +402,14 @@ Validates: 02:2.2, 02:2.3, 02:11.2, 02:11.3 | File: `test_budget.py`
 | 02:10.2 | The spec 01 import-linter contract, plus an example test that a check appends exactly its lines | Structural |
 | 02:11.3 (under 1 second with stored responses) | Example timing test over the stored fixture, generous margin | Wall-clock time is not a property |
 | 02:12.1, 02:12.2, 02:12.3 | Example tests of the CLI: arguments, printed sentence, JSON, exit codes 0, 1, 2 | Interface |
+| 02:5.8 (revision 4) | One example test per resolution status (`none`, `ambiguous`, `too_broad`, `failed`, `no_name`): the listing-only reasons as computed, the record reasons not_checked with source `nppes-api` and the status's sentence; P2.13 covers the citations | Five fixed statuses |
+| 02:6.5 (revision 4) | Example test: each of the four synonyms is `yes`, and "Clinical Counseling - CANS Assessor" claims mental health | Fixed data |
+| 02:11.4 (revision 4) | Example test with an injected clock whose store writes advance it: a Deactivation load longer than 30 seconds still leaves the check its full budget, the lookup is sent, `budget_exhausted` is false, `deactivation_load_ms` is in `run.json`, and a second load returns the same source version | One ordering, one clock script |
+| 02:12.4 (revision 4) | Example test of the CLI: the stderr line on a first load, none when the stored index is read | Interface |
 
 ## Traceability
 
-56 criteria in 12 requirements, all active. Every criterion is covered by a property or an example test.
+61 criteria in 12 requirements, all active (56 until revision 4 added 02:5.8, 02:6.5, 02:6.6, 02:11.4 and 02:12.4). Every criterion is covered by a property or an example test.
 
 | Criterion | Properties or tests |
 |---|---|
@@ -396,10 +439,13 @@ Validates: 02:2.2, 02:2.3, 02:11.2, 02:11.3 | File: `test_budget.py`
 | 02:5.5 | P2.5 |
 | 02:5.6 | P2.5 |
 | 02:5.7 | P2.6 |
-| 02:6.1 | P2.8 |
+| 02:5.8 | example, P2.13 |
+| 02:6.1 | P2.8, P2.16 |
 | 02:6.2 | P2.8, P2.9 |
 | 02:6.3 | P2.8 |
 | 02:6.4 | P2.8 |
+| 02:6.5 | example |
+| 02:6.6 | P2.16 |
 | 02:7.1 | P2.10 |
 | 02:7.2 | P2.10 |
 | 02:7.3 | P2.10 |
@@ -421,11 +467,13 @@ Validates: 02:2.2, 02:2.3, 02:11.2, 02:11.3 | File: `test_budget.py`
 | 02:10.2 | example, import-linter |
 | 02:10.3 | P2.9 |
 | 02:11.1 | P2.3 |
-| 02:11.2 | P2.15 |
+| 02:11.2 | P2.15, example (02:11.4) |
 | 02:11.3 | P2.15, example |
+| 02:11.4 | example |
 | 02:12.1 | example |
 | 02:12.2 | example |
 | 02:12.3 | example |
+| 02:12.4 | example |
 
 ## Testing strategy
 
@@ -442,6 +490,6 @@ Validates: 02:2.2, 02:2.3, 02:11.2, 02:11.3 | File: `test_budget.py`
 
 ## Open questions for review
 
-1. Is a listing's specialty matched only exactly (as 02:6.1 says), or should the synonyms list grow from real directory values first? An exact-only list will make many real listings not_checked at first.
+1. Is a listing's specialty matched only exactly (as 02:6.1 says), or should the synonyms list grow from real directory values first? An exact-only list will make many real listings not_checked at first. Partly answered in revision 4: exact matching now applies to the whole text and then to its parts (02:6.6), and the task 8 listing added four synonyms.
 2. `TOO_BROAD` after 4 narrowing steps: is 8 name queries per check acceptable to NPPES, given its undocumented throttling?
 3. Resolved in revision 2: the NUCC code set is AMA copyright and is never committed; it is downloaded and checked by `scripts/nucc_classes.py`.

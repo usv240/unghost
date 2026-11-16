@@ -3,7 +3,8 @@
 The NUCC code set is AMA copyright and is not in the repository. `scripts/nucc_classes.py` builds the classes
 file and the NUCC-derived synonyms under docs/sources/nucc/ (gitignored). Without them the specialty signal is
 not checked. The committed synonyms (data/specialty-synonyms.csv) hold our own directory terms and win over the
-NUCC-derived ones. A specialty text that matches no synonym exactly is not a claim either way (None).
+NUCC-derived ones. A specialty text with no entry is split into parts at " - ", ";", "," and "/", and the parts
+decide (02:6.6); a text whose parts are not decided by the list is not a claim either way (None).
 """
 
 from __future__ import annotations
@@ -26,6 +27,17 @@ def normalize_specialty(text: str) -> str:
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c)).casefold().replace("&", " and ")
     return " ".join(re.sub(r"[^0-9a-z]+", " ", text).split())
+
+
+# " - " needs a space on each side, so "Ana-María" or "Child-Adolescent" is one part (design, "Specialty").
+_PART_SEPARATOR = re.compile(r" - |[;,/]")
+
+
+def specialty_parts(text: str) -> list[str]:
+    """The normalized parts of a specialty text, split before punctuation is stripped (02:6.6). Empty parts dropped."""
+    folded = " ".join(text.casefold().split())
+    parts = (normalize_specialty(part) for part in _PART_SEPARATOR.split(folded))
+    return [part for part in parts if part]
 
 
 def _version(data: bytes, prefix: str = "") -> str:
@@ -90,9 +102,19 @@ class Taxonomy:
                    synonyms_version=_version(b"\n".join(versions)), nucc_dir=folder)
 
     def claims_mental_health(self, text: str | None) -> bool | None:
+        """The whole text's entry if it has one, else the parts decide (02:6.6): any `yes` part gives True, every
+        part `no` gives False, otherwise None."""
         if not text:
             return None
-        return self.synonyms.get(normalize_specialty(text))
+        whole = self.synonyms.get(normalize_specialty(text))
+        if whole is not None:
+            return whole
+        answers = [self.synonyms.get(part) for part in specialty_parts(text)]
+        if any(answer is True for answer in answers):
+            return True
+        if answers and all(answer is False for answer in answers):
+            return False
+        return None
 
     def code_class(self, code: str) -> str | None:
         return None if self.classes is None else self.classes.get(code)

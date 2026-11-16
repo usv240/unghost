@@ -1,4 +1,4 @@
-"""Properties P2.8 and P2.9: the specialty signal and the NUCC taxonomy classifier.
+"""Properties P2.8, P2.9 and P2.16: the specialty signal, the NUCC taxonomy classifier and the specialty split.
 
 P2.9 runs the classifier in scripts/nucc_classes.py on generated code sets in the NUCC column layout.
 The real code set is AMA copyright and is not in the repository; only the integration example reads it.
@@ -6,14 +6,16 @@ The real code set is AMA copyright and is not in the repository; only the integr
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import importlib.util
+import io
 import re
 import string
 from pathlib import Path
 
 import pytest
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 from strategies_02 import code_body
 
@@ -204,3 +206,92 @@ def test_p2_8_the_committed_synonyms_never_treat_a_bare_therapist_or_counselor_a
     assert taxonomy.claims_mental_health("Psychiatrist") is True and taxonomy.claims_mental_health("LCSW") is True
     assert taxonomy.claims_mental_health("Physical Therapist") is None
     assert taxonomy.claims_mental_health("Mental Health Counselor") is True
+
+
+# --- P2.16 -------------------------------------------------------------------------------------------
+
+from importlib.resources import files as package_files
+
+from unghost.check.taxonomy import normalize_specialty
+
+
+def committed_synonyms() -> dict[str, bool]:
+    data = package_files("unghost.check").joinpath("data/specialty-synonyms.csv").read_text(encoding="utf-8")
+    return {row["normalized_text"]: row["claims_mental_health"].strip() == "yes" for row in csv.DictReader(io.StringIO(data))}
+
+
+COMMITTED = committed_synonyms()
+COMMITTED_YES = sorted(t for t, v in COMMITTED.items() if v)
+COMMITTED_NO = sorted(t for t, v in COMMITTED.items() if not v)
+
+# A separator as 02:6.6 names it; ";", "," and "/" may carry spaces around them, " - " always has one on each side.
+separators = st.one_of(st.just(" - "), st.tuples(st.sampled_from(["", " "]), st.sampled_from([";", ",", "/"]), st.sampled_from(["", " "])).map("".join))
+# A part with no separator in it: letters and single inner spaces, never empty after normalizing.
+part_words = st.lists(st.text(string.ascii_letters, min_size=1, max_size=8), min_size=1, max_size=3).map(" ".join)
+suffixes = st.text(st.characters(codec="ascii", categories=("L", "N", "Zs", "P", "S")), max_size=30)
+cases = st.sampled_from([str, str.title, str.upper])
+
+
+@st.composite
+def synonym_tables(draw) -> dict[str, bool]:
+    """A generated synonyms table holding real committed `yes` and `no` entries among generated ones."""
+    table = {normalize_specialty(k): v for k, v in draw(st.dictionaries(part_words, st.booleans(), max_size=8)).items()}
+    for text in draw(st.lists(st.sampled_from(sorted(COMMITTED)), min_size=1, max_size=4, unique=True)):
+        table[text] = COMMITTED[text]
+    return table
+
+
+def taxonomy_with(table: dict[str, bool]) -> Taxonomy:
+    return Taxonomy(classes=None, synonyms=table, classes_version="test", synonyms_version="test")
+
+
+def joined(parts: list[str], seps: list[str]) -> str:
+    out = parts[0]
+    for sep, part in zip(seps, parts[1:]):
+        out += sep + part
+    return out
+
+
+@given(table=synonym_tables(), data=st.data())
+def test_p2_16_specialty_split(table, data):
+    """P2.16 | Validates: 02:6.1, 02:6.6 | A specialty not on the list as a whole is classified part by part; the whole text wins."""
+    # 1. "<yes synonym><sep><any suffix>" claims mental health, whatever the suffix says.
+    yes = data.draw(st.sampled_from(COMMITTED_YES), label="yes synonym")
+    table[yes] = True
+    text = data.draw(cases, label="case")(yes) + data.draw(separators, label="sep") + data.draw(suffixes, label="suffix")
+    assume(table.get(normalize_specialty(text), True) is True)
+    assert taxonomy_with(table).claims_mental_health(text) is True, text
+
+    # 2. Two `no` synonyms joined by a separator do not claim mental health.
+    first, second = data.draw(st.lists(st.sampled_from(COMMITTED_NO), min_size=2, max_size=2), label="no synonyms")
+    table[first] = table[second] = False
+    text = data.draw(cases, label="case")(first) + data.draw(separators, label="sep") + data.draw(cases, label="case")(second)
+    assume(normalize_specialty(text) not in table)
+    assert taxonomy_with(table).claims_mental_health(text) is False, text
+
+    # 3. No part `yes` and at least one part not on the list: not on the list.
+    known_no = sorted(t for t, v in table.items() if not v)
+    unknown = part_words.filter(lambda w: normalize_specialty(w) not in table)
+    parts = data.draw(st.lists(st.one_of(unknown, st.sampled_from(known_no)), min_size=1, max_size=4), label="parts")
+    assume(any(normalize_specialty(p) not in table for p in parts))
+    seps = data.draw(st.lists(separators, min_size=len(parts) - 1, max_size=len(parts) - 1), label="seps")
+    text = joined(parts, seps)
+    assume(normalize_specialty(text) not in table)
+    assert taxonomy_with(table).claims_mental_health(text) is None, text
+
+    # 4. A text that is itself on the list keeps its listed answer whatever its parts say.
+    parts = data.draw(st.lists(st.sampled_from(sorted(table)), min_size=2, max_size=3), label="listed parts")
+    seps = data.draw(st.lists(separators, min_size=len(parts) - 1, max_size=len(parts) - 1), label="seps")
+    text = joined(parts, seps)
+    whole = data.draw(st.booleans(), label="whole answer")
+    table[normalize_specialty(text)] = whole
+    assert taxonomy_with(table).claims_mental_health(text) is whole, text
+
+
+def test_02_6_5_the_clinical_counseling_synonyms_claim_mental_health():
+    """Example | Validates: 02:6.5 | The four synonyms from the task 8 listing, and that listing's specialty."""
+    taxonomy = Taxonomy.load(nucc_dir=None)
+    for text in ("clinical counseling", "clinical counselor", "professional clinical counselor", "licensed professional clinical counselor"):
+        assert COMMITTED.get(text) is True, text
+        assert taxonomy.claims_mental_health(text) is True, text
+    assert taxonomy.claims_mental_health("Clinical Counseling - CANS Assessor") is True

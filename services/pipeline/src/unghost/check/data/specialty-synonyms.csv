@@ -1,14 +1,18 @@
 normalized_text,claims_mental_health
 addiction,yes
 behavioral health,yes
+clinical counseling,yes
+clinical counselor,yes
 counselor,no
 counsellor,no
 lcsw,yes
+licensed professional clinical counselor,yes
 lmft,yes
 lpc,yes
 mental health,yes
 mental health counselor,yes
 pmhnp,yes
+professional clinical counselor,yes
 psychiatrist,yes
 psychiatry,yes
 psychologist,yes

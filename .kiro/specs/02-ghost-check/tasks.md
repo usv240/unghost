@@ -1,6 +1,6 @@
 # Implementation plan: 02 ghost-check
 
-Generated from `requirements.md` (revision 2) and `design.md` (revision 1).
+Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4.
 
 How to work through it:
 
@@ -108,3 +108,70 @@ How to work through it:
   - Run 2: the same listing with `npi` removed, so it goes through name resolution, with its own `--out` directory. Say whether it resolved to the same NPI as run 1.
   - Report for each run, without any name, NPI, address or phone: the label, the score, each signal with its status, the elapsed time against the 30 second budget, and the number of NPPES requests. Flag any signal that looks wrong, for example an address or phone mismatch that differs only in formatting, and say what in the code would explain it.
   - _Requirements: 02:2.1, 02:3.1, 02:3.5, 02:5.1, 02:5.5, 02:11.2, 02:12.1, 02:12.2_
+  - Notes from the run (commit 2d14828; no name, NPI, address or phone recorded):
+    - The Aetna Better Health of Michigan directory returned HTTP 403, so the CareSource MyCare Ohio volume 1 directory was used.
+    - The CareSource volume 1 cover says 2027, and the volume has no behavioral health section.
+    - The listing was therefore the first clinician in volume 1 with a mental health specialty and a printed NPI.
+    - The first tries ran out of the 30 second budget while indexing the Deactivation File (46 to 98 seconds for a first check into a new `--out` directory), so no NPPES request was sent. When the name search failed, all ten signals carried the same "NPPES search failed" reason with source `nppes-api`, including `listing_stale`, `licence_expired` and `many_addresses`. The listed specialty "Clinical Counseling - CANS Assessor" was not on the synonyms list, so `specialty_mismatch` was not_checked. Task 9 fixes these.
+
+- [x] 9. Fix findings from the live check
+  - From requirements revision 5 and design revision 4. Order follows `.kiro/steering/testing.md`: each test is written first and seen failing before its code changes. Never weaken a property to make it pass.
+  - [x] 9.1 Write the failing test for the Deactivation load and the budget
+    - `test_check.py` (example, 02:11.2, 02:11.4): with the injected clock and a store whose writes advance it, a Deactivation load that takes longer than the 30 second budget still leaves the check its full 30 seconds: the NPPES lookup is sent, `budget_exhausted` is false, `checked_at` is after the load, and `run.json` holds `deactivation_load_ms` equal to the time the load took on that clock and `deactivation_index_built` true. A second check with the same file reads the stored index, has `deactivation_index_built` false, and returns the same Deactivation File source version (same `fetched_at`).
+    - CLI example (02:12.4): the stderr line "Built the Deactivation File index in {seconds} seconds; later checks read the stored index." on a first load, and no such line when the stored index is read.
+    - Run them and see them fail against the current `run_check`, which starts the budget before `load_deactivation()`.
+    - _Requirements: 02:11.2, 02:11.4, 02:12.4_
+  - [x] 9.2 Load the Deactivation File before the budget starts
+    - In `check/coordinator.py`, call `load_deactivation()` before taking the check time and creating `Budget`; measure it on the injected clock's monotonic time; write `deactivation_load_ms` and `deactivation_index_built` to `run.json`, never to the result.
+    - In `check/deactivation.py`, store the source version (with `fetched_at` the time of this first load) in the index file and return the stored one on later loads. Stores written before this change are not migrated; task 9.8 uses new `--out` directories.
+    - In `cli/main.py`, print the stderr line when the index was built.
+    - Measure, for the report and without changing the parser: how long building the index from the real Deactivation File takes, and how long reading its stored index takes. Run each from a throwaway script in `reports/tmp/` and report both numbers in seconds. Do not optimize the parser.
+    - The tests of 9.1, P2.14 and P2.15 pass.
+    - _Requirements: 02:3.5, 02:10.1, 02:11.2, 02:11.4, 02:12.4_
+  - [x] 9.3 Write the example tests for reasons when no NPI is resolved
+    - `test_check.py`: one example per resolution status (`none`, `ambiguous`, `too_broad`, `failed`, `no_name`). Each gives `listing_stale` as computed from the listing (fired for a `last_updated_on` more than 90 days before the check time, clear for one within 90 days, not_checked when absent) with source `listing`, `licence_expired` and `many_addresses` with their usual not_checked reasons, and the other seven signals not_checked with source `nppes-api` and that status's sentence.
+    - Run them and see them fail against `_unresolved_reasons`.
+    - _Requirements: 02:5.6, 02:5.8_
+  - [x] 9.4 Compute the listing-only signals when no NPI is resolved
+    - Replace `_unresolved_reasons(why)` in `check/coordinator.py` with the pure `unresolved_reasons(listing, listing_ref, why, check_time)` in `check/signals.py`, as in the design section "Reasons when no NPI is resolved".
+    - The tests of 9.3 pass, and P2.1 and P2.13 still pass unchanged.
+    - _Requirements: 02:5.6, 02:5.8, 02:9.1, 02:9.2_
+    - _Properties: P2.1, P2.13_
+  - [x] 9.5 Write the property test for the specialty split
+    - `test_specialty.py`: `test_p2_16_specialty_split`, docstring starting `P2.16 | Validates: 02:6.1, 02:6.6`. For any `yes` synonym and any suffix, "<synonym> - <suffix>" (and with ";", "," or "/") claims mental health; two `no` synonyms joined do not; no part `yes` and some part not on the list gives not on the list; a whole-text entry wins over its parts.
+    - Example test (02:6.5): the four new synonyms are each `yes`, and "Clinical Counseling - CANS Assessor" claims mental health.
+    - Run them and see them fail.
+    - _Requirements: 02:6.1, 02:6.5, 02:6.6_
+    - _Properties: P2.16_
+  - [x] 9.6 Add the four synonyms and the specialty split
+    - Add "clinical counseling", "clinical counselor", "professional clinical counselor" and "licensed professional clinical counselor" as `yes` to `check/data/specialty-synonyms.csv` (its version string changes with its bytes).
+    - Implement the split in `claims_mental_health` in `check/taxonomy.py`, as in the design section "Specialty": split before punctuation is stripped, at " - ", ";", "," and "/", whole text first.
+    - P2.16, the 02:6.5 example and P2.8 pass.
+    - _Requirements: 02:6.1, 02:6.5, 02:6.6_
+    - _Properties: P2.8, P2.16_
+  - [x] 9.7 Run the suites and the lints
+    - Each as its own shell command, so the property-failure hook reads every report: `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite), `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6` (slow suite), `uv run lint-imports`, `python scripts/kiro/pii_lint.py --all`, `copy_lint` and `fixture_check`.
+    - All pass. Fix the code, not a property, if one fails.
+    - _Requirements: 02:9.5, 02:10.2_
+  - [x] 9.8 Repeat the live check
+    - Repeat task 8's two runs with the listing at `reports/tmp/task8/` and the same Deactivation File: run 1 by NPI, run 2 with `npi` removed so it goes through name resolution, each into a new `--out` directory under `reports/tmp/task8/`.
+    - Report for each run the same table as task 8, without any name, NPI, address or phone: the label, the score, each signal's status, the elapsed time against the 30 second budget, the number of NPPES requests, and the Deactivation load time (`deactivation_load_ms`) separately. Say whether run 2 resolved to the same NPI as run 1.
+    - Also report how many lines `.cache/kiro-hooks/trace.log` has and which hooks they name.
+    - Nothing from `reports/tmp/` is committed. Do not commit.
+    - _Requirements: 02:2.1, 02:5.1, 02:5.5, 02:6.6, 02:11.2, 02:11.4, 02:12.1, 02:12.2, 02:12.4_
+
+## Task Dependency Graph
+
+Only the open task 9 is scheduled; tasks 1 to 8 are done. Tasks that write the same file are in different waves (9.1 and 9.3 both write `test_check.py`; 9.2 and 9.4 both change `check/coordinator.py`).
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["9.1", "9.5"] },
+    { "id": 1, "tasks": ["9.2", "9.3", "9.6"] },
+    { "id": 2, "tasks": ["9.4"] },
+    { "id": 3, "tasks": ["9.7"] },
+    { "id": 4, "tasks": ["9.8"] }
+  ]
+}
+```
