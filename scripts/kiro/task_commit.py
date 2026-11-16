@@ -26,7 +26,7 @@ from pathlib import Path
 import evidence
 import fixture_check
 import pii_lint
-from _common import ROOT, git, git_bytes, has_head
+from _common import ROOT, git, git_bytes, has_head, read_hook_input_within, trace
 
 TASK_LINE = re.compile(r"^\s*- \[(?P<mark>[ xX\-~])\]\*?\s+(?P<id>\d+(?:\.\d+)*)\.?\s+(?P<title>.+?)\s*$")
 TEST_WORDS = re.compile(r"(?i)\btests?\b")
@@ -94,8 +94,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{spec} {task_id} {title}")
         print(f"{len(items)} task(s) would be committed. Nothing was changed.")
         return 0
+    payload = read_hook_input_within(2.0)
     if not items:
+        trace("task-complete-commit", payload, "no newly checked task in any tasks.md; nothing committed")
         return 0
+    code = _commit(items)
+    ids = ", ".join(task_id for _, task_id, _ in items)
+    trace("task-complete-commit", payload, f"tasks {ids}: " + ("committed" if code == 0 else f"not committed (exit {code})"))
+    return code
+
+
+def _commit(items: list[Item]) -> int:
 
     committed = git_bytes("show", "HEAD:.kiro/EVIDENCE.md") if has_head() else None
     pending = uncommitted_tail(evidence.EVIDENCE.read_bytes(), committed)

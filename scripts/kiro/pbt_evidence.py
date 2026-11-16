@@ -28,7 +28,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 import evidence
-from _common import ROOT, STATE_DIR, short_commit
+from _common import ROOT, STATE_DIR, read_hook_input_within, short_commit, trace
 
 REPORTS = ROOT / "reports" / "junit"
 STATE = STATE_DIR / "pbt-evidence.json"
@@ -96,8 +96,16 @@ def open_issue(prop: str, test: str, example: str, commit: str) -> str:
 
 
 def main() -> int:
+    payload = read_hook_input_within(2.0)
     if not REPORTS.exists():
+        trace("pbt-failure-to-evidence", payload, "no reports/junit folder")
         return 0
+    logged = _log_failures()
+    trace("pbt-failure-to-evidence", payload, f"logged {logged} property failure(s)")
+    return 0
+
+
+def _log_failures() -> int:
     state = load_state()
     seen = set(state.get("seen", []))
     logged = 0
@@ -135,7 +143,7 @@ def main() -> int:
     save_state(state)
     if logged:
         print(f"Logged {logged} property failure(s) to .kiro/EVIDENCE.md.")
-    return 0
+    return logged
 
 
 if __name__ == "__main__":

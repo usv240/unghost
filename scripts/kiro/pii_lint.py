@@ -26,7 +26,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from _common import ROOT, git, git_bytes, read_hook_input
+from _common import ROOT, git, git_bytes, read_hook_input, trace
 
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("aws-access-key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
@@ -231,12 +231,15 @@ def main(argv: list[str]) -> int:
     if "--hook" in argv:
         payload = read_hook_input()
         if not _is_git_commit(payload):
+            trace("phi-pii-linter", payload, "not a git commit; allowed")
             return 0
         findings = lint_staged()
         if findings:
             print("Commit blocked by the phi-pii-linter hook.", file=sys.stderr)
             _report(findings, sys.stderr)
+            trace("phi-pii-linter", payload, f"git commit blocked, {len(findings)} finding(s)")
             return 2
+        trace("phi-pii-linter", payload, "git commit allowed")
         return 0
     if "--staged" in argv:
         findings = lint_staged()

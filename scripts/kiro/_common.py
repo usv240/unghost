@@ -43,6 +43,34 @@ def read_hook_input() -> dict:
     return value if isinstance(value, dict) else {}
 
 
+TRACE = STATE_DIR / "trace.log"
+
+
+def read_hook_input_within(seconds: float) -> dict:
+    """read_hook_input(), but give up after `seconds` if stdin is left open with nothing on it."""
+    import threading
+
+    box: list[dict] = []
+    reader = threading.Thread(target=lambda: box.append(read_hook_input()), daemon=True)
+    reader.start()
+    reader.join(seconds)
+    return box[0] if box else {}
+
+
+def trace(hook: str, payload: dict, outcome: str) -> None:
+    """Append one line to .cache/kiro-hooks/trace.log (gitignored): which hook ran, when, the top-level keys of
+    its input (never the values) and what it did. Shows whether Kiro ran a hook at all. Never raises."""
+    from contextlib import suppress
+    from datetime import UTC, datetime
+
+    with suppress(Exception):  # tracing must never break a hook
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        line = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "hook": hook,
+                "input_keys": sorted(payload), "outcome": outcome}
+        with TRACE.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(line) + "\n")
+
+
 def path_from_args_or_input(argv: list[str], payload: dict) -> Path | None:
     """Resolve the file a PostFileSave hook is about.
 
