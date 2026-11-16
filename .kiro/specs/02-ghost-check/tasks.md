@@ -72,7 +72,7 @@ How to work through it:
     - P2.11 and P2.12 pass.
     - _Requirements: 02:8.1, 02:8.2, 02:8.3, 02:8.4, 02:8.5, 02:8.6, 02:9.3_
 
-- [ ] 7. Check_Coordinator and Check_CLI
+- [x] 7. Check_Coordinator and Check_CLI
   - [x] 7.1 Write the property and example tests for a whole check
     - `test_check.py`: P2.13 (one cited reason per signal, references resolve, no fields outside the listing schema), P2.14 (byte-identical results).
     - Example tests: the evidence lines a check appends (02:10.2), the stored-response timing (02:11.3), the CLI arguments, sentence, JSON and exit codes (02:12.1 to 02:12.3).
@@ -82,7 +82,7 @@ How to work through it:
     - Budget start, components in order, `checks/<check_id>/result.json`, evidence lines `nppes-response`, `deactivation-file` and `ghost-check`, `publish_anchor()` at the end, `anchor_error` in the run record.
     - P2.13 and P2.14 pass; `lint-imports`, `pii_lint` and `copy_lint` pass.
     - _Requirements: 02:2.5, 02:8.1, 02:9.1, 02:9.2, 02:9.4, 02:9.5, 02:10.1, 02:10.2, 02:10.3, 02:11.3, 02:12.1, 02:12.2, 02:12.3_
-  - [ ] 7.3 NPI check digit falls back to name resolution; `--nucc-dir` from the repository root; the no-claim specialty sentence
+  - [x] 7.3 NPI check digit falls back to name resolution; `--nucc-dir` from the repository root; the no-claim specialty sentence
     - Added in requirements revision 4 and design revision 3.
     - Review answers (Nov 15, 2026), to add to design revision 3 in this task:
       - `notes` as its own ordered field is accepted. Every listed NPI that cannot be used gets a note, so a malformed one gets "The NPI shown is not a 10-digit NPI, so we searched by name."

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from unghost.check.coordinator import run_check
-from unghost.check.taxonomy import Taxonomy
+from unghost.check.taxonomy import Taxonomy, default_nucc_dir
 from unghost.common.clock import SystemClock
 from unghost.common.hashing import canonical
 from unghost.common.storage import LocalBlobStore
@@ -34,7 +34,8 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--listing", required=True, help="Path to the listing JSON.")
     check.add_argument("--deactivation-file", help="Path to the NPPES Monthly NPI Deactivation File (zip).")
     check.add_argument("--out", default="out", help="Local directory for stored sources, results and evidence (default: out).")
-    check.add_argument("--nucc-dir", default="docs/sources/nucc", help="Where scripts/nucc_classes.py wrote the taxonomy classes.")
+    check.add_argument("--nucc-dir", default=None,
+                       help="Where scripts/nucc_classes.py wrote the taxonomy classes (default: docs/sources/nucc in the repository root).")
     check.add_argument("--json", action="store_true", help="Print the result as JSON.")
     commands.add_parser("puf", help="MR-PUF ingest and probe (deferred until after submission).")
     return parser
@@ -45,6 +46,7 @@ def _say(result: dict) -> str:
     for r in result["reasons"]:
         points = f", {r['points']} points" if r["points"] else ""
         lines.append(f"- {r['signal']}: {r['status'].replace('_', ' ')}{points}. {r['detail']}")
+    lines.extend(f"Note: {note}" for note in result.get("notes", []))
     return "\n".join(lines)
 
 
@@ -73,7 +75,7 @@ def main(argv: list[str] | None = None, *, transport=None, clock=None) -> int:
     try:
         outcome = run_check(
             listing, store=LocalBlobStore(args.out), transport=transport, clock=clock or SystemClock(),
-            taxonomy=Taxonomy.load(args.nucc_dir), deactivation=deactivation,
+            taxonomy=Taxonomy.load(args.nucc_dir if args.nucc_dir is not None else default_nucc_dir()), deactivation=deactivation,
             deactivation_url=f"file:{Path(args.deactivation_file).name}" if args.deactivation_file else None,
             log_sink=lambda line: print(line, file=sys.stderr),
         )

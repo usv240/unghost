@@ -10,7 +10,18 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 from strategies_02 import STATES, luhn_npi, nine_digits, valid_npis
-from unghost.check.listing import FIELDS, normalize_listing, npi_is_valid
+from unghost.check.listing import (
+    FIELDS,
+    NOTE_CHECK_DIGIT,
+    NOTE_NOT_TEN_DIGITS,
+    NOTE_NOT_TEXT,
+    NOTE_ONE_DIGIT,
+    NOTE_SWAPPED,
+    normalize_listing,
+    npi_is_valid,
+    npi_note,
+    npi_typing_note,
+)
 
 
 @given(first9=nine_digits)
@@ -55,6 +66,47 @@ def test_p2_1_anything_but_ten_ascii_digits_is_not_an_npi(text):
 def test_p2_1_a_number_is_not_an_npi_because_identifiers_are_text():
     field = normalize_listing({"npi": 1234567893}).npi
     assert field.value is None and field.reason == "NOT_TEXT" and field.raw == 1234567893
+
+
+def _swap(text: str, i: int) -> str:
+    return text[:i] + text[i + 1] + text[i] + text[i + 2:]
+
+
+@given(npi=valid_npis, data=st.data())
+def test_p2_1_the_typing_error_comparison(npi, data):
+    """P2.1 | Validates: 02:1.3 | One digit apart, or two adjacent different digits swapped, is a typing error; anything else is not. Symmetric."""
+    position = data.draw(st.integers(0, 9))
+    other = data.draw(st.sampled_from([d for d in "0123456789" if d != npi[position]]))
+    one = npi[:position] + other + npi[position + 1:]
+    assert npi_typing_note(one, npi) == npi_typing_note(npi, one) == NOTE_ONE_DIGIT
+    swappable = [i for i in range(9) if npi[i] != npi[i + 1]]
+    if swappable:
+        swapped = _swap(npi, data.draw(st.sampled_from(swappable)))
+        assert npi_typing_note(swapped, npi) == npi_typing_note(npi, swapped) == NOTE_SWAPPED
+    assert npi_typing_note(npi, npi) is None
+    changed = data.draw(st.text("0123456789", min_size=10, max_size=10))
+    diff = [i for i in range(10) if changed[i] != npi[i]]
+    is_swap = len(diff) == 2 and diff[1] == diff[0] + 1 and changed[diff[0]] == npi[diff[1]] and changed[diff[1]] == npi[diff[0]]
+    expected = NOTE_ONE_DIGIT if len(diff) == 1 else NOTE_SWAPPED if is_swap else None
+    assert npi_typing_note(changed, npi) == npi_typing_note(npi, changed) == expected
+
+
+@pytest.mark.parametrize("shown,found", [
+    ("1234567893", "1934567823"),  # two far digits swapped is two digits changed: no note
+    ("1234567893", "1234567"),  # different lengths: no note
+    ("1234567893", "0987654321"),
+])
+def test_p2_1_other_differences_give_no_typing_note(shown, found):
+    assert npi_typing_note(shown, found) is None and npi_typing_note(found, shown) is None
+
+
+@pytest.mark.parametrize("raw,note", [
+    ("1234567890", NOTE_CHECK_DIGIT), ("12345", NOTE_NOT_TEN_DIGITS), ("NPI 1234567893", NOTE_NOT_TEN_DIGITS),
+    (1234567893, NOTE_NOT_TEXT), ("1234567893", None), (None, None), ("   ", None),
+])
+def test_p2_1_every_listed_npi_that_cannot_be_used_gets_a_note(raw, note):
+    """Review answer of Nov 15, 2026: a note for every unusable listed NPI; none for a usable or absent one."""
+    assert npi_note(normalize_listing({} if raw is None else {"npi": raw}).npi) == note
 
 
 # --- P2.2 -------------------------------------------------------------------------------------------

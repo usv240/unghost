@@ -28,8 +28,9 @@ from strategies_02 import (
     us_date,
 )
 from unghost.check.coordinator import run_check
+from unghost.check.listing import NOTE_CHECK_DIGIT, NOTE_NOT_TEN_DIGITS, NOTE_ONE_DIGIT
 from unghost.check.signals import SIGNALS
-from unghost.check.taxonomy import Taxonomy
+from unghost.check.taxonomy import CLASSES_FILE, Taxonomy
 from unghost.cli.main import main
 from unghost.common.clock import FakeClock
 from unghost.common.storage import LocalBlobStore
@@ -141,15 +142,41 @@ def test_p2_14_the_same_records_give_the_same_bytes(world, other):
         assert transport.urls == [], "the second check reads stored responses"
 
 
-@given(first9=nine_digits)
-def test_p2_1_a_refused_npi_sends_no_request(first9):
-    """P2.1 | Validates: 02:1.3"""
-    npi = luhn_npi(first9)
+def _without_listing_refs(reasons: list[dict]) -> list[dict]:
+    """The stored listing differs by its NPI field, so its key and hash differ; every other part must be equal."""
+    return [{**r, "source_record_ref": [ref if not ref["key"].startswith("checks/") else "listing" for ref in r["source_record_ref"]]}
+            for r in reasons]
+
+
+@settings(deadline=None, max_examples=60)
+@given(world=worlds())
+def test_p2_1_a_failed_check_digit_is_resolved_by_name_and_adds_nothing(world):
+    """P2.1 | Validates: 02:1.3 | Never sent, searched by name, a note, and the same score and reasons as with no NPI (design revision 3)."""
+    listing, records, rows = world
+    npi = records[0]["number"] if records else luhn_npi("123456789")
     bad = npi[:9] + str((int(npi[9]) + 1) % 10)
+    removed = {k: v for k, v in listing.items() if k != "npi"}
+    with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+        shown, transport = check({**removed, "npi": bad}, records, rows, store=LocalBlobStore(a))
+        plain, _ = check(removed, records, rows, store=LocalBlobStore(b))
+    assert all("number=" not in url and bad not in url for url in transport.urls), "no request names the NPI shown"
+    s, p = shown.result, plain.result
+    assert (s["score"], s["label"]) == (p["score"], p["label"])
+    assert _without_listing_refs(s["reasons"]) == _without_listing_refs(p["reasons"])
+    assert s["npi"] == p["npi"] and p["notes"] == []
+    if s["npi_source"] == "resolved":
+        assert s["npi"] == npi
+        assert s["notes"] == [NOTE_CHECK_DIGIT, NOTE_ONE_DIGIT], "the found NPI is one digit from the one shown"
+    else:
+        assert s["notes"] == [NOTE_CHECK_DIGIT]
+
+
+def test_p2_1_a_malformed_listed_npi_carries_its_note_and_is_searched_by_name():
+    listing, records, rows = good_world()
     with tempfile.TemporaryDirectory() as root:
-        outcome, transport = check({"name": "Ana Lee", "npi": bad, "state": "TX"}, [], [], store=LocalBlobStore(root), deactivation=False)
-        assert transport.urls == []
-        assert outcome.result["label"] == "GHOST" and outcome.result["reasons"][1]["status"] == "fired"
+        outcome, transport = check({**listing, "npi": "12345"}, records, rows, store=LocalBlobStore(root))
+    assert outcome.result["notes"] == [NOTE_NOT_TEN_DIGITS]
+    assert outcome.result["npi_source"] == "resolved" and all("number=" not in url for url in transport.urls)
 
 
 # --- examples -----------------------------------------------------------------------------------------
@@ -220,3 +247,20 @@ def test_the_cli_prints_the_sentence_and_json_and_uses_the_exit_codes(tmp_path: 
     assert main([*without_file, "--deactivation-file", str(tmp_path / "missing.zip")], transport=transport) == 2, "an unreadable file is an invalid argument"
     (tmp_path / "corrupt.zip").write_bytes(b"not a zip")
     assert main([*without_file, "--deactivation-file", str(tmp_path / "corrupt.zip")], transport=transport, clock=FakeClock(START)) == 1
+
+
+def test_the_cli_reads_the_nucc_classes_from_the_repository_root_whatever_the_working_directory(tmp_path: Path, monkeypatch, capsys):
+    """Design revision 3: with no --nucc-dir, the default is <repository root>/docs/sources/nucc, found from the module's own path."""
+    nucc = Path(__file__).resolve().parents[2] / "docs" / "sources" / "nucc"
+    listing, records, _ = good_world()
+    (tmp_path / "listing.json").write_text(json.dumps(listing), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    args = ["check", "--listing", "listing.json", "--out", "out", "--json"]
+    assert main(args, transport=FakeTransport(api=FakeApi(records)), clock=FakeClock(START)) == 0
+    result = json.loads(capsys.readouterr().out)
+    if (nucc / CLASSES_FILE).exists():
+        expected = "nucc-26.1/" + hashlib.sha256((nucc / CLASSES_FILE).read_bytes()).hexdigest()[:12]
+        assert result["versions"]["classes"] == expected
+    else:
+        specialty = next(r for r in result["reasons"] if r["signal"] == "specialty_mismatch")
+        assert str(nucc) in specialty["detail"], specialty

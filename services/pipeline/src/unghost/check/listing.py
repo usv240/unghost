@@ -61,6 +61,36 @@ def npi_is_valid(text: object) -> bool:
     return bool(_TEN_DIGITS.fullmatch(text)) and _luhn_check_digit(text[:9]) == text[9]
 
 
+NOTE_CHECK_DIGIT = "The NPI shown fails the NPI check digit, so we searched by name."
+NOTE_NOT_TEN_DIGITS = "The NPI shown is not a 10-digit NPI, so we searched by name."
+NOTE_NOT_TEXT = "The NPI shown is not written as text, so we searched by name."
+NOTE_ONE_DIGIT = "The NPI found by name differs from the one shown in one digit, which looks like a typing error."
+NOTE_SWAPPED = "The NPI found by name differs from the one shown by two swapped adjacent digits, which looks like a typing error."
+
+
+_NPI_NOTES = {"NPI_CHECK_DIGIT": NOTE_CHECK_DIGIT, "NOT_TEN_DIGITS": NOTE_NOT_TEN_DIGITS, "NOT_TEXT": NOTE_NOT_TEXT}
+
+
+def npi_note(field: Field) -> str | None:
+    """The note for a listed NPI that cannot be used (design revision 3); None when it was used or not given."""
+    return _NPI_NOTES.get(field.reason or "")
+
+
+def npi_typing_note(shown: str, found: str) -> str | None:
+    """Compare a listed NPI with the one found by name: one digit apart, two adjacent digits swapped, or no note.
+
+    Adds no points and changes no signal. Symmetric in its two arguments.
+    """
+    if len(shown) != len(found):
+        return None
+    diff = [i for i, (a, b) in enumerate(zip(shown, found)) if a != b]
+    if len(diff) == 1:
+        return NOTE_ONE_DIGIT
+    if len(diff) == 2 and diff[1] == diff[0] + 1 and shown[diff[0]] == found[diff[1]] and shown[diff[1]] == found[diff[0]]:
+        return NOTE_SWAPPED
+    return None
+
+
 def _text(raw: object) -> tuple[str | None, str | None]:
     """(collapsed text, None) or (None, reason)."""
     if raw is None:

@@ -38,13 +38,11 @@ def _deactivation_ref(deactivation, entry) -> dict:
 
 
 def registry_reasons(npi_field, lookup, deactivation, listing_ref: dict) -> tuple[dict, dict]:
-    """(npi_deactivated, no_such_provider) by the registry table in the design."""
-    if npi_field.reason == "NPI_CHECK_DIGIT":
-        return (
-            reason("npi_deactivated", "not_applicable", "npi-check-digit", [], "The listed NPI fails the check digit, so it was never issued."),
-            reason("no_such_provider", "fired", "npi-check-digit", [listing_ref],
-                   "The listed NPI fails the NPI check digit (Luhn over 80840 and the first 9 digits), so no provider has it."),
-        )
+    """(npi_deactivated, no_such_provider) by the registry table in the design.
+
+    A failed check digit is not a row (design revision 3): that NPI is never sent, and the listing arrives here
+    with the NPI and record found by name, or with nothing sent (the last row). It never fires a signal.
+    """
     if lookup.status == "not_sent":
         why = "The listing has no NPI that could be checked."
         return reason("npi_deactivated", "not_checked", "nppes-api", [], why), reason("no_such_provider", "not_checked", "nppes-api", [], why)
@@ -92,6 +90,8 @@ def iso_days(later: date, earlier: str) -> int:
 # --- specialty (02:6) -----------------------------------------------------------------------------------
 
 NO_RECORD = "There is no NPPES record to compare with."
+NO_CLAIM = "The listed specialty is not a mental health specialty, so it was not compared with the record."
+BUILD_COMMAND = "python scripts/nucc_classes.py"
 
 
 def specialty_reason(listing, record: dict | None, ref: dict | None, taxonomy) -> dict:
@@ -100,12 +100,13 @@ def specialty_reason(listing, record: dict | None, ref: dict | None, taxonomy) -
         return reason("specialty_mismatch", "not_checked", "listing", [],
                       "The listed specialty is not on the specialty synonyms list, so it was not compared.")
     if claims is False:
-        return reason("specialty_mismatch", "not_applicable", "listing", [], "The listing does not claim a mental health specialty.")
+        return reason("specialty_mismatch", "not_applicable", "listing", [], NO_CLAIM)
     if record is None:
         return reason("specialty_mismatch", "not_checked", "nppes-api", [], NO_RECORD)
     if taxonomy.classes is None:
+        where = f" in {taxonomy.nucc_dir}" if getattr(taxonomy, "nucc_dir", None) else ""
         return reason("specialty_mismatch", "not_checked", "nucc-taxonomy", [],
-                      f"The NUCC taxonomy classes are not built; run {'python scripts/nucc_classes.py'}.")
+                      f"The NUCC taxonomy classes are not built{where}; run {BUILD_COMMAND}.")
     taxonomies = [t for t in record.get("taxonomies") or [] if isinstance(t, dict)]
     listed = "; ".join(f"{t.get('code')} ({t.get('desc') or 'no description'})" for t in taxonomies)
     classes = {t.get("code"): taxonomy.code_class(t.get("code") or "") for t in taxonomies}

@@ -176,6 +176,28 @@ def test_p2_8_without_built_classes_the_signal_is_not_checked_and_names_the_comm
     assert result["status"] == "not_checked" and "python scripts/nucc_classes.py" in result["detail"]
 
 
+def test_p2_8_the_missing_classes_reason_names_the_absolute_path_looked_in(tmp_path, monkeypatch):
+    """Design revision 3: the reason names the folder, so a run from another working directory is easy to diagnose."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "empty").mkdir()
+    taxonomy = Taxonomy.load("empty")  # relative, as typed on the command line
+    record = nppes_record("1234567893", first="Ana", last="Lee", taxonomies=[("207N00000X", "Dermatology")])
+    result = specialty_reason(normalize_listing({"specialty": "Psychiatry"}), record, REF, taxonomy)
+    assert result["status"] == "not_checked"
+    assert str((tmp_path / "empty").resolve()) in result["detail"] and "python scripts/nucc_classes.py" in result["detail"]
+
+
+@given(table=taxonomy_tables(), specialty=st.sampled_from(["Dermatology", "Therapist", "dermatology"]))
+def test_p2_8_a_listing_that_claims_no_mental_health_specialty_is_not_compared(table, specialty):
+    """P2.8 | Validates: 02:6.3 | not_applicable with the no-claim sentence, whatever the record holds (design revision 3)."""
+    taxonomy = Taxonomy(classes=table, synonyms=SYNONYMS, classes_version="test", synonyms_version="test")
+    record = nppes_record("1234567893", first="Ana", last="Lee", taxonomies=[(c, "x") for c in sorted(table)])
+    for rec in (record, None):
+        result = specialty_reason(normalize_listing({"specialty": specialty}), rec, REF if rec else None, taxonomy)
+        assert result["status"] == "not_applicable" and result["points"] == 0
+        assert result["detail"] == "The listed specialty is not a mental health specialty, so it was not compared with the record."
+
+
 def test_p2_8_the_committed_synonyms_never_treat_a_bare_therapist_or_counselor_as_a_claim():
     taxonomy = Taxonomy.load(nucc_dir=None)
     assert taxonomy.claims_mental_health("Therapist") is False and taxonomy.claims_mental_health("Counselor") is False

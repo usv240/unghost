@@ -39,13 +39,33 @@ def _read_synonyms(data: bytes) -> dict[str, bool]:
     return out
 
 
+def repository_root(start: Path | None = None) -> Path | None:
+    """The nearest folder above this module that holds both pyproject.toml and docs/sources (design revision 3).
+
+    services/pipeline has its own pyproject.toml, so pyproject.toml alone would stop there. None when the package
+    is installed outside a checkout.
+    """
+    here = (start or Path(__file__)).resolve()
+    for folder in here.parents:
+        if (folder / "pyproject.toml").is_file() and (folder / "docs" / "sources").is_dir():
+            return folder
+    return None
+
+
+def default_nucc_dir() -> Path:
+    """<repository root>/docs/sources/nucc, independent of the working directory."""
+    root = repository_root()
+    return (root if root is not None else Path.cwd().resolve()) / "docs" / "sources" / "nucc"
+
+
 class Taxonomy:
     def __init__(self, *, classes: dict[str, str] | None, synonyms: dict[str, bool], classes_version: str | None,
-                 synonyms_version: str | None) -> None:
+                 synonyms_version: str | None, nucc_dir: Path | None = None) -> None:
         self.classes = classes
         self.synonyms = {normalize_specialty(k): v for k, v in synonyms.items()}
         self.classes_version = classes_version
         self.synonyms_version = synonyms_version
+        self.nucc_dir = nucc_dir  # the absolute folder the classes were looked for in; None when none was given
 
     @classmethod
     def load(cls, nucc_dir: Path | str | None = None) -> Taxonomy:
@@ -54,8 +74,9 @@ class Taxonomy:
         classes = None
         classes_version = None
         versions = [committed]
+        folder = None
         if nucc_dir is not None:
-            folder = Path(nucc_dir)
+            folder = Path(nucc_dir).resolve()
             if (folder / CLASSES_FILE).exists():
                 data = (folder / CLASSES_FILE).read_bytes()
                 classes = {row["code"]: row["class"] for row in csv.DictReader(io.StringIO(data.decode("utf-8")))}
@@ -66,7 +87,7 @@ class Taxonomy:
                 versions.append(derived)
         synonyms.update(_read_synonyms(committed))  # our own terms win
         return cls(classes=classes, synonyms=synonyms, classes_version=classes_version,
-                   synonyms_version=_version(b"\n".join(versions)))
+                   synonyms_version=_version(b"\n".join(versions)), nucc_dir=folder)
 
     def claims_mental_health(self, text: str | None) -> bool | None:
         if not text:

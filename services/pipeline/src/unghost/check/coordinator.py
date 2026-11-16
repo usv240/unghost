@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 
 from unghost.check.address import ABBREVIATIONS
 from unghost.check.deactivation import DeactivationRejected, load_deactivation
-from unghost.check.listing import Field, normalize_listing
+from unghost.check.listing import Field, normalize_listing, npi_note, npi_typing_note
 from unghost.check.names import CREDENTIAL_WORDS
 from unghost.check.nppes import Budget, LookupOutcome, NppesClient
 from unghost.check.resolve import resolve
@@ -102,16 +102,24 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
     resolution = None
     npi_field = listing.npi
     npi_source = "listed" if listing.npi.raw is not None else "none"
+    notes: list[str] = []
     if listing.npi.value is not None:
         lookup = client.lookup(listing.npi.value)
-    elif listing.npi.reason == "NPI_CHECK_DIGIT":
-        lookup = LookupOutcome("not_sent", None, None, None, None)
     else:
+        # No usable NPI: absent, malformed or failing the check digit. A failing one is most likely mistyped, so it
+        # is never sent and the listing is searched by name (02:1.3, design revision 3). Notes add no points.
+        note = npi_note(listing.npi)
+        if note:
+            notes.append(note)
         resolution = resolve(listing, client, claims_mental_health=claims, code_class=taxonomy.code_class if taxonomy.classes else None)
         if resolution.status == "resolved":
             npi_source = "resolved"
             npi_field = Field(None, resolution.npi, None)
             lookup = LookupOutcome("active", resolution.record, resolution.ref, None, None)
+            if listing.npi.reason == "NPI_CHECK_DIGIT":
+                typing = npi_typing_note(" ".join(str(listing.npi.raw).split()), resolution.npi)
+                if typing:
+                    notes.append(typing)
         else:
             lookup = None
 
@@ -120,7 +128,7 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
                "none": "No active NPPES record matches the name, state and specialty.",
                "too_broad": "The name is too common to resolve within the query limits.",
                "failed": f"The NPPES search failed ({resolution.error_class}).",
-               "no_name": "The listing has no NPI and no name and state to search by."}[resolution.status]
+               "no_name": "The listing has no usable NPI and no name and state to search by."}[resolution.status]
         reasons = _unresolved_reasons(why)
     else:
         deactivated, missing = registry_reasons(npi_field, lookup, loaded, listing_ref)
@@ -161,6 +169,7 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
         "versions": {"scorer": SCORER_VERSION, "classes": taxonomy.classes_version, "synonyms": taxonomy.synonyms_version,
                      "credentials": CREDENTIALS_VERSION, "address_abbreviations": ADDRESS_VERSION},
         "budget_exhausted": budget.exhausted,
+        "notes": notes,
     }
     result_bytes = canonical(result)
     result_sha = sha256_hex(result_bytes)

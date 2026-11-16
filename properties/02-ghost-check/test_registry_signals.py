@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from strategies_02 import luhn_npi, nine_digits
 from unghost.check.deactivation import DeactivationIndex, Entry, LoadedDeactivation
-from unghost.check.listing import normalize_listing
+from unghost.check.listing import Field, normalize_listing
 from unghost.check.nppes import LookupOutcome
 from unghost.check.signals import registry_reasons
 
@@ -40,9 +40,9 @@ def lookup(kind: str, npi: str):
 
 
 def oracle(check_digit: str, kind: str, state: str, entry: bool) -> tuple[str, str]:
-    if check_digit == "fails":
-        return "not_applicable", "fired"
-    if check_digit == "absent" or kind == "not_sent":
+    # Design revision 3: a failed check digit is not a row. The NPI is never sent; the listing is resolved by name,
+    # so it arrives here as "passes, active" with the resolved record, or as "not sent" (the last row).
+    if kind == "not_sent":
         return "not_checked", "not_checked"
     if kind == "active":
         return "clear", "clear"
@@ -55,15 +55,23 @@ def oracle(check_digit: str, kind: str, state: str, entry: bool) -> tuple[str, s
     return ("fired", "clear") if entry else ("clear", "fired")
 
 
-@given(first9=nine_digits, check_digit=st.sampled_from(["passes", "fails", "absent"]), kind=st.sampled_from(["active", "empty", "failed"]),
+@given(first9=nine_digits, check_digit=st.sampled_from(["passes", "fails", "malformed", "absent"]),
+       kind=st.sampled_from(["active", "empty", "failed"]), resolved=st.booleans(),
        state=st.sampled_from(["loaded", "not_cumulative", "not_loaded"]), entry=st.booleans())
-def test_p2_3_the_registry_signals_follow_the_table(first9, check_digit, kind, state, entry):
+def test_p2_3_the_registry_signals_follow_the_table(first9, check_digit, kind, resolved, state, entry):
     """P2.3 | Validates: 02:2.4, 02:3.2, 02:3.3, 02:3.4, 02:3.6, 02:4.1, 02:4.2, 02:4.3, 02:11.1 | Every row of the registry table."""
     npi = luhn_npi(first9)
-    given_npi = {"passes": npi, "fails": npi[:9] + str((int(npi[9]) + 1) % 10), "absent": None}[check_digit]
+    given_npi = {"passes": npi, "fails": npi[:9] + str((int(npi[9]) + 1) % 10), "malformed": npi[:7], "absent": None}[check_digit]
     field = normalize_listing({"npi": given_npi} if given_npi else {}).npi
-    outcome = lookup("not_sent" if check_digit != "passes" else kind, npi)
+    if check_digit == "passes":
+        outcome = lookup(kind, npi)
+    elif resolved:  # name resolution found the record: the coordinator passes the resolved NPI and the search record
+        field, outcome = Field(None, npi, None), lookup("active", npi)
+    else:
+        outcome = lookup("not_sent", npi)
     deactivated, missing = registry_reasons(field, outcome, deactivation(state, npi, entry), LISTING_REF)
+    if check_digit == "fails":
+        assert missing["status"] != "fired", "no_such_provider never fires from a failed check digit"
     assert (deactivated["signal"], missing["signal"]) == ("npi_deactivated", "no_such_provider")
     assert (deactivated["status"], missing["status"]) == oracle(check_digit, outcome.status, state, entry)
     for reason in (deactivated, missing):
