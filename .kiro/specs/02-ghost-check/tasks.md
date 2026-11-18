@@ -160,7 +160,7 @@ How to work through it:
     - Nothing from `reports/tmp/` is committed. Do not commit.
     - _Requirements: 02:2.1, 02:5.1, 02:5.5, 02:6.6, 02:11.2, 02:11.4, 02:12.1, 02:12.2, 02:12.4_
 
-- [ ] 10. Checkpoint and traceability
+- [x] 10. Checkpoint and traceability
   - Before starting: task 9 is done, and requirements revision 6 and design revision 5 are approved.
   - Run each as its own shell command, so the property-failure hook reads every report:
     - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite)
@@ -175,6 +175,97 @@ How to work through it:
   - Then stop and ask the user to review the results and the table before spec 03 starts. Do not start spec 03 and do not commit.
   - _Requirements: every criterion of spec 02_
   - _Properties: P2.1 to P2.16_
+  - Results of the runs (Nov 18, 2026, working directory the repository root, which holds the pytest configuration):
+    - Default suite: 522 passed, 0 failed, 0 errors, 0 skipped, in 156 seconds. `reports/junit/pytest.xml`, timestamp 2026-11-18T17:13:53-05:00.
+    - Slow suite: 19 passed, 0 failed, 0 errors, 0 skipped, in 206 seconds. `reports/junit/pytest-slow.xml`, timestamp 2026-11-18T17:16:35-05:00. The default report was not overwritten.
+    - `lint-imports`: 1 contract kept, 0 broken. `pii_lint.py --all`: no secrets or personal data found. `copy_lint.py`: exit 0, no findings. `fixture_check.py`: 4 fixture files, no problems.
+    - No code changed.
+  - Traceability. Spec 02 has 61 criteria, counted from `requirements.md`: 5, 5, 6, 3, 8, 6, 6, 6, 5, 3, 4 and 4 in requirements 1 to 12. Each test below cites the row in the first paragraph of its docstring and passed in `reports/junit/pytest.xml` or `reports/junit/pytest-slow.xml`. The criteria under "Not property tested" in `design.md` (02:2.1, 02:5.8, 02:6.5, 02:10.2, 02:11.3, 02:11.4, 02:12.1 to 02:12.4) name their example tests; 02:10.2 is also held by the `lint-imports` contract.
+
+  | Criterion | Passing tests |
+  |---|---|
+  | 02:1.1 | `properties/02-ghost-check/test_listing.py::test_p2_2_every_field_keeps_its_raw_value_and_a_missing_value_has_a_reason` |
+  | 02:1.2 | `properties/02-ghost-check/test_listing.py::test_p2_1_a_correct_check_digit_is_accepted`; `properties/02-ghost-check/test_listing.py::test_p2_1_anything_but_ten_ascii_digits_is_not_an_npi`; `properties/02-ghost-check/test_listing.py::test_p2_1_changing_any_one_digit_is_refused` |
+  | 02:1.3 | `properties/02-ghost-check/test_check.py::test_p2_1_a_failed_check_digit_is_resolved_by_name_and_adds_nothing`; `properties/02-ghost-check/test_listing.py::test_p2_1_changing_any_one_digit_is_refused`; `properties/02-ghost-check/test_listing.py::test_p2_1_the_typing_error_comparison` |
+  | 02:1.4 | `properties/02-ghost-check/test_listing.py::test_p2_2_a_usps_code_is_accepted_in_any_case`; `properties/02-ghost-check/test_listing.py::test_p2_2_anything_else_is_not_a_state` |
+  | 02:1.5 | `properties/02-ghost-check/test_listing.py::test_p2_2_every_field_keeps_its_raw_value_and_a_missing_value_has_a_reason`; `properties/02-ghost-check/test_listing.py::test_p2_2_normalizing_a_normalized_listing_changes_nothing` |
+  | 02:2.1 | `properties/02-ghost-check/test_budget.py::test_the_lookup_request_url_is_the_documented_form` |
+  | 02:2.2 | `properties/02-ghost-check/test_budget.py::test_p2_15_a_lookup_never_runs_past_the_budget` |
+  | 02:2.3 | `properties/02-ghost-check/test_budget.py::test_p2_15_a_stored_answer_younger_than_24_hours_is_reused`; `properties/02-ghost-check/test_budget.py::test_p2_15_one_request_in_flight_across_threads`; `properties/02-ghost-check/test_budget.py::test_p2_15_two_different_requests_start_at_least_a_second_apart` |
+  | 02:2.4 | `properties/02-ghost-check/test_budget.py::test_an_unexpected_body_is_a_failed_lookup_but_is_still_stored`; `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:2.5 | `properties/02-ghost-check/test_budget.py::test_a_body_is_stored_content_addressed_and_listed_as_new`; `properties/02-ghost-check/test_budget.py::test_an_unexpected_body_is_a_failed_lookup_but_is_still_stored`; `properties/02-ghost-check/test_check.py::test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` |
+  | 02:3.1 | `properties/02-ghost-check/test_deactivation.py::test_p2_4_a_malformed_row_stops_the_load_and_names_its_row`; `properties/02-ghost-check/test_deactivation.py::test_p2_4_the_index_maps_exactly_the_npis_written_to_their_latest_dates`; `properties/02-ghost-check/test_deactivation.py::test_p2_4_the_stored_index_answers_like_the_parsed_one` |
+  | 02:3.2 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:3.3 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:3.4 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:3.5 | `properties/02-ghost-check/test_deactivation.py::test_p2_4_the_index_maps_exactly_the_npis_written_to_their_latest_dates` |
+  | 02:3.6 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_a_live_active_record_is_never_contradicted_by_a_hard_signal`; `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:4.1 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:4.2 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:4.3 | `properties/02-ghost-check/test_deactivation.py::test_p2_4_cumulative_iff_the_file_reaches_back_to_2005`; `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:5.1 | `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | 02:5.2 | `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | 02:5.3 | `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | 02:5.4 | `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | 02:5.5 | `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | 02:5.6 | `properties/02-ghost-check/test_check.py::test_an_unresolved_listing_computes_the_listing_signals_and_gives_the_record_signals_the_resolution_reason`; `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | 02:5.7 | `properties/02-ghost-check/test_names.py::test_p2_6_the_true_split_is_always_tried_and_credentials_are_never_names` |
+  | 02:5.8 | `properties/02-ghost-check/test_check.py::test_an_unresolved_listing_computes_the_listing_signals_and_gives_the_record_signals_the_resolution_reason` |
+  | 02:6.1 | `properties/02-ghost-check/test_specialty.py::test_p2_16_specialty_split`; `properties/02-ghost-check/test_specialty.py::test_p2_8_specialty_mismatch_never_fires_on_a_record_with_a_mental_health_or_unclear_code`; `properties/02-ghost-check/test_specialty.py::test_p2_9_derived_synonyms_never_hold_a_bare_therapist_or_counselor` |
+  | 02:6.2 | `properties/02-ghost-check/test_specialty.py::test_p2_8_specialty_mismatch_never_fires_on_a_record_with_a_mental_health_or_unclear_code`; `properties/02-ghost-check/test_specialty.py::test_p2_9_every_code_gets_exactly_one_class_by_the_rules`; `properties/02-ghost-check/test_specialty.py::test_p2_9_no_specialization_codes_are_unclear` |
+  | 02:6.3 | `properties/02-ghost-check/test_specialty.py::test_p2_8_a_listing_that_claims_no_mental_health_specialty_is_not_compared`; `properties/02-ghost-check/test_specialty.py::test_p2_8_specialty_mismatch_never_fires_on_a_record_with_a_mental_health_or_unclear_code` |
+  | 02:6.4 | `properties/02-ghost-check/test_specialty.py::test_p2_8_specialty_mismatch_never_fires_on_a_record_with_a_mental_health_or_unclear_code` |
+  | 02:6.5 | `properties/02-ghost-check/test_specialty.py::test_02_6_5_the_clinical_counseling_synonyms_claim_mental_health` |
+  | 02:6.6 | `properties/02-ghost-check/test_specialty.py::test_p2_16_specialty_split` |
+  | 02:7.1 | `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_record_address_has_the_same_key_as_the_listing`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_address_fires_iff_no_location_on_the_record_has_the_same_key`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_an_address_that_cannot_be_split_has_no_key`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_any_rendering_of_an_address_gives_the_same_key` |
+  | 02:7.2 | `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_phone_is_ten_digits_or_nothing`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_any_rendering_of_a_phone_gives_its_ten_digits`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_phone_fires_iff_no_phone_on_the_record_has_the_same_digits` |
+  | 02:7.3 | `properties/02-ghost-check/test_soft_signals.py::test_p2_10_stale_fires_iff_more_than_90_days` |
+  | 02:7.4 | `properties/02-ghost-check/test_names.py::test_p2_7_a_former_name_on_the_record_matches`; `properties/02-ghost-check/test_names.py::test_p2_7_a_last_name_that_is_not_on_the_record_does_not_match`; `properties/02-ghost-check/test_names.py::test_p2_7_an_initial_or_a_prefix_of_the_first_name_matches`; `properties/02-ghost-check/test_names.py::test_p2_7_case_accents_and_punctuation_do_not_matter`; `properties/02-ghost-check/test_names.py::test_p2_7_jaro_winkler_laws` |
+  | 02:7.5 | `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_missing_field_or_record_is_not_checked_with_no_points`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_phone_is_ten_digits_or_nothing` |
+  | 02:7.6 | `properties/02-ghost-check/test_soft_signals.py::test_p2_10_accepting_with_an_old_record_fires_iff_accepting_and_more_than_1096_days` |
+  | 02:8.1 | `properties/02-ghost-check/test_check.py::test_p2_14_the_same_records_give_the_same_bytes` |
+  | 02:8.2 | `properties/02-ghost-check/test_score.py::test_p2_11_score_and_label_follow_the_formula` |
+  | 02:8.3 | `properties/02-ghost-check/test_score.py::test_p2_11_score_and_label_follow_the_formula` |
+  | 02:8.4 | `properties/02-ghost-check/test_score.py::test_p2_11_records_match_needs_every_one_of_the_six_signals_clear`; `properties/02-ghost-check/test_score.py::test_p2_11_score_and_label_follow_the_formula` |
+  | 02:8.5 | `properties/02-ghost-check/test_score.py::test_p2_11_score_and_label_follow_the_formula` |
+  | 02:8.6 | `properties/02-ghost-check/test_score.py::test_p2_12_the_score_is_monotone` |
+  | 02:9.1 | `properties/02-ghost-check/test_check.py::test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` |
+  | 02:9.2 | `properties/02-ghost-check/test_check.py::test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` |
+  | 02:9.3 | `properties/02-ghost-check/test_score.py::test_p2_11_score_and_label_follow_the_formula` |
+  | 02:9.4 | `properties/02-ghost-check/test_check.py::test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` |
+  | 02:9.5 | `properties/02-ghost-check/test_check.py::test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` |
+  | 02:10.1 | `properties/02-ghost-check/test_check.py::test_p2_14_the_same_records_give_the_same_bytes` |
+  | 02:10.2 | `properties/02-ghost-check/test_check.py::test_a_check_appends_its_evidence_lines_and_publishes_an_anchor` |
+  | 02:10.3 | `properties/02-ghost-check/test_specialty.py::test_p2_9_every_code_gets_exactly_one_class_by_the_rules` |
+  | 02:11.1 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | 02:11.2 | `properties/02-ghost-check/test_budget.py::test_p2_15_a_lookup_never_runs_past_the_budget`; `properties/02-ghost-check/test_check.py::test_the_deactivation_load_is_outside_the_budget_and_its_source_version_is_stored` |
+  | 02:11.3 | `properties/02-ghost-check/test_budget.py::test_p2_15_a_lookup_never_runs_past_the_budget`; `properties/02-ghost-check/test_check.py::test_a_check_from_stored_responses_takes_under_a_second` |
+  | 02:11.4 | `properties/02-ghost-check/test_check.py::test_the_deactivation_load_is_outside_the_budget_and_its_source_version_is_stored` |
+  | 02:12.1 | `properties/02-ghost-check/test_check.py::test_the_cli_prints_the_sentence_and_json_and_uses_the_exit_codes` |
+  | 02:12.2 | `properties/02-ghost-check/test_check.py::test_the_cli_prints_the_sentence_and_json_and_uses_the_exit_codes` |
+  | 02:12.3 | `properties/02-ghost-check/test_check.py::test_the_cli_prints_the_sentence_and_json_and_uses_the_exit_codes` |
+  | 02:12.4 | `properties/02-ghost-check/test_check.py::test_the_cli_says_on_stderr_when_it_built_the_deactivation_index` |
+
+  | Property | Passing tests |
+  |---|---|
+  | P2.1 | `properties/02-ghost-check/test_check.py::test_p2_1_a_failed_check_digit_is_resolved_by_name_and_adds_nothing`; `properties/02-ghost-check/test_listing.py::test_p2_1_a_correct_check_digit_is_accepted`; `properties/02-ghost-check/test_listing.py::test_p2_1_anything_but_ten_ascii_digits_is_not_an_npi`; `properties/02-ghost-check/test_listing.py::test_p2_1_changing_any_one_digit_is_refused`; `properties/02-ghost-check/test_listing.py::test_p2_1_the_typing_error_comparison` |
+  | P2.2 | `properties/02-ghost-check/test_listing.py::test_p2_2_a_usps_code_is_accepted_in_any_case`; `properties/02-ghost-check/test_listing.py::test_p2_2_anything_else_is_not_a_state`; `properties/02-ghost-check/test_listing.py::test_p2_2_every_field_keeps_its_raw_value_and_a_missing_value_has_a_reason`; `properties/02-ghost-check/test_listing.py::test_p2_2_normalizing_a_normalized_listing_changes_nothing` |
+  | P2.3 | `properties/02-ghost-check/test_registry_signals.py::test_p2_3_a_live_active_record_is_never_contradicted_by_a_hard_signal`; `properties/02-ghost-check/test_registry_signals.py::test_p2_3_the_registry_signals_follow_the_table` |
+  | P2.4 | `properties/02-ghost-check/test_deactivation.py::test_p2_4_a_malformed_row_stops_the_load_and_names_its_row`; `properties/02-ghost-check/test_deactivation.py::test_p2_4_cumulative_iff_the_file_reaches_back_to_2005`; `properties/02-ghost-check/test_deactivation.py::test_p2_4_the_index_maps_exactly_the_npis_written_to_their_latest_dates`; `properties/02-ghost-check/test_deactivation.py::test_p2_4_the_stored_index_answers_like_the_parsed_one` |
+  | P2.5 | `properties/02-ghost-check/test_resolve.py::test_p2_5_the_resolver_narrows_instead_of_paging_and_never_guesses` |
+  | P2.6 | `properties/02-ghost-check/test_names.py::test_p2_6_the_true_split_is_always_tried_and_credentials_are_never_names` |
+  | P2.7 | `properties/02-ghost-check/test_names.py::test_p2_7_a_former_name_on_the_record_matches`; `properties/02-ghost-check/test_names.py::test_p2_7_a_last_name_that_is_not_on_the_record_does_not_match`; `properties/02-ghost-check/test_names.py::test_p2_7_an_initial_or_a_prefix_of_the_first_name_matches`; `properties/02-ghost-check/test_names.py::test_p2_7_case_accents_and_punctuation_do_not_matter`; `properties/02-ghost-check/test_names.py::test_p2_7_jaro_winkler_laws` |
+  | P2.8 | `properties/02-ghost-check/test_specialty.py::test_p2_8_a_listing_that_claims_no_mental_health_specialty_is_not_compared`; `properties/02-ghost-check/test_specialty.py::test_p2_8_specialty_mismatch_never_fires_on_a_record_with_a_mental_health_or_unclear_code` |
+  | P2.9 | `properties/02-ghost-check/test_specialty.py::test_p2_9_derived_synonyms_never_hold_a_bare_therapist_or_counselor`; `properties/02-ghost-check/test_specialty.py::test_p2_9_every_code_gets_exactly_one_class_by_the_rules`; `properties/02-ghost-check/test_specialty.py::test_p2_9_no_specialization_codes_are_unclear` |
+  | P2.10 | `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_missing_field_or_record_is_not_checked_with_no_points`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_phone_is_ten_digits_or_nothing`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_a_record_address_has_the_same_key_as_the_listing`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_accepting_with_an_old_record_fires_iff_accepting_and_more_than_1096_days`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_address_fires_iff_no_location_on_the_record_has_the_same_key`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_an_address_that_cannot_be_split_has_no_key`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_any_rendering_of_a_phone_gives_its_ten_digits`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_any_rendering_of_an_address_gives_the_same_key`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_phone_fires_iff_no_phone_on_the_record_has_the_same_digits`; `properties/02-ghost-check/test_soft_signals.py::test_p2_10_stale_fires_iff_more_than_90_days` |
+  | P2.11 | `properties/02-ghost-check/test_score.py::test_p2_11_records_match_needs_every_one_of_the_six_signals_clear`; `properties/02-ghost-check/test_score.py::test_p2_11_score_and_label_follow_the_formula` |
+  | P2.12 | `properties/02-ghost-check/test_score.py::test_p2_12_the_score_is_monotone` |
+  | P2.13 | `properties/02-ghost-check/test_check.py::test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` |
+  | P2.14 | `properties/02-ghost-check/test_check.py::test_p2_14_the_same_records_give_the_same_bytes` |
+  | P2.15 | `properties/02-ghost-check/test_budget.py::test_p2_15_a_lookup_never_runs_past_the_budget`; `properties/02-ghost-check/test_budget.py::test_p2_15_a_stored_answer_younger_than_24_hours_is_reused`; `properties/02-ghost-check/test_budget.py::test_p2_15_one_request_in_flight_across_threads`; `properties/02-ghost-check/test_budget.py::test_p2_15_two_different_requests_start_at_least_a_second_apart` |
+  | P2.16 | `properties/02-ghost-check/test_specialty.py::test_p2_16_specialty_split` |
+
+  - Gaps: none. Every one of the 61 criteria and the 16 properties has at least one passing test.
 
 ## Task Dependency Graph
 
