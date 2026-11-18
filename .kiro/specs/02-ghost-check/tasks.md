@@ -164,7 +164,8 @@ How to work through it:
   - Before starting: task 9 is done, and requirements revision 6 and design revision 5 are approved.
   - Run each as its own shell command, so the property-failure hook reads every report:
     - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite)
-    - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6` (slow suite)
+    - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6 --junitxml=reports/junit/pytest-slow.xml` (slow suite; its own report, so it does not overwrite the default suite's `pytest.xml`)
+    - If a command's output does not come back, check its effects (the JUnit report's timestamp and counts) before calling it failed, and say which you checked.
     - `uv run lint-imports`
     - `uv run python scripts/kiro/pii_lint.py --all`
     - `uv run python scripts/kiro/copy_lint.py` (no arguments: it checks every file in scope; it has no `--all` option)
