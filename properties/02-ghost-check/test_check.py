@@ -52,7 +52,7 @@ def worlds(draw):
     """(listing, records, deactivation rows) for one check."""
     npi = luhn_npi(draw(nine_digits))
     parts = draw(addresses())
-    digits, phone = draw(phones())
+    _digits, phone = draw(phones())
     code = draw(st.sampled_from(sorted(CLASSES)))
     in_api = draw(st.booleans())
     deactivated = draw(st.booleans())
@@ -216,15 +216,40 @@ def test_a_check_appends_its_evidence_lines_and_publishes_an_anchor():
         assert store.list("evidence/anchors/")
 
 
+class _WallTimedClock:
+    """FakeClock's dates, but monotonic time is real elapsed time, so `deactivation_load_ms` is the wall time the load took.
+
+    `sleep` adds to the clock instead of waiting, as FakeClock does.
+    """
+
+    def __init__(self, start: datetime) -> None:
+        self.start = start
+        self._t0 = time.perf_counter()
+        self._skipped = 0.0
+
+    def monotonic(self) -> float:
+        return time.perf_counter() - self._t0 + self._skipped
+
+    def now(self) -> datetime:
+        return self.start + timedelta(seconds=self.monotonic())
+
+    def sleep(self, seconds: float) -> None:
+        self._skipped += seconds
+
+
 def test_a_check_from_stored_responses_takes_under_a_second():
-    """02:11.3"""
+    """02:11.3 | The second counted is the check itself: the whole call less the Deactivation load (design revision 5)."""
     listing, records, rows = good_world()
     with tempfile.TemporaryDirectory() as root:
         store = LocalBlobStore(root)
         check(listing, records, rows, store=store)
         began = time.perf_counter()
-        _, transport = check(listing, records, rows, store=store)
-        assert time.perf_counter() - began < 1.0 and transport.urls == []
+        outcome, transport = check(listing, records, rows, store=store, clock=_WallTimedClock(START))
+        whole_s = time.perf_counter() - began
+        run = json.loads(store.get(f"checks/{outcome.result['check_id']}/run.json")[0])
+        assert isinstance(run["deactivation_load_ms"], int)
+        assert transport.urls == [], "a check from stored responses sends no request"
+        assert whole_s - run["deactivation_load_ms"] / 1000 < 1.0
 
 
 def test_the_cli_prints_the_sentence_and_json_and_uses_the_exit_codes(tmp_path: Path, capsys):
