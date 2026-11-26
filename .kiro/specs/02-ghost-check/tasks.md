@@ -1,6 +1,6 @@
 # Implementation plan: 02 ghost-check
 
-Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4; task 10 follows requirements revision 6 and design revision 5.
+Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4; task 10 follows requirements revision 6 and design revision 5; task 11 follows requirements revision 7 and design revision 6.
 
 How to work through it:
 
@@ -267,14 +267,104 @@ How to work through it:
 
   - Gaps: none. Every one of the 61 criteria and the 16 properties has at least one passing test.
 
+- [ ] 11. Replay mode and the offline demo set
+  - From requirements revision 7 (requirement 13, 02:13.1 to 02:13.23) and design revision 6 (section "Replay mode and the demo set", P2.17 and P2.18, "Testing replay mode" and the revision 6 rows of "Not property tested").
+  - Before starting: requirements revision 7 and design revision 6 are approved. Both were approved Nov 26, 2026 by the user.
+  - Work on 11.1 and 11.2 began on Nov 22, 2026, before the revisions were approved. The review of Nov 26 changed 02:13.9, 02:13.11 to 02:13.14, 02:13.16 and 02:13.22, so 11.1 and 11.2 are brought in line with the approved text, test first, before they are completed.
+  - Each finished subtask is marked completed with the task runner, which fires the `task-complete-commit` hook and commits it.
+  - Order follows `.kiro/steering/testing.md`: each test is written first and seen failing, with `NotImplementedError` or an assertion, before its code changes. Never weaken a property, raise a tolerance, skip a test or add `xfail` to make it pass. Fix the code, not the property; if a property is wrong, change it in `design.md` first and say why.
+  - No test touches the network. The `no_network` fixture is on for every test in `test_replay.py` and `test_demo_set.py`.
+  - Run one pytest per shell command, so the property-failure hook reads every report.
+  - [-] 11.1 Write the failing replay tests and the stubs they import
+    - Stubs first, so the tests import: `check/replay.py` (`load_replay`, `ReplayRejected`, `ReplayTransport`, `ReplayClock`, `ReplayInfo`, `replay_note`), `check/run_kind.py` (`run_kind_refusal`, `write_run_kind`) and `Taxonomy.load_synthetic` in `check/taxonomy.py`. Each callable raises `NotImplementedError`. Add the keywords `NppesClient(reuse_stored=True)` and `run_check(evidence_clock=None, replay=None)` with their defaults, raising `NotImplementedError` only when a non-default value is passed, so P2.1 to P2.16 keep passing. Accept `--replay` in `cli/main.py` and raise `NotImplementedError` when it is given.
+    - The `no_network` fixture in `properties/02-ghost-check/conftest.py`: it replaces `socket.socket`, `socket.create_connection` and `socket.getaddrinfo` with functions that record the call and raise, and the tests assert zero recorded calls.
+    - Generators in `strategies_02.py`, per the design's "Testing replay mode" note: request URLs built from the prefix `https://npiregistry.cms.hhs.gov/api/?version=2.1&` with odd but legal query text (percent-encoded and plus-encoded values, non-ASCII letters, repeated and reordered parameters); near-miss URLs that differ from a recorded one only in case, parameter order, encoding or a trailing `&`; recorded bodies of any bytes up to 5 MiB, including HTML, invalid UTF-8, truncated JSON and empty bytes; `as_of` and wall clock instants as aware datetimes in `zoneinfo` zones, written as UTC whole seconds, with `@example` instants on the 2026 US DST transitions (Mar 8 and Nov 1, America/New_York and America/Los_Angeles) and on UTC midnight; earlier-run counts 0 to 3. The wall clock is a `FakeClock`; the code under test never reads the system clock.
+    - Replay directories for these tests are written into `tmp_path` by a helper in `strategies_02.py`, from listings and replies built in the test with synthetic values only (NPIs starting with 3 that pass the check digit, last names and street lines containing `Synthetic`, phones ending 555-0100 to 555-0199). They cover the six outcome kinds of the design's "Demo listings" table, so P2.18 and the examples pass in 11.2 before the committed demo set exists in 11.4.
+    - `properties/02-ghost-check/test_replay.py`, properties:
+      - `test_p2_17_replay_answers_only_from_the_recording`, docstring starting `P2.17 | Validates: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6`: the law of P2.17 in `design.md`, through `NppesClient` with a `ReplayTransport`, `reuse_stored=False` and `min_interval_s=0.0`, against a store that may already hold bodies and api-cache pointers for the same URLs with other bytes and any `fetched_at`.
+      - `test_p2_18_a_replay_result_does_not_depend_on_when_where_or_how_often_it_runs`, docstring starting `P2.18 | Validates: 02:13.7, 02:13.8, 02:13.21`: the law of P2.18 in `design.md`, through `main([... "--replay", dir, "--json"])`, with the process time zone set through `TZ` and `time.tzset` where the platform has it and restored afterwards. Set on the test with `@settings`: `max_examples=10` under the `ci` profile and 5 under `dev`, `deadline=None`, and marked `slow`, because each example runs a full check.
+    - `test_replay.py`, examples (one function per row, named after what it checks, docstring citing the criterion):
+      - 02:13.12: one example per row of the design's "Manifest validation" table (no directory or no manifest; not UTF-8 JSON, not an object or over 1 MiB; a missing or wrongly typed field; a bad `as_of`; a repeated `url`; a named file that is missing, not a regular file, absolute, holds a backslash or resolves outside the directory; a SHA-256 mismatch; a reply over 5 MiB; a request URL whose `number=` NPI starts with 1 or 2; a missing classes file; a classes SHA-256 mismatch; a classes code not starting `SYN`; a classes file with the wrong header or class). Each exits 2, the stderr message names the entry, and `--out` does not exist afterwards, or its tree hash is unchanged.
+      - 02:13.1 (CLI part): with `--replay`, `SafeTransport` patched to raise on construction is never built; `main` with both a `transport` keyword and `--replay` raises `ValueError`.
+      - 02:13.9: a check without `--replay` builds `SafeTransport`, its result has no `replay` key, and it writes `{"kind": "live"}` to `run-kind.json` under `--out`.
+      - 02:13.10: with `Taxonomy.load` and `default_nucc_dir` patched to raise, a replay check succeeds; `versions.synonyms` equals the committed-only version; stdout is the same with and without built files in a temporary NUCC folder; `--nucc-dir` with `--replay` exits 2 with the design's message and writes nothing.
+      - 02:13.11: `versions.classes` starts with `synthetic/`; a classes file with a code that does not start with `SYN` exits 2.
+      - 02:13.22: a replay run succeeds with every `AWS_` variable removed from the environment and `HOME` and `USERPROFILE` pointed at an empty temporary directory, so no credentials file can be found. No repository tree hash is taken, because a hook writing a file during the run would make it flake.
+      - 02:13.23: live then replay, replay then live, replay with manifest A then manifest B, and a directory from before revision 6 holding `raw/nppes/` and no marker followed by a replay run. Each exits 2, names a new directory, and leaves the tree hash of `--out` unchanged. Same-kind reruns are allowed.
+    - Review changes (Nov 26), test first:
+      - The 02:13.9 example also asserts that a live run writes `{"kind": "live"}` to `run-kind.json`.
+      - New 02:13.12 examples for a missing classes file, a classes SHA-256 mismatch, a classes code not starting `SYN`, and a request URL whose `number=` NPI starts with 1 or 2. Each exits 2, names the entry, and leaves `--out` absent or unchanged.
+      - 02:13.22 becomes: a replay run succeeds with every `AWS_` variable removed and `HOME` and `USERPROFILE` pointed at an empty temporary directory, with no repository tree hash.
+      - P2.18 gets `@settings(max_examples=10)` under `ci` (5 under `dev`), `deadline=None`, and is marked `slow`.
+      - The strategies' synthetic NPIs pass the check digit: 3000000010 and 3000000020 in `strategies_02.py` fail it and are replaced with valid synthetic NPIs.
+    - Run `test_replay.py` and see every new test fail with `NotImplementedError` or an assertion. Run P2.1 to P2.16 and see them still pass.
+    - _Requirements: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6, 02:13.7, 02:13.8, 02:13.9, 02:13.10, 02:13.11, 02:13.12, 02:13.21, 02:13.22, 02:13.23_
+    - _Properties: P2.17, P2.18_
+  - [-] 11.2 Implement replay mode
+    - `check/replay.py`: `load_replay` with every rule of "Manifest validation", reading each named file once; `ReplayTransport.fetch` as a dictionary lookup returning `FetchResult` values, `NOT_RECORDED` for any URL not in the manifest as an exact string; `ReplayClock` (`now()` is `as_of`, `monotonic()` and `sleep()` from the wall clock); `ReplayInfo`; `replay_note(as_of)` with fixed English month abbreviations, never the locale.
+    - `check/run_kind.py`: `run_kind_refusal` reading only with `Path` calls, per the design's table, and the suggested directory `{out}-replay` or `{out}-live`, then `-2`, `-3` and so on; `write_run_kind` with `put_if_absent`, re-reading the marker and refusing on a lost race.
+    - `Taxonomy.load_synthetic(path, sha256)`: the named classes file and the committed `check/data/specialty-synonyms.csv` only; `classes_version` `synthetic/<12 hex>`; `nucc_dir` `None`; never calls `default_nucc_dir()`.
+    - `NppesClient(reuse_stored=False)`: no api-cache pointer read or written; the body is still stored with `put_content_addressed`.
+    - `run_check(evidence_clock=..., replay=...)`: `evidence_clock` drives `EvidenceWriter` and `JsonLogger`; with `replay`, the client gets `min_interval_s=0.0, reuse_stored=False`, the result gains `replay`, and the replay note is the last entry of `notes`. With both keywords at their defaults, `run_check` behaves as in revision 5.
+    - `--replay` in `cli/main.py`: `--nucc-dir` refusal first, then `load_replay`, then `run_kind_refusal`, then `LocalBlobStore(--out)` and the marker, then `run_check(clock=ReplayClock(as_of, wall), evidence_clock=wall, replay=info)` with `ReplayTransport`; `SafeTransport` is imported and built only on the live path; a live run writes the live marker.
+    - Review changes (Nov 26): `load_replay` refuses a request URL whose `number=` NPI starts with 1 or 2, and refuses a missing classes file, a classes SHA-256 mismatch and a classes code not starting `SYN`, each naming the entry of the "Manifest validation" table. The names are `LoadedReplay` and `write_run_kind(store, out, kind)`, as in the design.
+    - P2.17, P2.18 and the 11.1 examples pass. P2.1 to P2.16 pass unchanged.
+    - _Requirements: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6, 02:13.7, 02:13.8, 02:13.9, 02:13.10, 02:13.11, 02:13.12, 02:13.21, 02:13.22, 02:13.23_
+    - _Properties: P2.17, P2.18, P2.1 to P2.16 (unchanged)_
+  - [ ] 11.3 Write the failing demo set tests
+    - `properties/02-ghost-check/test_demo_set.py`, examples over the committed files only (they never regenerate into the repository), one function per check, docstring citing the criterion:
+      - 02:13.15: every NPI field (listing `npi`, `results[].number`, `number=` in the replay manifest URLs, column A of the Deactivation File) passes the check digit and starts with neither 1 nor 2. NPIs are found by field, not by a 10-digit pattern, because phones are 10 digits too.
+      - 02:13.16: walk every field of every demo listing and every recorded reply recursively (`basic` and every entry of `addresses`, `other_names`, `identifiers`, `taxonomies` and, where present, `endpoints`), and check each field by the field-name rules of 02:13.16: every `last_name` or `*_last_name`, and the last name a listing `name` splits into by 02:5.7, contains `Synthetic`; every `organization_name`, `address_1`, `address_2` and listing `address` contains `Synthetic`; every `telephone_number`, `fax_number` and listing `phone` has 10 digits after punctuation is removed, with the last 7 from 5550100 to 5550199; every identifier value (`identifiers[].identifier`, `taxonomies[].license`, `endpoints[].endpoint`, `number`, listing `npi`) contains `SYN` or is a synthetic NPI.
+      - 02:13.17: every reply has the v2.1 shape (`result_count`, `results[]` with `number`, `basic`, `addresses` and `taxonomies`); every taxonomy code in a reply is in the synthetic classes; the Deactivation File passes `parse_deactivation` with the verified layout and earliest date 2005-06-01, on or before 2005-12-31.
+      - 02:13.13: every file name contains `synthetic`; every file other than a sidecar has a sidecar in the synthetic form with the right SHA-256, `created_at` equal to `as_of`, and the generator path (no generator SHA-256); `fixture_check` reports a sidecar with `source_url` null outside `fixtures/check-demo/` as a problem.
+      - 02:13.14: `fixture_check.check_paths` over the demo set returns no problems.
+      - 02:13.2 (whole process), 02:13.18, 02:13.19, 02:13.20: each demo manifest command, split with `shlex` and the `uv run unghost` prefix dropped, run through `main()` with `no_network` on only (no second run with it off), exits 0 with zero socket calls; the first stdout line is the manifest's expected first line; the label, score and fired signals equal the design's "Demo listings" table; each command matches `^uv run unghost check( --[a-z-]+ [A-Za-z0-9_./-]+)+$`; the README lines starting with `uv run unghost check` equal the manifest's commands, in order, character for character.
+    - Run them and see them fail because the demo set, the Demo_Generator and the README section do not exist yet.
+    - _Requirements: 02:13.2, 02:13.13, 02:13.14, 02:13.15, 02:13.16, 02:13.17, 02:13.18, 02:13.19, 02:13.20_
+    - _Properties: none; requirement 13's demo set criteria are example tested (design, "Not property tested")_
+  - [ ] 11.4 Write the Demo_Generator and generate the demo set
+    - `scripts/check_demo_synthetic.py`, as in the design's "Demo_Generator": every value a constant (`AS_OF = "2026-11-20T12:00:00Z"`, written as each sidecar's `created_at`); URLs from `lookup_url` and `search_url`, the search split from `split_name`; no network; JSON with `sort_keys`, `indent=2` and LF; CSV as bytes with LF; the Deactivation workbook written with `openpyxl` and the outer zip with `zipfile`.
+    - The synthetic sidecar branch in `scripts/kiro/fixture_check.py` (`check_sidecar` and `check_file` rules for `fixtures/check-demo/`, the docstring listing them). The synthetic sidecar form is accepted only under `fixtures/check-demo/` and has no `generator_sha256`; anywhere else a sidecar with `source_url` null is a problem. Sidecars without `synthetic: true` keep the current rules.
+    - Run the generator once, and its output is committed with this subtask. It writes `fixtures/check-demo/`: the replay manifest (6 requests), the demo manifest (6 entries, in the design's order), the classes file, the Deactivation zip, the six listings and the five replies, each with its sidecar.
+    - No real provider's record, name, NPI, address or phone is committed. Only the synthetic values in the design's tables are used.
+    - The tests of 11.3, except the README test, pass. P2.17 and P2.18 still pass.
+    - _Requirements: 02:13.13, 02:13.14, 02:13.15, 02:13.16, 02:13.17, 02:13.18, 02:13.19_
+    - _Properties: none; example tested (design, "Not property tested")_
+  - [ ] 11.5 Rewrite the root README and check one demo command offline
+    - Rewrite `README.md`: what Unghost is, in 2 sentences; install with uv (`uv sync`); the section "Run a check offline" with the six demo commands in one fenced `text` block, copied character for character from the demo manifest, in its order; what the output means: the score, the label, each label in one plain sentence, the reasons with their status and source, "at least" for records-only results, and that `RECORDS_MATCH` means the records agree, not that the listing is verified; where the specs (`.kiro/specs/`), the hooks (`.kiro/hooks/`, `.kiro/README.md`) and the Kiro evidence log (`.kiro/EVIDENCE.md`) are. Keep the existing data sources, attribution and licence sections.
+    - Copy rules from `copy.md`: sentence case, no em or en dashes, no emojis, no exclamation marks, plain words first. `copy_lint.py` passes.
+    - The README test of 11.3 passes.
+    - Offline run, for design open question 4: after `uv sync`, and after the user has turned the network off, run one demo command with `uv run` from the repository root. Record under this task, in notes: the command, the date, how the network was turned off, the exit code, the first stdout line, and whether `uv run` tried to reach the network. If it did, stop and ask the user before changing any command text, because 02:13.19, 02:13.20 and the README fix it.
+    - _Requirements: 02:13.20_
+    - _Properties: none; example tested (design, "Not property tested")_
+  - [ ] 11.6 Run the suites and the lints, and extend the traceability
+    - From the repository root, each as its own shell command:
+      - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite)
+      - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6 --junitxml=reports/junit/pytest-slow.xml` (slow suite)
+      - `uv run lint-imports`
+      - `uv run python scripts/kiro/pii_lint.py --all`
+      - `uv run python scripts/kiro/copy_lint.py` (no arguments)
+      - `uv run python scripts/kiro/fixture_check.py`
+    - If a command's output does not come back, check its effects (the JUnit report's timestamp and counts) before calling it failed, and say which you checked.
+    - All pass. If one fails, fix the code, not a property, and report what changed.
+    - Add a traceability table under this task with one row for each of 02:13.1 to 02:13.23 and one row for each of P2.17 and P2.18. Each row names the passing tests that cover it, as `<file>::<test function>`, taken from the test docstrings and the JUnit reports in `reports/junit/`. The table under task 10 is not changed. A row with no passing test is a gap: list it after the table.
+    - Record the results of the runs under this task, as under task 10. Then stop and ask the user to review.
+    - _Requirements: 02:13.1 to 02:13.23_
+    - _Properties: P2.1 to P2.18_
+
 ## Task Dependency Graph
 
-Only the open task 10 is scheduled; tasks 1 to 9 are done.
+Tasks 1 to 10 are done; only the subtasks of task 11 are scheduled. They run in order, because each builds on the one before and 11.1, 11.3 and 11.6 all touch `properties/02-ghost-check/`.
 
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["10"] }
+    { "id": 0, "tasks": ["11.1"] },
+    { "id": 1, "tasks": ["11.2"] },
+    { "id": 2, "tasks": ["11.3"] },
+    { "id": 3, "tasks": ["11.4"] },
+    { "id": 4, "tasks": ["11.5"] },
+    { "id": 5, "tasks": ["11.6"] }
   ]
 }
 ```
