@@ -59,6 +59,7 @@ test("P10.2 | Validates: 10:1.1 | MCP tool schemas match OpenAPI", () => { ... }
 ## Fixtures
 
 - `fixtures/` holds small real samples with their source URL and SHA-256 in a sidecar `.source.json`. No invented personal data. Synthetic records are marked synthetic in their file name.
+- Synthetic fixtures under fixtures/check-demo/ are allowed, with source_url null and only invented identities (NPIs starting with 3, names containing "Synthetic", phones 555-0100 to 555-0199).
 - The `schema-validate-fixtures` hook validates fixtures against the source schema on save.
 
 ## Other test layers
