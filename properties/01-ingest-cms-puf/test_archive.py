@@ -143,6 +143,47 @@ def test_p1_5_an_unsupported_compression_method_is_corrupt_not_a_crash():
     assert caught.value.code == "CORRUPT_ENTRY"
 
 
+def _lzma_dictionary_offset(data: bytes) -> int:
+    """Offset of the 4-byte LZMA dictionary size of the first entry: local header (30 bytes, name and extra lengths at
+    +26 and +28), then the zip LZMA header (version 2 bytes, properties size 2 bytes), then lc/lp/pb (1 byte)."""
+    name_len, extra_len = struct.unpack_from("<HH", data, 26)
+    return 30 + name_len + extra_len + 4 + 1
+
+
+def test_p1_5_an_lzma_entry_asking_for_a_huge_dictionary_is_corrupt_before_any_allocation(monkeypatch):
+    """P1.5 | Validates: 01:1.7 | A damaged LZMA header can ask for a 4 GiB dictionary. The decoder must never be built
+    with a dictionary over the cap, so the outcome does not depend on how much memory happens to be free. This is the
+    cause of the FlakyFailure of test_p1_5_damaged_archives_never_raise_anything_else on Nov 22, 2026: the same bit
+    flip gave MemoryError on one run and a 4 GiB allocation on the replay."""
+    import lzma
+
+    raw = bytearray(build_zip([Entry("a.xlsx", b"data" * 50, zipfile.ZIP_LZMA)]))
+    struct.pack_into("<I", raw, _lzma_dictionary_offset(raw), 0xFFFFFFFF)
+    built = []
+    real = lzma.LZMADecompressor
+
+    def recording(*args, **kwargs):
+        built.append([f.get("dict_size") for f in kwargs.get("filters") or []])
+        if any(size and size > 64 * MIB for size in built[-1]):
+            raise AssertionError(f"the LZMA decoder was built with a dictionary of {built[-1]} bytes")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(lzma, "LZMADecompressor", recording)
+    with pytest.raises(ArchiveRejected) as caught:
+        extract_workbook(bytes(raw), max_archive_bytes=10**6, max_expanded_bytes=10**6)
+    assert caught.value.code == "CORRUPT_ENTRY"
+    assert "dictionary" in str(caught.value)
+    assert not isinstance(caught.value.__cause__, AssertionError), caught.value.__cause__
+
+
+def test_p1_5_an_lzma_entry_with_the_default_dictionary_is_still_read():
+    """P1.5 | Validates: 01:1.7 | zipfile writes LZMA entries with an 8 MiB dictionary; the cap leaves them readable."""
+    payload = bytes(range(256)) * 8
+    data = build_zip([Entry("a.xlsx", payload, zipfile.ZIP_LZMA)])
+    assert struct.unpack_from("<I", data, _lzma_dictionary_offset(data))[0] <= 64 * MIB
+    assert extract_workbook(data, max_archive_bytes=10**6, max_expanded_bytes=10**6).data == payload
+
+
 def test_p1_5_a_real_sized_decompression_bomb_is_stopped_at_the_limit_plus_one_byte():
     """50 MiB + 1 byte of zeros compresses to about 50 KB. With the real limits it is rejected after reading
     the limit plus at most one chunk. The archive is built by streaming, so the bomb is never in memory whole."""
