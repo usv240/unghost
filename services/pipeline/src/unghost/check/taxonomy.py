@@ -101,6 +101,25 @@ class Taxonomy:
         return cls(classes=classes, synonyms=synonyms, classes_version=classes_version,
                    synonyms_version=_version(b"\n".join(versions)), nucc_dir=folder)
 
+    @classmethod
+    def load_synthetic(cls, path: Path, sha256: str) -> Taxonomy:
+        """Replay mode (02:13.10, 02:13.11): the synthetic classes file named by the replay manifest and the committed
+        synonyms only; `classes_version` is `synthetic/<12 hex>`; never reads docs/sources/nucc/.
+
+        `load_replay` has already checked the file's header, codes and classes. The bytes read here must still have
+        the SHA-256 the manifest records, so a file changed after validation is refused (ValueError), never used.
+        `synonyms_version` is computed as `load` computes it when no NUCC synonyms file exists.
+        """
+        data = Path(path).read_bytes()
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != sha256:
+            raise ValueError(f"the synthetic classes file {Path(path).name} changed after it was checked: "
+                             f"its SHA-256 is {actual}, the manifest records {sha256}")
+        classes = {row["code"]: row["class"] for row in csv.DictReader(io.StringIO(data.decode("utf-8")))}
+        committed = files("unghost.check").joinpath("data/specialty-synonyms.csv").read_bytes()
+        return cls(classes=classes, synonyms=_read_synonyms(committed), classes_version=_version(data, "synthetic/"),
+                   synonyms_version=_version(b"\n".join([committed])), nucc_dir=None)
+
     def claims_mental_health(self, text: str | None) -> bool | None:
         """The whole text's entry if it has one, else the parts decide (02:6.6): any `yes` part gives True, every
         part `no` gives False, otherwise None."""

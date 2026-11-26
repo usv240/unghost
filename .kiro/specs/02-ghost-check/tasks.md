@@ -267,7 +267,7 @@ How to work through it:
 
   - Gaps: none. Every one of the 61 criteria and the 16 properties has at least one passing test.
 
-- [ ] 11. Replay mode and the offline demo set
+- [~] 11. Replay mode and the offline demo set
   - From requirements revision 7 (requirement 13, 02:13.1 to 02:13.23) and design revision 6 (section "Replay mode and the demo set", P2.17 and P2.18, "Testing replay mode" and the revision 6 rows of "Not property tested").
   - Before starting: requirements revision 7 and design revision 6 are approved. Both were approved Nov 26, 2026 by the user.
   - Work on 11.1 and 11.2 began on Nov 22, 2026, before the revisions were approved. The review of Nov 26 changed 02:13.9, 02:13.11 to 02:13.14, 02:13.16 and 02:13.22, so 11.1 and 11.2 are brought in line with the approved text, test first, before they are completed.
@@ -275,7 +275,7 @@ How to work through it:
   - Order follows `.kiro/steering/testing.md`: each test is written first and seen failing, with `NotImplementedError` or an assertion, before its code changes. Never weaken a property, raise a tolerance, skip a test or add `xfail` to make it pass. Fix the code, not the property; if a property is wrong, change it in `design.md` first and say why.
   - No test touches the network. The `no_network` fixture is on for every test in `test_replay.py` and `test_demo_set.py`.
   - Run one pytest per shell command, so the property-failure hook reads every report.
-  - [-] 11.1 Write the failing replay tests and the stubs they import
+  - [x] 11.1 Write the failing replay tests and the stubs they import
     - Stubs first, so the tests import: `check/replay.py` (`load_replay`, `ReplayRejected`, `ReplayTransport`, `ReplayClock`, `ReplayInfo`, `replay_note`), `check/run_kind.py` (`run_kind_refusal`, `write_run_kind`) and `Taxonomy.load_synthetic` in `check/taxonomy.py`. Each callable raises `NotImplementedError`. Add the keywords `NppesClient(reuse_stored=True)` and `run_check(evidence_clock=None, replay=None)` with their defaults, raising `NotImplementedError` only when a non-default value is passed, so P2.1 to P2.16 keep passing. Accept `--replay` in `cli/main.py` and raise `NotImplementedError` when it is given.
     - The `no_network` fixture in `properties/02-ghost-check/conftest.py`: it replaces `socket.socket`, `socket.create_connection` and `socket.getaddrinfo` with functions that record the call and raise, and the tests assert zero recorded calls.
     - Generators in `strategies_02.py`, per the design's "Testing replay mode" note: request URLs built from the prefix `https://npiregistry.cms.hhs.gov/api/?version=2.1&` with odd but legal query text (percent-encoded and plus-encoded values, non-ASCII letters, repeated and reordered parameters); near-miss URLs that differ from a recorded one only in case, parameter order, encoding or a trailing `&`; recorded bodies of any bytes up to 5 MiB, including HTML, invalid UTF-8, truncated JSON and empty bytes; `as_of` and wall clock instants as aware datetimes in `zoneinfo` zones, written as UTC whole seconds, with `@example` instants on the 2026 US DST transitions (Mar 8 and Nov 1, America/New_York and America/Los_Angeles) and on UTC midnight; earlier-run counts 0 to 3. The wall clock is a `FakeClock`; the code under test never reads the system clock.
@@ -300,6 +300,14 @@ How to work through it:
     - Run `test_replay.py` and see every new test fail with `NotImplementedError` or an assertion. Run P2.1 to P2.16 and see them still pass.
     - _Requirements: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6, 02:13.7, 02:13.8, 02:13.9, 02:13.10, 02:13.11, 02:13.12, 02:13.21, 02:13.22, 02:13.23_
     - _Properties: P2.17, P2.18_
+    - Notes, Nov 26, 2026 (review changes, run with HYPOTHESIS_PROFILE=ci):
+      - Red: 	est_a_request_npi_that_starts_with_1_or_2_is_refused (new) failed with an assertion: the replay run exited 0 instead of 2, because load_replay does not yet check the 
+umber= NPI. 11.2 fixes it.
+      - Already green when written, so no Red was seen: the 02:13.9 live marker assertion (the Nov 22 test already read 
+un-kind.json); the classes-file rows of 02:13.12 (missing file, SHA-256 mismatch, a code not starting SYN), already covered by the Nov 22 tests; the new 02:13.22 test 	est_a_replay_run_needs_no_aws_credentials, which replaces the repository fingerprint test; and 	est_every_synthetic_npi_passes_the_check_digit_and_starts_with_3.
+      - P2.18 now uses max_examples=10 under ci and 5 under dev, still marked slow.
+      - The bullet above about 3000000010 and 3000000020 was checked: neither string occurs in strategies_02.py or anywhere else in the code. SYN_NPI is built with luhn_npi and gives 3000000018 to 3000000083, all valid, so no NPI was replaced; the new example guards it.
+      - Rest of spec 02 at -m "not slow": 138 passed (the one Red test deselected).
   - [-] 11.2 Implement replay mode
     - `check/replay.py`: `load_replay` with every rule of "Manifest validation", reading each named file once; `ReplayTransport.fetch` as a dictionary lookup returning `FetchResult` values, `NOT_RECORDED` for any URL not in the manifest as an exact string; `ReplayClock` (`now()` is `as_of`, `monotonic()` and `sleep()` from the wall clock); `ReplayInfo`; `replay_note(as_of)` with fixed English month abbreviations, never the locale.
     - `check/run_kind.py`: `run_kind_refusal` reading only with `Path` calls, per the design's table, and the suggested directory `{out}-replay` or `{out}-live`, then `-2`, `-3` and so on; `write_run_kind` with `put_if_absent`, re-reading the marker and refusing on a lost race.

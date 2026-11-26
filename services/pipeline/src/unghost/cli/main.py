@@ -12,10 +12,25 @@ import sys
 from pathlib import Path
 
 from unghost.check.coordinator import run_check
+from unghost.check.replay import (
+    ReplayClock,
+    ReplayRejected,
+    ReplayTransport,
+    load_replay,
+)
+from unghost.check.run_kind import (
+    live_kind,
+    replay_kind,
+    run_kind_refusal,
+    write_run_kind,
+)
 from unghost.check.taxonomy import Taxonomy, default_nucc_dir
 from unghost.common.clock import SystemClock
 from unghost.common.hashing import canonical
 from unghost.common.storage import LocalBlobStore
+
+NUCC_REPLAY_REFUSAL = ("--nucc-dir and --replay cannot be combined: replay mode uses the synthetic taxonomy classes "
+                       "named in the replay manifest.")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -37,6 +52,8 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--nucc-dir", default=None,
                        help="Where scripts/nucc_classes.py wrote the taxonomy classes (default: docs/sources/nucc in the repository root).")
     check.add_argument("--json", action="store_true", help="Print the result as JSON.")
+    check.add_argument("--replay", default=None,
+                       help="Answer NPPES requests from the recorded synthetic replies in this directory; no network (02:13).")
     commands.add_parser("puf", help="MR-PUF ingest and probe (deferred until after submission).")
     return parser
 
@@ -50,6 +67,19 @@ def _say(result: dict) -> str:
     return "\n".join(lines)
 
 
+def _read_inputs(args) -> tuple[dict, bytes | None] | None:
+    """The listing and the Deactivation File bytes, or None after printing why they cannot be read (exit 2)."""
+    try:
+        listing = json.loads(Path(args.listing).read_text(encoding="utf-8"))
+        if not isinstance(listing, dict):
+            raise ValueError("the listing must be a JSON object")
+        deactivation = Path(args.deactivation_file).read_bytes() if args.deactivation_file else None
+    except (OSError, ValueError) as exc:
+        print(f"unghost: cannot read the input: {exc}", file=sys.stderr)
+        return None
+    return listing, deactivation
+
+
 def main(argv: list[str] | None = None, *, transport=None, clock=None) -> int:
     try:
         args = _parser().parse_args(argv)
@@ -59,23 +89,56 @@ def main(argv: list[str] | None = None, *, transport=None, clock=None) -> int:
     if args.command == "puf":
         print("unghost puf is deferred until after submission (spec 01, tasks 10 to 18).", file=sys.stderr)
         return 2
-    try:
-        listing = json.loads(Path(args.listing).read_text(encoding="utf-8"))
-        if not isinstance(listing, dict):
-            raise ValueError("the listing must be a JSON object")
-        deactivation = Path(args.deactivation_file).read_bytes() if args.deactivation_file else None
-    except (OSError, ValueError) as exc:
-        print(f"unghost: cannot read the input: {exc}", file=sys.stderr)
+    if args.replay is not None:
+        if transport is not None:
+            raise ValueError("main(transport=...) cannot be combined with --replay: replay mode builds its own transport")
+        if args.nucc_dir is not None:  # 02:13.10, before anything else is read
+            print(f"unghost: {NUCC_REPLAY_REFUSAL}", file=sys.stderr)
+            return 2
+        try:
+            loaded = load_replay(Path(args.replay))
+        except ReplayRejected as exc:
+            print(f"unghost: the replay directory cannot be used: {exc.message}", file=sys.stderr)
+            return 2
+    inputs = _read_inputs(args)
+    if inputs is None:
         return 2
-    if transport is None:
-        from unghost.common.http_safe import SafeTransport
-        from unghost.puf.config import USER_AGENT
+    listing, deactivation = inputs
+    out = Path(args.out)
+    wall = clock or SystemClock()
+    if args.replay is not None:
+        try:
+            taxonomy = Taxonomy.load_synthetic(loaded.classes_path, loaded.classes_sha256)
+        except (OSError, ValueError) as exc:
+            print(f"unghost: the replay directory cannot be used: classes: {exc}. Nothing was checked and nothing was written.",
+                  file=sys.stderr)
+            return 2
+        kind = replay_kind(loaded.info.manifest_sha256)
+        transport = ReplayTransport(loaded.replies)
+        check_clock, evidence_clock, replay = ReplayClock(loaded.as_of, wall), wall, loaded.info
+    else:
+        kind = live_kind()
+        check_clock, evidence_clock, replay = wall, None, None
+    refusal = run_kind_refusal(out, kind)  # 02:13.23: before the store creates or changes anything under --out
+    if refusal is not None:
+        print(f"unghost: {refusal}", file=sys.stderr)
+        return 2
+    store = LocalBlobStore(args.out)
+    refusal = write_run_kind(store, out, kind)
+    if refusal is not None:
+        print(f"unghost: {refusal}", file=sys.stderr)
+        return 2
+    if args.replay is None:
+        taxonomy = Taxonomy.load(args.nucc_dir if args.nucc_dir is not None else default_nucc_dir())
+        if transport is None:  # the live path only: replay mode never imports or builds a network transport (02:13.1)
+            from unghost.common.http_safe import SafeTransport
+            from unghost.puf.config import USER_AGENT
 
-        transport = SafeTransport(user_agent=USER_AGENT)
+            transport = SafeTransport(user_agent=USER_AGENT)
     try:
         outcome = run_check(
-            listing, store=LocalBlobStore(args.out), transport=transport, clock=clock or SystemClock(),
-            taxonomy=Taxonomy.load(args.nucc_dir if args.nucc_dir is not None else default_nucc_dir()), deactivation=deactivation,
+            listing, store=store, transport=transport, clock=check_clock, evidence_clock=evidence_clock, replay=replay,
+            taxonomy=taxonomy, deactivation=deactivation,
             deactivation_url=f"file:{Path(args.deactivation_file).name}" if args.deactivation_file else None,
             log_sink=lambda line: print(line, file=sys.stderr),
         )

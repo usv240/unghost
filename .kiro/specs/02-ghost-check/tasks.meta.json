@@ -191,6 +191,27 @@
         "chatSessionId": "sess_b391602e-7a58-46cc-a9e6-3545a50a7afb",
         "timestamp": 1795040560211
       }
+    ],
+    "11.1 Write the failing replay tests and the stubs they import": [
+      {
+        "executionId": "6ded02d2-1db9-45a7-9c1d-2999de721b2e",
+        "chatSessionId": "sess_b391602e-7a58-46cc-a9e6-3545a50a7afb",
+        "timestamp": 1795366514737
+      }
+    ],
+    "11.2 Implement replay mode": [
+      {
+        "executionId": "6ded02d2-1db9-45a7-9c1d-2999de721b2e",
+        "chatSessionId": "sess_b391602e-7a58-46cc-a9e6-3545a50a7afb",
+        "timestamp": 1795370712319
+      }
+    ],
+    "11.3 Write the failing demo set tests": [
+      {
+        "executionId": "6ded02d2-1db9-45a7-9c1d-2999de721b2e",
+        "chatSessionId": "sess_b391602e-7a58-46cc-a9e6-3545a50a7afb",
+        "timestamp": 1795372107497
+      }
     ]
   }
 }

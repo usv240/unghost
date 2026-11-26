@@ -19,6 +19,7 @@ from unghost.check.deactivation import DeactivationRejected, load_deactivation
 from unghost.check.listing import Field, normalize_listing, npi_note, npi_typing_note
 from unghost.check.names import CREDENTIAL_WORDS
 from unghost.check.nppes import Budget, LookupOutcome, NppesClient
+from unghost.check.replay import ReplayInfo, replay_note
 from unghost.check.resolve import resolve
 from unghost.check.score import SCORER_VERSION, score
 from unghost.check.signals import (
@@ -66,8 +67,12 @@ def _listing_json(listing) -> dict:
 
 def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: Clock, taxonomy,
               deactivation: bytes | None = None, deactivation_url: str | None = None, rng: Callable[[], float] | None = None,
-              log_sink: Callable[[str], None] | None = None, budget_s: float = BUDGET_S) -> CheckOutcome:
-    writer = EvidenceWriter(store, clock)
+              log_sink: Callable[[str], None] | None = None, budget_s: float = BUDGET_S,
+              evidence_clock: Clock | None = None, replay: ReplayInfo | None = None) -> CheckOutcome:
+    # Replay mode (02:13.7, design "Two clocks"): `clock` gives the check time (as_of) and the measured monotonic
+    # time; evidence lines, anchors and log lines take the wall clock. Live checks pass neither, so one clock.
+    evidence_clock = evidence_clock or clock
+    writer = EvidenceWriter(store, evidence_clock)
     seqs: list[int] = []
 
     # Preparation, outside the budget (02:11.4, design "Order of a check"): a first load of a real file builds an
@@ -91,14 +96,17 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
     listing = normalize_listing(raw_listing if isinstance(raw_listing, dict) else {})
     listing_doc = _listing_json(listing)
     check_id = sha256_hex(canonical({"listing": listing_doc, "checked_at": checked_at}))[:16]
-    log = JsonLogger("ghost_check", run_id=check_id, clock=clock, sink=log_sink)
+    log = JsonLogger("ghost_check", run_id=check_id, clock=evidence_clock, sink=log_sink)
 
     listing_bytes = canonical(listing_doc)
     listing_key = f"checks/{check_id}/listing.json"
     _put(store, listing_key, listing_bytes)
     listing_ref = {"key": listing_key, "sha256": sha256_hex(listing_bytes), "locator": None}
 
-    client = NppesClient(store, transport, clock, budget, rng=rng or random.random)
+    if replay is None:
+        client = NppesClient(store, transport, clock, budget, rng=rng or random.random)
+    else:  # a replayed request reaches no host: no spacing (02:13.6) and no stored reply reused (02:13.5)
+        client = NppesClient(store, transport, clock, budget, rng=rng or random.random, min_interval_s=0.0, reuse_stored=False)
     check_date = clock.now().date()
     claims = taxonomy.claims_mental_health(listing.specialty.value)
     resolution = None
@@ -152,6 +160,9 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
     for body_ref in client.new_bodies:
         seqs.append(writer.append("nppes-response", body_ref["key"], body_ref["sha256"])["seq"])
 
+    if replay is not None:
+        notes.append(replay_note(replay.as_of))  # the last entry of notes (02:13.8)
+
     versions = list(client.versions) + ([loaded.version] if loaded else [])
     result = {
         "check_id": check_id,
@@ -173,6 +184,8 @@ def run_check(raw_listing: dict, *, store: BlobStore, transport: object, clock: 
         "budget_exhausted": budget.exhausted,
         "notes": notes,
     }
+    if replay is not None:
+        result["replay"] = {"recorded": True, "manifest_sha256": replay.manifest_sha256, "as_of": replay.as_of}
     result_bytes = canonical(result)
     result_sha = sha256_hex(result_bytes)
     result_key = f"checks/{check_id}/result-{result_sha[:12]}.json"

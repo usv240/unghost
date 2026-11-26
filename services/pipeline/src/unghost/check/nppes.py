@@ -112,7 +112,9 @@ class _Fetched:
 
 class NppesClient:
     def __init__(self, store: BlobStore, transport: object, clock: Clock, budget: Budget, *,
-                 rng: Callable[[], float] | None = None, min_interval_s: float = 1.0, ttl_s: int = 86400) -> None:
+                 rng: Callable[[], float] | None = None, min_interval_s: float = 1.0, ttl_s: int = 86400,
+                 reuse_stored: bool = True) -> None:
+        self.reuse_stored = reuse_stored  # False in replay mode (02:13.5): no api-cache pointer read or written
         self.store = store
         self.transport = transport
         self.clock = clock
@@ -167,7 +169,7 @@ class NppesClient:
         return _Fetched(body, {"key": pointer["body_key"], "sha256": pointer["body_sha256"], "locator": None}, None, None), etag
 
     def _get(self, url: str) -> _Fetched:
-        cached, etag = self._cached(url)
+        cached, etag = self._cached(url) if self.reuse_stored else (None, None)
         if cached is not None:
             return cached
         with _HOST_LOCK:
@@ -183,6 +185,8 @@ class NppesClient:
             self.new_bodies.append(ref)
         fetched_at = format_utc(self.clock.now())
         self.versions.append(SourceVersion(url=url, fetched_at=fetched_at, sha256=stored.sha256, bytes=len(body)))
+        if not self.reuse_stored:
+            return _Fetched(body, ref, None, None)
         pointer = canonical({"body_key": stored.key, "body_sha256": stored.sha256, "fetched_at": fetched_at})
         try:
             self.store.put_if_match(self._pointer_key(url), pointer, etag)
