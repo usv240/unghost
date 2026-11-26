@@ -70,3 +70,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-26T18:59:34Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.4` | Task 11.4 done: Write the Demo_Generator and generate the demo set |
 | 2026-11-26T19:01:19Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.5` | Task 11.5 done: Rewrite the root README and check one demo command offline |
 | 2026-11-26T19:04:53Z | pbt-failure | `P1.5 test_p1_5_an_lzma_entry_asking_for_a_huge_dictionary_is_corrupt_before_any_allocation` | P1.5 (validates 01:1.7) failed at 28944b6+dirty with counterexample AssertionError: assert 'dictionary' in 'a.xlsx cannot be read from the archive (AssertionError): it is damaged, encrypted or uses a compression method we do not support. Nothing was changed.'; no issue opened (no GitHub remote yet). |
+| 2026-11-26T19:13:08Z | task | `.kiro/specs/02-ghost-check/tasks.md#11` | Task 11 done: Replay mode and the offline demo set |
+| 2026-11-26T19:13:08Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.6` | Task 11.6 done: Run the suites and the lints, and extend the traceability |

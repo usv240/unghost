@@ -267,7 +267,7 @@ How to work through it:
 
   - Gaps: none. Every one of the 61 criteria and the 16 properties has at least one passing test.
 
-- [~] 11. Replay mode and the offline demo set
+- [x] 11. Replay mode and the offline demo set
   - From requirements revision 7 (requirement 13, 02:13.1 to 02:13.23) and design revision 6 (section "Replay mode and the demo set", P2.17 and P2.18, "Testing replay mode" and the revision 6 rows of "Not property tested").
   - Before starting: requirements revision 7 and design revision 6 are approved. Both were approved Nov 26, 2026 by the user.
   - Work on 11.1 and 11.2 began on Nov 22, 2026, before the revisions were approved. The review of Nov 26 changed 02:13.9, 02:13.11 to 02:13.14, 02:13.16 and 02:13.22, so 11.1 and 11.2 are brought in line with the approved text, test first, before they are completed.
@@ -364,7 +364,7 @@ equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1
       - README.md rewritten: what Unghost is, install with uv sync, "Run a check offline" with the six commands copied from demo-synthetic.json by script, what the output and each label mean, "at least" for records-only counts, that RECORDS_MATCH is not verified, where the specs, hooks and Kiro evidence log are, and the unchanged data sources, attribution and license sections.
       - uv run python scripts/kiro/copy_lint.py README.md exit 0, and with no arguments exit 0. 	est_demo_set.py: 15 passed (HYPOTHESIS_PROFILE=ci), including the README test.
       - Offline run not done. Asked to turn the network off for it, the user chose "Skip the offline run" on Nov 26, 2026. With the network on, uv run unghost check --listing fixtures/check-demo/listings/likely-ghost-synthetic.json --replay fixtures/check-demo --out <a new temporary folder> exited 0 and printed "Ghost Score 60 (LIKELY_GHOST). 10 reasons; see below." Whether uv run itself tries to reach the network with the network off is still unchecked, so design open question 4 stays open.
-  - [ ] 11.6 Run the suites and the lints, and extend the traceability
+  - [x] 11.6 Run the suites and the lints, and extend the traceability
     - From the repository root, each as its own shell command:
       - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite)
       - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6 --junitxml=reports/junit/pytest-slow.xml` (slow suite)
@@ -378,6 +378,45 @@ equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1
     - Record the results of the runs under this task, as under task 10. Then stop and ask the user to review.
     - _Requirements: 02:13.1 to 02:13.23_
     - _Properties: P2.1 to P2.18_
+    - Results, Nov 26, 2026, from the repository root, each its own shell command:
+      - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6`: 561 passed in 145.5 s.
+      - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6 --junitxml=reports/junit/pytest-slow.xml`: 20 passed in 112.4 s.
+      - `uv run lint-imports`: 1 contract kept, 0 broken.
+      - `uv run python scripts/kiro/pii_lint.py --all`: no secrets or personal data found.
+      - `uv run python scripts/kiro/copy_lint.py`: exit 0, no findings.
+      - `uv run python scripts/kiro/fixture_check.py`: checked 34 fixture files, no problems.
+      - Before these runs the P1.5 flake of Nov 22 was fixed in commit 7a036c1 (an LZMA dictionary cap in `puf/archive.py`); no other code changed in this subtask.
+    - Traceability (Nov 26, 2026), from the test docstrings and the JUnit reports `reports/junit/pytest.xml` and `reports/junit/pytest-slow.xml` of the runs above. Every test named passed.
+
+      | Criterion or property | Passing tests |
+      |---|---|
+      | 02:13.1 | `test_demo_set.py::test_the_replay_manifest_records_exactly_the_requests_the_client_sends`, `test_replay.py::test_p2_17_replay_answers_only_from_the_recording`, `test_replay.py::test_replay_mode_never_builds_the_safe_transport` |
+      | 02:13.2 | `test_demo_set.py::test_each_demo_command_runs_offline_and_gives_its_expected_outcome`, `test_replay.py::test_p2_17_replay_answers_only_from_the_recording` |
+      | 02:13.3 | `test_replay.py::test_p2_17_replay_answers_only_from_the_recording` |
+      | 02:13.4 | `test_replay.py::test_p2_17_replay_answers_only_from_the_recording` |
+      | 02:13.5 | `test_replay.py::test_p2_17_replay_answers_only_from_the_recording` |
+      | 02:13.6 | `test_replay.py::test_p2_17_replay_answers_only_from_the_recording` |
+      | 02:13.7 | `test_replay.py::test_p2_18_a_replay_result_does_not_depend_on_when_where_or_how_often_it_runs` |
+      | 02:13.8 | `test_replay.py::test_p2_18_a_replay_result_does_not_depend_on_when_where_or_how_often_it_runs` |
+      | 02:13.9 | `test_replay.py::test_a_check_without_replay_builds_the_safe_transport_and_has_no_replay_object` |
+      | 02:13.10 | `test_replay.py::test_replay_mode_reads_no_nucc_files` |
+      | 02:13.11 | `test_replay.py::test_an_unusable_classes_file_is_refused`, `test_replay.py::test_synthetic_classes_carry_the_synthetic_prefix_and_only_syn_codes_are_accepted` |
+      | 02:13.12 | `test_replay.py::test_a_manifest_that_is_not_a_utf8_json_object_or_is_over_1_mib_is_refused`, `test_replay.py::test_a_missing_or_wrongly_typed_manifest_field_is_refused`, `test_replay.py::test_a_missing_replay_directory_or_manifest_is_refused`, `test_replay.py::test_a_named_file_that_is_missing_not_regular_absolute_backslashed_or_outside_is_refused`, `test_replay.py::test_a_named_file_whose_sha256_does_not_match_is_refused`, `test_replay.py::test_a_repeated_request_url_is_refused`, `test_replay.py::test_a_reply_over_5_mib_is_refused`, `test_replay.py::test_a_request_npi_that_starts_with_1_or_2_is_refused`, `test_replay.py::test_an_as_of_that_is_not_a_utc_iso_8601_date_and_time_is_refused`, `test_replay.py::test_an_unusable_classes_file_is_refused` |
+      | 02:13.13 | `test_demo_set.py::test_every_demo_file_is_named_synthetic_and_has_a_synthetic_sidecar`, `test_demo_set.py::test_the_synthetic_sidecar_form_is_accepted_only_under_check_demo` |
+      | 02:13.14 | `test_demo_set.py::test_the_fixture_validator_accepts_the_demo_set` |
+      | 02:13.15 | `test_demo_set.py::test_every_demo_npi_is_synthetic`, `test_demo_set.py::test_the_replay_manifest_records_exactly_the_requests_the_client_sends`, `test_replay.py::test_every_synthetic_npi_passes_the_check_digit_and_starts_with_3` |
+      | 02:13.16 | `test_demo_set.py::test_every_name_address_phone_and_identifier_is_synthetic` |
+      | 02:13.17 | `test_demo_set.py::test_replies_have_the_v21_shape_and_the_deactivation_file_the_verified_layout` |
+      | 02:13.18 | `test_demo_set.py::test_each_demo_command_runs_offline_and_gives_its_expected_outcome` |
+      | 02:13.19 | `test_demo_set.py::test_the_demo_manifest_lists_the_six_documented_commands` |
+      | 02:13.20 | `test_demo_set.py::test_each_demo_command_runs_offline_and_gives_its_expected_outcome`, `test_demo_set.py::test_the_readme_lists_the_demo_commands_character_for_character` |
+      | 02:13.21 | `test_replay.py::test_p2_18_a_replay_result_does_not_depend_on_when_where_or_how_often_it_runs`, `test_replay.py::test_replay_mode_reads_no_nucc_files` (the NUCC folder part, as in the design) |
+      | 02:13.22 | `test_replay.py::test_a_replay_run_needs_no_aws_credentials` |
+      | 02:13.23 | `test_replay.py::test_a_live_run_is_refused_in_a_replay_out_directory`, `test_replay.py::test_a_replay_run_is_refused_in_a_live_out_directory`, `test_replay.py::test_a_replay_run_is_refused_in_an_out_directory_from_before_revision_6`, `test_replay.py::test_a_replay_run_is_refused_in_an_out_directory_of_another_replay_manifest`, `test_replay.py::test_same_kind_reruns_share_an_out_directory` |
+      | P2.17 | `test_replay.py::test_p2_17_replay_answers_only_from_the_recording` |
+      | P2.18 | `test_replay.py::test_p2_18_a_replay_result_does_not_depend_on_when_where_or_how_often_it_runs` |
+
+      Gaps: none. Every one of 02:13.1 to 02:13.23 and P2.17 and P2.18 has at least one passing test.
 
 ## Task Dependency Graph
 
