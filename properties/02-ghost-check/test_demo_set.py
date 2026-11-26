@@ -84,13 +84,13 @@ def demo_files() -> list[Path]:
 
 
 def listings() -> dict[Path, dict]:
-    paths = sorted(require(DEMO / "listings").glob("*.json"))
+    paths = sorted(p for p in require(DEMO / "listings").glob("*.json") if not p.name.endswith(SIDE))
     assert len(paths) == 6, [p.name for p in paths]
     return {p: load(p) for p in paths}
 
 
 def replies() -> dict[Path, dict]:
-    paths = sorted(require(DEMO / "replies").glob("*.json"))
+    paths = sorted(p for p in require(DEMO / "replies").glob("*.json") if not p.name.endswith(SIDE))
     assert len(paths) == 5, [p.name for p in paths]
     return {p: load(p) for p in paths}
 

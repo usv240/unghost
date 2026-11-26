@@ -1,0 +1,40 @@
+{
+  "result_count": 1,
+  "results": [
+    {
+      "addresses": [
+        {
+          "address_1": "9 SYNTHETIC RIDGE RD",
+          "address_purpose": "LOCATION",
+          "city": "EUGENE",
+          "country_code": "US",
+          "postal_code": "974010000",
+          "state": "OR",
+          "telephone_number": "541-555-0144"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2010-05-01",
+        "first_name": "MORGAN",
+        "last_name": "SYNTHETIC",
+        "last_updated": "2021-06-01",
+        "status": "A"
+      },
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "number": "3000000042",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "SYNMH0001X",
+          "desc": "Synthetic Psychology",
+          "license": "SYNLIC0042",
+          "primary": true,
+          "state": "OR"
+        }
+      ]
+    }
+  ]
+}

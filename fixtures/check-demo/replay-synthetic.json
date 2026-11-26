@@ -1,0 +1,39 @@
+{
+  "as_of": "2026-11-20T12:00:00Z",
+  "classes": {
+    "file": "taxonomy-classes-synthetic.csv",
+    "sha256": "48c9ba2d3db2e6c296da2ad93666e9bfa4a1da87003cdfb4ec1a9d688cea7773"
+  },
+  "requests": [
+    {
+      "reply": "replies/reply-empty-synthetic.json",
+      "sha256": "e37d0c9306deca4d4e711795a5fe3d2ec9e9801ad1ecb4baf6d029facb463804",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000018"
+    },
+    {
+      "reply": "replies/reply-empty-synthetic.json",
+      "sha256": "e37d0c9306deca4d4e711795a5fe3d2ec9e9801ad1ecb4baf6d029facb463804",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000026"
+    },
+    {
+      "reply": "replies/reply-3000000034-synthetic.json",
+      "sha256": "580843818297566a90337c52c040c3544e16aabdfb2914a361f2b86acae58bdd",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000034"
+    },
+    {
+      "reply": "replies/reply-3000000042-synthetic.json",
+      "sha256": "2273e2e90d239962e7f7d532b324d7961027af56c3a9dfa3259081d6153085d9",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000042"
+    },
+    {
+      "reply": "replies/reply-3000000059-synthetic.json",
+      "sha256": "d06758bdb9e785304c7164b3c335f253eea821c8ed8a5ad662b3c969f29022e1",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000059"
+    },
+    {
+      "reply": "replies/reply-search-jordan-synthetic.json",
+      "sha256": "f8e47ccc5dd4973ccb496c393ab924732abf16c8b647017cd45deb409f1cae8b",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&first_name=jordan&last_name=synthetic&state=OR&limit=200&skip=0"
+    }
+  ]
+}

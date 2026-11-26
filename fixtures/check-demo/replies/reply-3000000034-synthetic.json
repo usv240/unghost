@@ -1,0 +1,40 @@
+{
+  "result_count": 1,
+  "results": [
+    {
+      "addresses": [
+        {
+          "address_1": "303 SYNTHETIC RD",
+          "address_purpose": "LOCATION",
+          "city": "SALEM",
+          "country_code": "US",
+          "postal_code": "973010000",
+          "state": "OR",
+          "telephone_number": "503-555-0103"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2010-05-01",
+        "first_name": "TAYLOR",
+        "last_name": "SYNTHETIC",
+        "last_updated": "2026-06-15",
+        "status": "A"
+      },
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "number": "3000000034",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "SYNNM0001X",
+          "desc": "Synthetic Dermatology",
+          "license": "SYNLIC0034",
+          "primary": true,
+          "state": "OR"
+        }
+      ]
+    }
+  ]
+}

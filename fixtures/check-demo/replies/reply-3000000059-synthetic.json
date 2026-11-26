@@ -1,0 +1,40 @@
+{
+  "result_count": 1,
+  "results": [
+    {
+      "addresses": [
+        {
+          "address_1": "505 SYNTHETIC ST",
+          "address_purpose": "LOCATION",
+          "city": "PORTLAND",
+          "country_code": "US",
+          "postal_code": "972050000",
+          "state": "OR",
+          "telephone_number": "503-555-0105"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2010-05-01",
+        "first_name": "JAMIE",
+        "last_name": "SYNTHETIC",
+        "last_updated": "2026-06-15",
+        "status": "A"
+      },
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "number": "3000000059",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "SYNMH0001X",
+          "desc": "Synthetic Psychology",
+          "license": "SYNLIC0059",
+          "primary": true,
+          "state": "OR"
+        }
+      ]
+    }
+  ]
+}

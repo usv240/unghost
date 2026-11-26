@@ -1,0 +1,53 @@
+{
+  "as_of": "2026-11-20T12:00:00Z",
+  "listings": [
+    {
+      "command": "uv run unghost check --listing fixtures/check-demo/listings/ghost-deactivated-synthetic.json --replay fixtures/check-demo --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/ghost-deactivated",
+      "expected_first_line": "Ghost Score 90 (GHOST). 10 reasons; see below.",
+      "expected_label": "GHOST",
+      "expected_score": 90,
+      "id": "ghost-deactivated",
+      "listing": "fixtures/check-demo/listings/ghost-deactivated-synthetic.json"
+    },
+    {
+      "command": "uv run unghost check --listing fixtures/check-demo/listings/ghost-no-such-provider-synthetic.json --replay fixtures/check-demo --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/ghost-no-such-provider",
+      "expected_first_line": "Ghost Score 90 (GHOST). 10 reasons; see below.",
+      "expected_label": "GHOST",
+      "expected_score": 90,
+      "id": "ghost-no-such-provider",
+      "listing": "fixtures/check-demo/listings/ghost-no-such-provider-synthetic.json"
+    },
+    {
+      "command": "uv run unghost check --listing fixtures/check-demo/listings/ghost-specialty-mismatch-synthetic.json --replay fixtures/check-demo --out out/demo/ghost-specialty-mismatch",
+      "expected_first_line": "Ghost Score 90 (GHOST). 10 reasons; see below.",
+      "expected_label": "GHOST",
+      "expected_score": 90,
+      "id": "ghost-specialty-mismatch",
+      "listing": "fixtures/check-demo/listings/ghost-specialty-mismatch-synthetic.json"
+    },
+    {
+      "command": "uv run unghost check --listing fixtures/check-demo/listings/likely-ghost-synthetic.json --replay fixtures/check-demo --out out/demo/likely-ghost",
+      "expected_first_line": "Ghost Score 60 (LIKELY_GHOST). 10 reasons; see below.",
+      "expected_label": "LIKELY_GHOST",
+      "expected_score": 60,
+      "id": "likely-ghost",
+      "listing": "fixtures/check-demo/listings/likely-ghost-synthetic.json"
+    },
+    {
+      "command": "uv run unghost check --listing fixtures/check-demo/listings/records-match-synthetic.json --replay fixtures/check-demo --out out/demo/records-match",
+      "expected_first_line": "Ghost Score 0 (RECORDS_MATCH). 10 reasons; see below.",
+      "expected_label": "RECORDS_MATCH",
+      "expected_score": 0,
+      "id": "records-match",
+      "listing": "fixtures/check-demo/listings/records-match-synthetic.json"
+    },
+    {
+      "command": "uv run unghost check --listing fixtures/check-demo/listings/unknown-two-candidates-synthetic.json --replay fixtures/check-demo --out out/demo/unknown-two-candidates",
+      "expected_first_line": "Ghost Score 0 (UNKNOWN). 10 reasons; see below.",
+      "expected_label": "UNKNOWN",
+      "expected_score": 0,
+      "id": "unknown-two-candidates",
+      "listing": "fixtures/check-demo/listings/unknown-two-candidates-synthetic.json"
+    }
+  ]
+}
