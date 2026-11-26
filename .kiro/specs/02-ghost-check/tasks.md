@@ -353,13 +353,17 @@ equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1
       - ixture_check.py gained check_synthetic_sidecar and check_check_demo_file; uv run python scripts/kiro/fixture_check.py reports "Checked 34 fixture file(s); no problems."
       - Green (HYPOTHESIS_PROFILE=ci): 	est_demo_set.py 14 passed, 1 failed; the failure is the README test, which 11.5 fixes. One test defect was fixed on the way: the listing and reply globs also picked up the .source.json sidecars (12 files instead of 6), so they now skip sidecars. No assertion was relaxed.
       - pii_lint.py --staged over the new files: no secrets or personal data.
-  - [ ] 11.5 Rewrite the root README and check one demo command offline
+  - [x] 11.5 Rewrite the root README and check one demo command offline
     - Rewrite `README.md`: what Unghost is, in 2 sentences; install with uv (`uv sync`); the section "Run a check offline" with the six demo commands in one fenced `text` block, copied character for character from the demo manifest, in its order; what the output means: the score, the label, each label in one plain sentence, the reasons with their status and source, "at least" for records-only results, and that `RECORDS_MATCH` means the records agree, not that the listing is verified; where the specs (`.kiro/specs/`), the hooks (`.kiro/hooks/`, `.kiro/README.md`) and the Kiro evidence log (`.kiro/EVIDENCE.md`) are. Keep the existing data sources, attribution and licence sections.
     - Copy rules from `copy.md`: sentence case, no em or en dashes, no emojis, no exclamation marks, plain words first. `copy_lint.py` passes.
     - The README test of 11.3 passes.
     - Offline run, for design open question 4: after `uv sync`, and after the user has turned the network off, run one demo command with `uv run` from the repository root. Record under this task, in notes: the command, the date, how the network was turned off, the exit code, the first stdout line, and whether `uv run` tried to reach the network. If it did, stop and ask the user before changing any command text, because 02:13.19, 02:13.20 and the README fix it.
     - _Requirements: 02:13.20_
     - _Properties: none; example tested (design, "Not property tested")_
+    - Notes, Nov 26, 2026:
+      - README.md rewritten: what Unghost is, install with uv sync, "Run a check offline" with the six commands copied from demo-synthetic.json by script, what the output and each label mean, "at least" for records-only counts, that RECORDS_MATCH is not verified, where the specs, hooks and Kiro evidence log are, and the unchanged data sources, attribution and license sections.
+      - uv run python scripts/kiro/copy_lint.py README.md exit 0, and with no arguments exit 0. 	est_demo_set.py: 15 passed (HYPOTHESIS_PROFILE=ci), including the README test.
+      - Offline run not done. Asked to turn the network off for it, the user chose "Skip the offline run" on Nov 26, 2026. With the network on, uv run unghost check --listing fixtures/check-demo/listings/likely-ghost-synthetic.json --replay fixtures/check-demo --out <a new temporary folder> exited 0 and printed "Ghost Score 60 (LIKELY_GHOST). 10 reasons; see below." Whether uv run itself tries to reach the network with the network off is still unchecked, so design open question 4 stays open.
   - [ ] 11.6 Run the suites and the lints, and extend the traceability
     - From the repository root, each as its own shell command:
       - `HYPOTHESIS_PROFILE=ci uv run pytest -n 6` (default suite)

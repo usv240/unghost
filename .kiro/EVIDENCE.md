@@ -68,3 +68,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-26T18:54:25Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.2` | Task 11.2 done: Implement replay mode |
 | 2026-11-26T18:57:04Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.3` | Task 11.3 done: Write the failing demo set tests |
 | 2026-11-26T18:59:34Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.4` | Task 11.4 done: Write the Demo_Generator and generate the demo set |
+| 2026-11-26T19:01:19Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.5` | Task 11.5 done: Rewrite the root README and check one demo command offline |
