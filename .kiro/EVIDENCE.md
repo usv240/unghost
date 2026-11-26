@@ -66,3 +66,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-26T18:37:29Z | spec | `.kiro/specs/02-ghost-check/requirements.md` | 02:13.14 reworded so only times the Demo_Generator writes itself equal as_of; properties match requirements: 0 added, 0 removed, 0 changed. |
 | 2026-11-26T18:52:17Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.1` | Task 11.1 done: Write the failing replay tests and the stubs they import |
 | 2026-11-26T18:54:25Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.2` | Task 11.2 done: Implement replay mode |
+| 2026-11-26T18:57:04Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.3` | Task 11.3 done: Write the failing demo set tests |
