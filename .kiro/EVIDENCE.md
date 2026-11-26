@@ -65,3 +65,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-26T18:33:10Z | spec | `.kiro/specs/02-ghost-check/requirements.md` | Requirements revision 7 review edits: 0 added, 0 removed, 6 changed (02:13.9, 02:13.12, 02:13.13, 02:13.14, 02:13.16 and 02:13.22, all example rows in Not property tested; P2.17 and P2.18 unchanged). |
 | 2026-11-26T18:37:29Z | spec | `.kiro/specs/02-ghost-check/requirements.md` | 02:13.14 reworded so only times the Demo_Generator writes itself equal as_of; properties match requirements: 0 added, 0 removed, 0 changed. |
 | 2026-11-26T18:52:17Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.1` | Task 11.1 done: Write the failing replay tests and the stubs they import |
+| 2026-11-26T18:54:25Z | task | `.kiro/specs/02-ghost-check/tasks.md#11.2` | Task 11.2 done: Implement replay mode |

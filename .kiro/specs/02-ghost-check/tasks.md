@@ -308,7 +308,7 @@ un-kind.json); the classes-file rows of 02:13.12 (missing file, SHA-256 mismatch
       - P2.18 now uses max_examples=10 under ci and 5 under dev, still marked slow.
       - The bullet above about 3000000010 and 3000000020 was checked: neither string occurs in strategies_02.py or anywhere else in the code. SYN_NPI is built with luhn_npi and gives 3000000018 to 3000000083, all valid, so no NPI was replaced; the new example guards it.
       - Rest of spec 02 at -m "not slow": 138 passed (the one Red test deselected).
-  - [-] 11.2 Implement replay mode
+  - [x] 11.2 Implement replay mode
     - `check/replay.py`: `load_replay` with every rule of "Manifest validation", reading each named file once; `ReplayTransport.fetch` as a dictionary lookup returning `FetchResult` values, `NOT_RECORDED` for any URL not in the manifest as an exact string; `ReplayClock` (`now()` is `as_of`, `monotonic()` and `sleep()` from the wall clock); `ReplayInfo`; `replay_note(as_of)` with fixed English month abbreviations, never the locale.
     - `check/run_kind.py`: `run_kind_refusal` reading only with `Path` calls, per the design's table, and the suggested directory `{out}-replay` or `{out}-live`, then `-2`, `-3` and so on; `write_run_kind` with `put_if_absent`, re-reading the marker and refusing on a lost race.
     - `Taxonomy.load_synthetic(path, sha256)`: the named classes file and the committed `check/data/specialty-synonyms.csv` only; `classes_version` `synthetic/<12 hex>`; `nucc_dir` `None`; never calls `default_nucc_dir()`.
@@ -319,6 +319,13 @@ un-kind.json); the classes-file rows of 02:13.12 (missing file, SHA-256 mismatch
     - P2.17, P2.18 and the 11.1 examples pass. P2.1 to P2.16 pass unchanged.
     - _Requirements: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6, 02:13.7, 02:13.8, 02:13.9, 02:13.10, 02:13.11, 02:13.12, 02:13.21, 02:13.22, 02:13.23_
     - _Properties: P2.17, P2.18, P2.1 to P2.16 (unchanged)_
+    - Notes, Nov 26, 2026 (review changes, run with HYPOTHESIS_PROFILE=ci):
+      - Green: load_replay now refuses a request URL whose 
+umber= value starts with 1 or 2 (_refuse_issued_npi in check/replay.py), naming 
+equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1_or_2_is_refused passes.
+      - The classes-file refusals, LoadedReplay and write_run_kind(store, out, kind) were already in the Nov 22 code; no change was needed.
+      - 	est_replay.py without slow: 22 passed. P2.18 (-m slow): 1 passed in 13.0 s at max_examples=10. Spec 02 without slow: 139 passed, so P2.1 to P2.16 pass unchanged. uv run lint-imports: 1 contract kept, 0 broken.
+      - The Nov 22 code for 11.2 was committed with task 11.1 in 98027e3, because 	ask_commit.py stages everything.
   - [ ] 11.3 Write the failing demo set tests
     - `properties/02-ghost-check/test_demo_set.py`, examples over the committed files only (they never regenerate into the repository), one function per check, docstring citing the criterion:
       - 02:13.15: every NPI field (listing `npi`, `results[].number`, `number=` in the replay manifest URLs, column A of the Deactivation File) passes the check digit and starts with neither 1 nor 2. NPIs are found by field, not by a 10-digit pattern, because phones are 10 digits too.

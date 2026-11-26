@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from urllib.parse import parse_qsl
 
 from unghost.common.clock import Clock
 from unghost.common.http_safe import FetchResult, Hop, Limits
@@ -37,6 +38,7 @@ URL_PREFIX = "https://npiregistry.cms.hhs.gov/api/?version=2.1&"
 CLASSES_HEADER = ["code", "class", "rule"]
 CLASS_VALUES = ("mental_health", "not_mental_health", "unclear")
 SYNTHETIC_CODE_PREFIX = "SYN"
+ISSUED_NPI_FIRST_DIGITS = ("1", "2")  # the only first digits NPPES issues; a synthetic NPI has neither (02:13.12)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 _AS_OF = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z")
@@ -179,6 +181,17 @@ def _check_classes(data: bytes, entry: str) -> None:
         raise _reject(entry, f"the classes file is not valid CSV ({exc})") from exc
 
 
+def _refuse_issued_npi(url: str, entry: str) -> None:
+    """Replay mode is synthetic only: a number= value starting with 1 or 2 could be a real provider's NPI (02:13.12).
+
+    The value itself is not echoed, so a real NPI given by mistake does not reach the terminal or a log.
+    """
+    for name, value in parse_qsl(url[len(URL_PREFIX):], keep_blank_values=True):
+        if name == "number" and value.startswith(ISSUED_NPI_FIRST_DIGITS):
+            raise _reject(entry, f"the number= value starts with {value[0]}, a first digit NPPES issues; replay mode "
+                                 "accepts synthetic NPIs only, whose first digit is neither 1 nor 2")
+
+
 def load_replay(directory: Path) -> LoadedReplay:
     """Validate the manifest by the rules of "Manifest validation" (02:13.12); raise ReplayRejected on the first problem."""
     directory = Path(directory)
@@ -210,6 +223,7 @@ def load_replay(directory: Path) -> LoadedReplay:
         url = _field(item, "url", str, f"{where}.url", f"a URL starting with {URL_PREFIX}")
         if not url.startswith(URL_PREFIX):  # type: ignore[union-attr]
             raise _reject(f"{where}.url", f"the URL does not start with {URL_PREFIX}")
+        _refuse_issued_npi(url, f"{where}.url")  # type: ignore[arg-type]
         reply = _field(item, "reply", str, f"{where}.reply", "a relative path inside the replay directory")
         entries.append((url, reply, _sha_field(item, f"{where}.sha256")))  # type: ignore[arg-type]
 
