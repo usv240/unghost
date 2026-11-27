@@ -1,0 +1,29 @@
+{
+  "status": {
+    "engineLoading": "The checker is loading in your browser. You can read the listings now, and the checks start once it has loaded.",
+    "notChecked": "No listing has been checked yet. Choose Check the directory to check the demo listings.",
+    "checksQueued": "{count} checks are queued. They start as soon as the checker has loaded.",
+    "engineFailed": "The checker could not load, so no listing was checked. You can try loading it again."
+  },
+  "loadingProgress": "Loading the checker: {loaded} of {total} MB",
+  "failedStep": "It stopped while {step}.",
+  "failedFile": "The file that failed was {file}.",
+  "steps": {
+    "loadPyodide": "starting the Python runtime (Pyodide)",
+    "loadPackage": "loading the Python packages",
+    "installWheels": "installing the checker's own code",
+    "shims": "preparing the checker to run in a browser",
+    "replayHashes": "reading the list of recorded registry files",
+    "placeReplay": "copying the recorded registry files into the checker",
+    "sha256Gate": "comparing each recorded registry file with its SHA-256 fingerprint",
+    "demoManifest": "reading the list of demo listings",
+    "timeout": "loading, because it was not ready after 60 seconds"
+  },
+  "stillDemo": "The listings shown are still the demo listings.",
+  "retryLoad": "Try loading the checker again",
+  "checkErrorExitCode": "The checker stopped with exit code {code}.",
+  "checkErrorClass": "The error it reported was {name}.",
+  "retryCheck": "Run this check again",
+  "unavailableLoading": "Checking a pasted listing needs the checker, which is still loading. This button works once it has loaded.",
+  "unavailableFailed": "Checking a pasted listing needs the checker, which could not load. Choose Try loading the checker again first."
+}

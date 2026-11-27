@@ -2,6 +2,7 @@
 // content/haunted-directory/, checks that each holds one entry per value spec 02 defines, and
 // returns the SiteContent object of src/ui/content.ts. The build defines it for main.ts, so a
 // missing entry fails the build and the page never shows a raw code in place of words.
+// Task 3.4 added states.json, the words of the page states, returned as `states`.
 //
 // The spec 02 value sets are read from the engine's own source, so a new signal, status, source
 // or label in spec 02 fails this build until content/ has words for it:
@@ -96,6 +97,63 @@ const PLACEHOLDERS = {
   "paste.npiNotRecorded": ["npi"],
 };
 
+// states.json (task 3.4): the words of the page states of requirement 8, each required non-empty
+// with its placeholders. The step keys are the worker's FailedStep codes plus "timeout".
+const STATE_PATHS = {
+  "status.engineLoading": [],
+  "status.notChecked": [],
+  "status.checksQueued": ["count"],
+  "status.engineFailed": [],
+  loadingProgress: ["loaded", "total"],
+  failedStep: ["step"],
+  failedFile: ["file"],
+  "steps.loadPyodide": [],
+  "steps.loadPackage": [],
+  "steps.installWheels": [],
+  "steps.shims": [],
+  "steps.replayHashes": [],
+  "steps.placeReplay": [],
+  "steps.sha256Gate": [],
+  "steps.demoManifest": [],
+  "steps.timeout": [],
+  stillDemo: [],
+  retryLoad: [],
+  checkErrorExitCode: ["code"],
+  checkErrorClass: ["name"],
+  retryCheck: [],
+  unavailableLoading: [],
+  unavailableFailed: [],
+};
+
+function loadStates(data) {
+  const at = (path) => {
+    let v = data;
+    for (const part of path.split(".")) v = v !== null && typeof v === "object" ? v[part] : undefined;
+    if (!nonEmpty(v)) throw new Error(`content/haunted-directory/states.json: no entry for "${path}"`);
+    for (const name of STATE_PATHS[path]) {
+      if (!v.includes(`{${name}}`)) throw new Error(`content/haunted-directory/states.json: "${path}" must hold the placeholder {${name}}`);
+    }
+    return v;
+  };
+  const values = Object.fromEntries(Object.keys(STATE_PATHS).map((path) => [path, at(path)]));
+  const group = (prefix) =>
+    Object.fromEntries(Object.keys(STATE_PATHS).filter((p) => p.startsWith(`${prefix}.`)).map((p) => [p.slice(prefix.length + 1), values[p]]));
+  return {
+    status: group("status"),
+    loadingProgress: values.loadingProgress,
+    failedStep: values.failedStep,
+    failedFile: values.failedFile,
+    steps: group("steps"),
+    stillDemo: values.stillDemo,
+    retryLoad: values.retryLoad,
+    checkErrorExitCode: values.checkErrorExitCode,
+    checkErrorClass: values.checkErrorClass,
+    retryCheck: values.retryCheck,
+    unavailableLoading: values.unavailableLoading,
+    unavailableFailed: values.unavailableFailed,
+  };
+}
+
 export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
   const spec02 = await spec02Values(repoRoot);
   const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);
@@ -109,6 +167,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   }
 
   const page = await readObject(contentDir, "page.json");
+  const states = loadStates(await readObject(contentDir, "states.json"));
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -151,9 +210,9 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       notChecked: s("notChecked"),
       checking: s("checking"),
       checkFailed: s("checkFailed"),
-      checkerFailed: s("checkerFailed"),
       demoFailed: s("demoFailed"),
     },
+    states,
     candidates: {
       prompt: s("candidates.prompt"),
       pick: s("candidates.pick"),

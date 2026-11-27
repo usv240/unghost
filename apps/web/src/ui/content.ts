@@ -64,8 +64,7 @@ export interface PageContent {
   readonly progress: string;      // "{n}", "{total}" (04:8.11)
   readonly notChecked: string;    // 04:8.3
   readonly checking: string;      // 04:8.5
-  readonly checkFailed: string;   // 04:8.7, the first sentence; the full error state is task 3.4
-  readonly checkerFailed: string; // the engine did not become ready; the full state is task 3.4
+  readonly checkFailed: string;   // 04:8.7, the first sentence; the rest is in StateWords
   readonly demoFailed: string;    // the demo files could not be read from the own origin
 }
 
@@ -106,9 +105,8 @@ export interface PasteWords {
 }
 
 // content/haunted-directory/states.json: the words of the page states of requirement 8. Named by
-// task 3.3 (the tests of src/state/machine.ts read these keys); task 3.4 writes the file, makes
-// scripts/content.mjs require every entry with its placeholders, and adds `states` to
-// SiteContent below.
+// task 3.3 (the tests of src/state/machine.ts read these keys); scripts/content.mjs requires
+// every entry with its placeholders (task 3.4).
 export interface StateWords {
   // The status sentence of each page-wide state of 04:8.1. "checking" and "verdicts" use
   // page.json "progress" (04:8.11).
@@ -136,6 +134,7 @@ export interface SiteContent {
   readonly page: PageContent;
   readonly candidates: CandidateWords;
   readonly paste: PasteWords;
+  readonly states: StateWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

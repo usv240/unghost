@@ -7,7 +7,6 @@
   "notChecked": "Not checked yet",
   "checking": "Checking this listing",
   "checkFailed": "The check could not finish for this listing.",
-  "checkerFailed": "The checker could not load, so no listing was checked. The listings shown are still the demo listings.",
   "demoFailed": "The demo listings could not be loaded from this site. Reload the page to try again.",
   "listing": {
     "npi": "NPI {npi}",

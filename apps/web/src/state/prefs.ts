@@ -3,8 +3,8 @@
 // storage. It writes only these two keys of localStorage, each only when its choice changes, and
 // only the values below. It never touches sessionStorage, cookies, the Cache API, IndexedDB,
 // the URL or history (04:12.3, 04:12.5).
-// Stub of task 3.3; task 3.4 implements it. P4.8 (properties/04-haunted-directory/privacy.test.ts)
-// tests it.
+// Task 3.3 wrote the stub; task 3.4 implements it. P4.8
+// (properties/04-haunted-directory/privacy.test.ts) tests it.
 import type { PageState } from "./machine.js";
 
 export type Theme = "light" | "dark";
@@ -23,17 +23,35 @@ export const VIEWS: readonly View[] = ["simple", "technical"];
 
 // Reads the stored choices. A missing or unknown value reads as no choice (theme `null`, view
 // "simple", the default of design-system.md).
+// A storage that cannot be read (blocked by the browser) reads as no choice too.
 export function readPrefs(storage: Pick<Storage, "getItem">): Prefs {
-  void storage;
-  throw new Error("NotImplemented");
+  let theme: string | null = null;
+  let view: string | null = null;
+  try {
+    theme = storage.getItem(PREF_KEYS.theme);
+    view = storage.getItem(PREF_KEYS.view);
+  } catch {
+    // Keep the defaults.
+  }
+  return {
+    theme: THEMES.find((t) => t === theme) ?? null,
+    view: VIEWS.find((v) => v === view) ?? "simple",
+  };
 }
 
 // Called after every page state transition: writes the theme key exactly when `next.theme`
 // differs from `previous.theme`, and the view key exactly when `next.view` differs from
-// `previous.view`. Nothing else of either state is read.
+// `previous.view`. Nothing else of either state is read. A write the browser refuses is dropped:
+// the choice then lasts for this visit only.
 export function savePrefs(previous: PageState, next: PageState, storage: Pick<Storage, "setItem">): void {
-  void previous;
-  void next;
-  void storage;
-  throw new Error("NotImplemented");
+  if (next.theme !== previous.theme) write(storage, PREF_KEYS.theme, next.theme);
+  if (next.view !== previous.view) write(storage, PREF_KEYS.view, next.view);
+}
+
+function write(storage: Pick<Storage, "setItem">, key: string, value: Theme | View): void {
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // Storage full or blocked: nothing else is tried.
+  }
 }

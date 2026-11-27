@@ -52,6 +52,20 @@ button {
   font: inherit;
 }
 
+/* Task 3.4: a control that needs the engine and cannot work yet stays visible, with its reason
+   as text beside it; the reason, not the look, says why. */
+button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.engine-failure {
+  margin-top: 8px;
+}
+
+.engine-failure p {
+  margin: 0 0 4px;
+}
+
 /* The paste box (task 3.2): the field and the example side by side where they fit. */
 .paste {
   margin-top: 64px;

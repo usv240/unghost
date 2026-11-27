@@ -39,6 +39,9 @@ export interface PasteBoxOptions {
   readonly replayManifest: ReplayManifest;
   readonly runCheck: (listing: Readonly<Record<string, unknown>>) => Promise<CheckOutcome>;
   readonly runPick: (listing: Readonly<Record<string, unknown>>, npi: string) => Promise<CheckOutcome>;
+  // Told of each refused paste and each clear, so the page state can follow (task 3.4).
+  readonly onRefused?: (outcome: Exclude<PasteOutcome, { code: "accepted" }>) => void;
+  readonly onCleared?: () => void;
 }
 
 export interface PasteBox {
@@ -200,6 +203,7 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
       message.setAttribute("data-paste-state", outcome.code === "npiRefused" ? "refused" : "invalid");
       message.setAttribute("data-paste-code", outcome.code);
       show(message);
+      options.onRefused?.(outcome);
       return;
     }
     const listing = outcome.listing as Readonly<Record<string, unknown>>;
@@ -213,6 +217,7 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
   clearButton.addEventListener("click", () => {
     field.value = "";
     drop();
+    options.onCleared?.();
   });
 
   return {
