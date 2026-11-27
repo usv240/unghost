@@ -12,7 +12,9 @@ export interface Reason {
   readonly kind: "hard" | "soft";
   readonly status: Status;
   readonly points: number;
-  readonly source: "nppes-api" | "nppes-deactivation" | "nucc-taxonomy" | "listing";
+  // The design's Data models list four values; spec 02's signals.py also emits "state-licence"
+  // (licence_expired) and "directory" (many_addresses), both not_checked in every demo result.
+  readonly source: "nppes-api" | "nppes-deactivation" | "nucc-taxonomy" | "listing" | "state-licence" | "directory";
   readonly source_record_ref: readonly RecordRef[];
   readonly detail: string;
   readonly deactivated_on?: string;

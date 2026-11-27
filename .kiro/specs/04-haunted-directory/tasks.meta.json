@@ -215,6 +215,16 @@
         "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
         "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
         "timestamp": 1795743787311
+      },
+      {
+        "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
+        "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
+        "timestamp": 1795749844271
+      },
+      {
+        "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
+        "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
+        "timestamp": 1795751024511
       }
     ],
     "2.10 Build the cards, the reason panel and \"Check the directory\"": [
@@ -222,6 +232,16 @@
         "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
         "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
         "timestamp": 1795743787423
+      },
+      {
+        "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
+        "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
+        "timestamp": 1795751030375
+      },
+      {
+        "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
+        "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
+        "timestamp": 1795751844464
       }
     ],
     "2.11 Two candidates, pick or skip": [
@@ -229,6 +249,16 @@
         "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
         "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
         "timestamp": 1795743787541
+      },
+      {
+        "executionId": "f05998c6-912a-433e-95d7-45c8c0c75a1a",
+        "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
+        "timestamp": 1795751851168
+      },
+      {
+        "executionId": "ae6fa738-8120-4f52-a5e9-b0f0f8f74143",
+        "chatSessionId": "sess_3de43975-67b2-4610-9635-456e11b5319d",
+        "timestamp": 1795752987910
       }
     ],
     "2.12 Run the web tests in CI": [

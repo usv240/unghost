@@ -57,6 +57,13 @@ export class EngineClient {
     return run;
   }
 
+  // A candidate pick (04:5.3, 04:5.4): the same listing with npi set to the candidate's NPI.
+  // It runs as a pasted listing: id "pasted", with the replay set's Deactivation File (04:1.4).
+  // The listing given is not changed; the NPI stays a string.
+  pick(listing: Readonly<Record<string, unknown>>, npi: string): Promise<CheckOutcome> {
+    return this.check("pasted", { ...listing, npi: String(npi) }, true);
+  }
+
   // True while a check is running in the worker.
   get busy(): boolean {
     return this.pending !== null;

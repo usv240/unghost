@@ -1,0 +1,12 @@
+{
+  "npi_deactivated": "The NPI was deactivated",
+  "no_such_provider": "No provider has this NPI",
+  "specialty_mismatch": "The registry specialty does not match the listing",
+  "licence_expired": "The state license has expired",
+  "address_mismatch": "The address is not on the registry record",
+  "phone_mismatch": "The phone number is not on the registry record",
+  "listing_stale": "The listing was last updated more than 90 days ago",
+  "many_addresses": "The provider is listed at many addresses",
+  "accepting_old_record": "The listing accepts new patients, but the registry record is over 3 years old",
+  "name_mismatch": "The name is not on the registry record"
+}

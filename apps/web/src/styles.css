@@ -1,4 +1,53 @@
-/* Haunted Directory styles (spec 04). Tokens and the visual style arrive in task 6. */
+/* Haunted Directory styles (spec 04). Readable only: the tokens and the visual style arrive in task 6. */
 :root {
   color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0 16px;
+}
+
+main {
+  max-width: 72ch;
+  margin: 0 auto;
+}
+
+[hidden] {
+  display: none;
+}
+
+.cards {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.card p,
+.card h3 {
+  margin: 0 0 4px;
+}
+
+.verdict,
+.card-status {
+  margin-top: 8px;
+}
+
+.hash {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.reasons {
+  padding-left: 20px;
+}
+
+.reason {
+  margin-bottom: 12px;
+}
+
+button {
+  min-height: 44px;
+  font: inherit;
 }

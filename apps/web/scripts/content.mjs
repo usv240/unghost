@@ -1,0 +1,160 @@
+// The page copy loader (spec 04 task 2.10; 04:2.11, 04:7.6, 04:7.11). It reads the files under
+// content/haunted-directory/, checks that each holds one entry per value spec 02 defines, and
+// returns the SiteContent object of src/ui/content.ts. The build defines it for main.ts, so a
+// missing entry fails the build and the page never shows a raw code in place of words.
+//
+// The spec 02 value sets are read from the engine's own source, so a new signal, status, source
+// or label in spec 02 fails this build until content/ has words for it:
+//   - signals: the SIGNALS table of services/pipeline/src/unghost/check/signals.py;
+//   - statuses and sources: the second and third arguments of every reason(...) call there;
+//   - labels: LABELS in services/pipeline/src/unghost/check/score.py.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+export async function spec02Values(repoRoot) {
+  const checkDir = join(repoRoot, "services", "pipeline", "src", "unghost", "check");
+  const signalsPy = await readFile(join(checkDir, "signals.py"), "utf8");
+  const scorePy = await readFile(join(checkDir, "score.py"), "utf8");
+
+  const table = /^SIGNALS = \(([\s\S]*?)^\)/m.exec(signalsPy);
+  const signals = table ? [...table[1].matchAll(/\(\s*"([a-z_]+)",\s*"(?:hard|soft)",\s*\d+\s*\)/g)].map((m) => m[1]) : [];
+  const statuses = new Set();
+  const sources = new Set();
+  for (const m of signalsPy.matchAll(/\breason\(\s*(?:"[a-z_]+"|[a-z_]+),\s*"([a-z_]+)",\s*"([a-z-]+)"/g)) {
+    statuses.add(m[1]);
+    sources.add(m[2]);
+  }
+  const labelsTuple = /^LABELS = \(([^)]*)\)/m.exec(scorePy);
+  const labels = labelsTuple ? [...labelsTuple[1].matchAll(/"([A-Z_]+)"/g)].map((m) => m[1]) : [];
+
+  const values = { signals, statuses: [...statuses].sort(), sources: [...sources].sort(), labels };
+  for (const [name, list] of Object.entries(values)) {
+    if (list.length === 0) throw new Error(`content loader: found no spec 02 ${name} in services/pipeline/src/unghost/check/`);
+  }
+  return values;
+}
+
+async function readObject(dir, file) {
+  const path = join(dir, file);
+  let data;
+  try {
+    data = JSON.parse(await readFile(path, "utf8"));
+  } catch (error) {
+    throw new Error(`content/haunted-directory/${file}: ${error instanceof Error ? error.message : error}`);
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error(`content/haunted-directory/${file}: must hold one JSON object`);
+  }
+  return data;
+}
+
+function nonEmpty(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+// One entry per value, each a non-empty string, and no entry for a value spec 02 does not define.
+function exactEntries(file, data, values) {
+  const problems = [];
+  for (const v of values) {
+    if (!Object.prototype.hasOwnProperty.call(data, v)) problems.push(`no entry for "${v}"`);
+    else if (!nonEmpty(data[v])) problems.push(`the entry for "${v}" must be a non-empty string`);
+  }
+  for (const k of Object.keys(data)) if (!values.includes(k)) problems.push(`"${k}" is not a value spec 02 defines`);
+  if (problems.length) throw new Error(`content/haunted-directory/${file}: ${problems.join("; ")}`);
+  return Object.fromEntries(values.map((v) => [v, data[v]]));
+}
+
+// The string at a dotted path of page.json, required non-empty.
+function pick(data, path) {
+  let v = data;
+  for (const part of path.split(".")) v = v !== null && typeof v === "object" ? v[part] : undefined;
+  if (!nonEmpty(v)) throw new Error(`content/haunted-directory/page.json: no entry for "${path}"`);
+  return v;
+}
+
+const PLACEHOLDERS = {
+  progress: ["n", "total"],
+  "listing.npi": ["npi"],
+  "listing.lastUpdated": ["date"],
+  "listing.accepting": ["accepting"],
+  "card.score": ["score"],
+  "card.firedCount.one": ["count"],
+  "card.firedCount.other": ["count"],
+  "panel.points": ["points"],
+  "panel.sourceDate": ["date"],
+  "panel.origin.replayFile": ["file"],
+  "panel.origin.built": ["file"],
+  "panel.origin.builtSourceSha256": ["sha"],
+  "candidates.prompt": ["total"],
+  "candidates.picked": ["npi"],
+  "candidates.notRecorded": ["npi"],
+};
+
+export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
+  const spec02 = await spec02Values(repoRoot);
+  const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);
+  const signals = exactEntries("signals.json", await readObject(contentDir, "signals.json"), spec02.signals);
+  const statuses = exactEntries("statuses.json", await readObject(contentDir, "statuses.json"), spec02.statuses);
+  const sources = exactEntries("sources.json", await readObject(contentDir, "sources.json"), spec02.sources);
+
+  const dates = await readObject(contentDir, "dates.json");
+  if (!Array.isArray(dates.months) || dates.months.length !== 12 || !dates.months.every(nonEmpty)) {
+    throw new Error('content/haunted-directory/dates.json: "months" must hold the twelve month abbreviations, January first');
+  }
+
+  const page = await readObject(contentDir, "page.json");
+  const s = (path) => {
+    const v = pick(page, path);
+    for (const name of PLACEHOLDERS[path] ?? []) {
+      if (!v.includes(`{${name}}`)) throw new Error(`content/haunted-directory/page.json: "${path}" must hold the placeholder {${name}}`);
+    }
+    return v;
+  };
+
+  return {
+    ui: {
+      labels, signals, statuses, sources,
+      months: [...dates.months],
+      listing: { npi: s("listing.npi"), lastUpdated: s("listing.lastUpdated"), accepting: s("listing.accepting") },
+      card: {
+        score: s("card.score"),
+        firedCount: { one: s("card.firedCount.one"), other: s("card.firedCount.other") },
+        showReasons: s("card.showReasons"),
+        hideReasons: s("card.hideReasons"),
+        noNpi: s("card.noNpi"),
+      },
+      panel: {
+        points: s("panel.points"),
+        sourceDate: s("panel.sourceDate"),
+        noRecord: s("panel.noRecord"),
+        origin: {
+          replayFile: s("panel.origin.replayFile"),
+          storedListing: s("panel.origin.storedListing"),
+          built: s("panel.origin.built"),
+          builtSourceSha256: s("panel.origin.builtSourceSha256"),
+          unnamed: s("panel.origin.unnamed"),
+        },
+      },
+    },
+    page: {
+      title: s("title"),
+      h1: s("h1"),
+      checkDirectory: s("checkDirectory"),
+      cardsHeading: s("cardsHeading"),
+      progress: s("progress"),
+      notChecked: s("notChecked"),
+      checking: s("checking"),
+      checkFailed: s("checkFailed"),
+      checkerFailed: s("checkerFailed"),
+      demoFailed: s("demoFailed"),
+    },
+    candidates: {
+      prompt: s("candidates.prompt"),
+      pick: s("candidates.pick"),
+      skip: s("candidates.skip"),
+      back: s("candidates.back"),
+      picked: s("candidates.picked"),
+      notRecorded: s("candidates.notRecorded"),
+    },
+  };
+}

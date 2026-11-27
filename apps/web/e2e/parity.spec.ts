@@ -1,5 +1,5 @@
 // Parity test: the built page against the command line (spec 04 task 2.6).
-// Validates: 04:2.9, 04:2.10, 04:3.1, 04:3.2, 04:3.3, 04:3.4.
+// Validates: 04:2.9, 04:2.10, 04:3.1, 04:3.2, 04:3.3, 04:3.4; the two pick cases (task 2.11) 04:3.6.
 //
 // The command line side is the oracle of e2e/parity.global-setup.ts (UNGHOST_PARITY_DIR): each demo
 // command run with --json through `uv run unghost check`, kept as RFC 8785 canonical JSON by the
@@ -212,6 +212,55 @@ test.describe("parity with the command line", () => {
       const notes = panel.locator("[data-note]");
       await expect(notes).toHaveCount(cli.notes.length);
       for (const [k, note] of cli.notes.entries()) expect(await notes.nth(k).textContent()).toBe(note);
+
+      expect(offOrigin).toEqual([]);
+    });
+  }
+
+  // 04:3.6 (task 2.11): each candidate pick of the unknown-two-candidates card, run in the page,
+  // against the command line run of the same listing with npi set (the globalSetup's picks). The
+  // picks run in the setup's order, each after "Go back to the candidates" restored the card.
+  for (const [k, npi] of ["3000000067", "3000000075"].entries()) {
+    test(`unknown-two-candidates pick ${npi}: the page result equals the command line, byte for byte (04:3.6, 04:5.4, 04:5.6)`, async () => {
+      const run = index!.picks.find((r) => r.npi === npi);
+      expect(run, `the globalSetup ran the pick of ${npi}`).toBeDefined();
+      const oracleText = readFileSync(run!.oracle, "utf8");
+      const cli = JSON.parse(oracleText) as CheckResult;
+      const words = pageContent.candidates as Record<string, string>;
+      const card = page.locator('[data-listing-id="unknown-two-candidates"]');
+      await expect(card).toHaveCount(1);
+      await expect(card.locator('[data-field="candidates-prompt"]')).toHaveText(words.prompt!.replace("{total}", "2"));
+
+      const pick = card.locator(`[data-candidate-npi="${npi}"] [data-action="pick-candidate"]`);
+      await expect(pick).toHaveCount(1);
+      await expect(pick).toHaveText(words.pick!);
+      await pick.click();
+
+      const tappedCount = demo.listings.length + k + 1;
+      await expect
+        .poll(async () => page.evaluate(() => (window as unknown as { __parityTapped: string[] }).__parityTapped.length), {
+          timeout: 60_000,
+          message: `the result message of the pick of ${npi}`,
+        })
+        .toBe(tappedCount);
+      const raw = await page.evaluate(() => (window as unknown as { __parityTapped: string[] }).__parityTapped.slice());
+      const message = JSON.parse(raw[tappedCount - 1]!) as Tapped;
+      expect((message.result as { npi?: unknown }).npi).toBe(npi);
+      expect(canonicalJson(message.result)).toBe(oracleText);
+
+      // On screen: the command line label and score, and the 04:5.4 sentence, chosen from the manifest.
+      await expect(card).toHaveAttribute("data-picked-npi", npi);
+      expect((await card.locator('[data-field="label"]').textContent()) ?? "").toMatch(new RegExp(`(^|[^A-Z_])${cli.label}([^A-Z_]|$)`));
+      expect(integersIn((await card.locator('[data-field="score"]').textContent()) ?? "")).toEqual([String(cli.score)]);
+      await expect(card.locator('[data-field="pick-outcome"]')).toHaveText(words.notRecorded!.replace("{npi}", npi));
+
+      // 04:5.6: going back restores the candidates with no new check.
+      const back = card.locator('[data-action="back-to-candidates"]');
+      await expect(back).toHaveText(words.back!);
+      await back.click();
+      await expect(card.locator("[data-candidate-npi]")).toHaveCount(2);
+      await expect(card).not.toHaveAttribute("data-picked-npi", /.*/);
+      expect(await page.evaluate(() => (window as unknown as { __parityTapped: string[] }).__parityTapped.length)).toBe(tappedCount);
 
       expect(offOrigin).toEqual([]);
     });

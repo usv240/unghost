@@ -1,5 +1,47 @@
 {
   "title": "Unghost: find ghost therapist listings",
   "h1": "Find ghost therapist listings",
-  "checkDirectory": "Check the directory"
+  "checkDirectory": "Check the directory",
+  "cardsHeading": "The demo directory",
+  "progress": "Checked {n} of {total} listings",
+  "notChecked": "Not checked yet",
+  "checking": "Checking this listing",
+  "checkFailed": "The check could not finish for this listing.",
+  "checkerFailed": "The checker could not load, so no listing was checked. The listings shown are still the demo listings.",
+  "demoFailed": "The demo listings could not be loaded from this site. Reload the page to try again.",
+  "listing": {
+    "npi": "NPI {npi}",
+    "lastUpdated": "Last updated {date}",
+    "accepting": "New patients, as listed: {accepting}"
+  },
+  "card": {
+    "score": "Ghost Score {score}",
+    "firedCount": {
+      "one": "{count} reason found",
+      "other": "{count} reasons found"
+    },
+    "showReasons": "Show the reasons",
+    "hideReasons": "Hide the reasons",
+    "noNpi": "No NPI shown"
+  },
+  "candidates": {
+    "prompt": "{total} candidates, pick or skip",
+    "pick": "Check with this NPI",
+    "skip": "Skip",
+    "back": "Go back to the candidates",
+    "picked": "Checked with the NPI you picked, {npi}.",
+    "notRecorded": "This demo has no recorded registry reply for NPI {npi}, so it cannot check it. The page does not contact the registry."
+  },
+  "panel": {
+    "points": "{points} points",
+    "sourceDate": "Record version of {date}",
+    "noRecord": "No record was used for this reason.",
+    "origin": {
+      "replayFile": "from the recorded file {file}",
+      "storedListing": "the listing as shown",
+      "built": "built in your browser from {file}",
+      "builtSourceSha256": "source file SHA-256 {sha}",
+      "unnamed": "This page cannot name the file this hash came from."
+    }
+  }
 }

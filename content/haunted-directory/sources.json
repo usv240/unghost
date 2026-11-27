@@ -1,0 +1,8 @@
+{
+  "nppes-api": "the federal provider registry (NPPES API)",
+  "nppes-deactivation": "the federal list of deactivated NPIs (NPPES Deactivation File)",
+  "nucc-taxonomy": "the taxonomy classes (synthetic codes in place of the NUCC code set)",
+  "listing": "the listing as shown",
+  "state-licence": "the state license records (state licensing board files)",
+  "directory": "the insurer's whole directory (every listing in the issuer's directory file)"
+}

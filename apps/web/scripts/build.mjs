@@ -20,12 +20,12 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { loadSiteContent } from "./content.mjs";
 import { formatFindings, runGates } from "./gates.mjs";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const distDir = `${webRoot}dist/`;
-const pageContentPath = `${repoRoot}content/haunted-directory/page.json`;
 const demoDir = join(repoRoot, "fixtures", "check-demo");
 const pipelineDir = join(repoRoot, "services", "pipeline");
 const vendorDir = join(webRoot, "vendor");
@@ -63,17 +63,15 @@ function escapeHtml(text) {
     .replaceAll("'", "&#39;");
 }
 
-async function readPageContent() {
-  const page = JSON.parse(await readFile(pageContentPath, "utf8"));
-  for (const key of ["title", "h1"]) {
-    if (typeof page[key] !== "string" || page[key].trim() === "") {
-      throw new Error(`content/haunted-directory/page.json: "${key}" must be a non-empty string`);
-    }
-  }
+// Task 2.10: every page string from content/haunted-directory/, checked by the loader, which
+// fails the build on a missing entry (04:2.11, 04:7.6).
+async function readSiteContent() {
+  const site = await loadSiteContent(repoRoot);
+  const { page } = site;
   if ([...page.h1].length > H1_MAX_CHARS) {
     throw new Error(`content/haunted-directory/page.json: "h1" is longer than ${H1_MAX_CHARS} characters (04:9.1)`);
   }
-  return page;
+  return site;
 }
 
 function indexHtml(page) {
@@ -343,7 +341,8 @@ async function copyInto(fromDir, names, toDir) {
 
 async function main() {
   const started = Date.now();
-  const page = await readPageContent();
+  const site = await readSiteContent();
+  const { page } = site;
   const buildConfig = JSON.parse(await readFile(join(webRoot, "build.config.json"), "utf8"));
   const lock = await readEngineLock();
   const commit = git(["rev-parse", "HEAD"]);
@@ -360,6 +359,7 @@ async function main() {
   await build({
     entryPoints: [`${webRoot}src/main.ts`],
     outfile: `${distDir}main.js`,
+    define: { __SITE_CONTENT__: JSON.stringify(site) },
     bundle: true,
     format: "esm",
     target: "es2022",
