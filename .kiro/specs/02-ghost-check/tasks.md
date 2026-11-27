@@ -301,10 +301,8 @@ How to work through it:
     - _Requirements: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6, 02:13.7, 02:13.8, 02:13.9, 02:13.10, 02:13.11, 02:13.12, 02:13.21, 02:13.22, 02:13.23_
     - _Properties: P2.17, P2.18_
     - Notes, Nov 26, 2026 (review changes, run with HYPOTHESIS_PROFILE=ci):
-      - Red: 	est_a_request_npi_that_starts_with_1_or_2_is_refused (new) failed with an assertion: the replay run exited 0 instead of 2, because load_replay does not yet check the 
-umber= NPI. 11.2 fixes it.
-      - Already green when written, so no Red was seen: the 02:13.9 live marker assertion (the Nov 22 test already read 
-un-kind.json); the classes-file rows of 02:13.12 (missing file, SHA-256 mismatch, a code not starting SYN), already covered by the Nov 22 tests; the new 02:13.22 test 	est_a_replay_run_needs_no_aws_credentials, which replaces the repository fingerprint test; and 	est_every_synthetic_npi_passes_the_check_digit_and_starts_with_3.
+      - Red: test_a_request_npi_that_starts_with_1_or_2_is_refused (new) failed with an assertion: the replay run exited 0 instead of 2, because load_replay does not yet check the number= NPI. 11.2 fixes it.
+      - Already green when written, so no Red was seen: the 02:13.9 live marker assertion (the Nov 22 test already read run-kind.json); the classes-file rows of 02:13.12 (missing file, SHA-256 mismatch, a code not starting SYN), already covered by the Nov 22 tests; the new 02:13.22 test test_a_replay_run_needs_no_aws_credentials, which replaces the repository fingerprint test; and test_every_synthetic_npi_passes_the_check_digit_and_starts_with_3.
       - P2.18 now uses max_examples=10 under ci and 5 under dev, still marked slow.
       - The bullet above about 3000000010 and 3000000020 was checked: neither string occurs in strategies_02.py or anywhere else in the code. SYN_NPI is built with luhn_npi and gives 3000000018 to 3000000083, all valid, so no NPI was replaced; the new example guards it.
       - Rest of spec 02 at -m "not slow": 138 passed (the one Red test deselected).
@@ -320,12 +318,10 @@ un-kind.json); the classes-file rows of 02:13.12 (missing file, SHA-256 mismatch
     - _Requirements: 02:13.1, 02:13.2, 02:13.3, 02:13.4, 02:13.5, 02:13.6, 02:13.7, 02:13.8, 02:13.9, 02:13.10, 02:13.11, 02:13.12, 02:13.21, 02:13.22, 02:13.23_
     - _Properties: P2.17, P2.18, P2.1 to P2.16 (unchanged)_
     - Notes, Nov 26, 2026 (review changes, run with HYPOTHESIS_PROFILE=ci):
-      - Green: load_replay now refuses a request URL whose 
-umber= value starts with 1 or 2 (_refuse_issued_npi in check/replay.py), naming 
-equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1_or_2_is_refused passes.
+      - Green: load_replay now refuses a request URL whose number= value starts with 1 or 2 (_refuse_issued_npi in check/replay.py), naming requests[i].url and not echoing the number. test_a_request_npi_that_starts_with_1_or_2_is_refused passes.
       - The classes-file refusals, LoadedReplay and write_run_kind(store, out, kind) were already in the Nov 22 code; no change was needed.
-      - 	est_replay.py without slow: 22 passed. P2.18 (-m slow): 1 passed in 13.0 s at max_examples=10. Spec 02 without slow: 139 passed, so P2.1 to P2.16 pass unchanged. uv run lint-imports: 1 contract kept, 0 broken.
-      - The Nov 22 code for 11.2 was committed with task 11.1 in 98027e3, because 	ask_commit.py stages everything.
+      - test_replay.py without slow: 22 passed. P2.18 (-m slow): 1 passed in 13.0 s at max_examples=10. Spec 02 without slow: 139 passed, so P2.1 to P2.16 pass unchanged. uv run lint-imports: 1 contract kept, 0 broken.
+      - The Nov 22 code for 11.2 was committed with task 11.1 in 98027e3, because task_commit.py stages everything.
   - [x] 11.3 Write the failing demo set tests
     - `properties/02-ghost-check/test_demo_set.py`, examples over the committed files only (they never regenerate into the repository), one function per check, docstring citing the criterion:
       - 02:13.15: every NPI field (listing `npi`, `results[].number`, `number=` in the replay manifest URLs, column A of the Deactivation File) passes the check digit and starts with neither 1 nor 2. NPIs are found by field, not by a 10-digit pattern, because phones are 10 digits too.
@@ -338,7 +334,7 @@ equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1
     - _Requirements: 02:13.2, 02:13.13, 02:13.14, 02:13.15, 02:13.16, 02:13.17, 02:13.18, 02:13.19, 02:13.20_
     - _Properties: none; requirement 13's demo set criteria are example tested (design, "Not property tested")_
     - Notes, Nov 26, 2026: properties/02-ghost-check/test_demo_set.py holds 15 tests (one per check, the six demo commands parametrized). It also checks the replay manifest's six request URLs against lookup_url, search_url and split_name (02:13.1, 02:13.15), and that the demo manifest's commands equal the design's six, character for character.
-      - Red (HYPOTHESIS_PROFILE=ci): 15 failed in 4.9 s. Fourteen fail with "fixtures/check-demo/... is missing: the demo set is not generated yet". 	est_the_synthetic_sidecar_form_is_accepted_only_under_check_demo fails because ixture_check.py still requires an https source_url under ixtures/check-demo/. The README test fails until 11.5.
+      - Red (HYPOTHESIS_PROFILE=ci): 15 failed in 4.9 s. Fourteen fail with "fixtures/check-demo/... is missing: the demo set is not generated yet". test_the_synthetic_sidecar_form_is_accepted_only_under_check_demo fails because fixture_check.py still requires an https source_url under fixtures/check-demo/. The README test fails until 11.5.
       - Names and streets are matched to the word Synthetic without regard to case, because NPPES replies write them in capitals.
   - [x] 11.4 Write the Demo_Generator and generate the demo set
     - `scripts/check_demo_synthetic.py`, as in the design's "Demo_Generator": every value a constant (`AS_OF = "2026-11-20T12:00:00Z"`, written as each sidecar's `created_at`); URLs from `lookup_url` and `search_url`, the search split from `split_name`; no network; JSON with `sort_keys`, `indent=2` and LF; CSV as bytes with LF; the Deactivation workbook written with `openpyxl` and the outer zip with `zipfile`.
@@ -349,9 +345,9 @@ equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1
     - _Requirements: 02:13.13, 02:13.14, 02:13.15, 02:13.16, 02:13.17, 02:13.18, 02:13.19_
     - _Properties: none; example tested (design, "Not property tested")_
     - Notes, Nov 26, 2026:
-      - scripts/check_demo_synthetic.py was run once with uv run python scripts/check_demo_synthetic.py and wrote 15 data files and 15 sidecars under ixtures/check-demo/. It refuses to write an NPI that fails the check digit or starts with 1 or 2.
-      - ixture_check.py gained check_synthetic_sidecar and check_check_demo_file; uv run python scripts/kiro/fixture_check.py reports "Checked 34 fixture file(s); no problems."
-      - Green (HYPOTHESIS_PROFILE=ci): 	est_demo_set.py 14 passed, 1 failed; the failure is the README test, which 11.5 fixes. One test defect was fixed on the way: the listing and reply globs also picked up the .source.json sidecars (12 files instead of 6), so they now skip sidecars. No assertion was relaxed.
+      - scripts/check_demo_synthetic.py was run once with uv run python scripts/check_demo_synthetic.py and wrote 15 data files and 15 sidecars under fixtures/check-demo/. It refuses to write an NPI that fails the check digit or starts with 1 or 2.
+      - fixture_check.py gained check_synthetic_sidecar and check_check_demo_file; uv run python scripts/kiro/fixture_check.py reports "Checked 34 fixture file(s); no problems."
+      - Green (HYPOTHESIS_PROFILE=ci): test_demo_set.py 14 passed, 1 failed; the failure is the README test, which 11.5 fixes. One test defect was fixed on the way: the listing and reply globs also picked up the .source.json sidecars (12 files instead of 6), so they now skip sidecars. No assertion was relaxed.
       - pii_lint.py --staged over the new files: no secrets or personal data.
   - [x] 11.5 Rewrite the root README and check one demo command offline
     - Rewrite `README.md`: what Unghost is, in 2 sentences; install with uv (`uv sync`); the section "Run a check offline" with the six demo commands in one fenced `text` block, copied character for character from the demo manifest, in its order; what the output means: the score, the label, each label in one plain sentence, the reasons with their status and source, "at least" for records-only results, and that `RECORDS_MATCH` means the records agree, not that the listing is verified; where the specs (`.kiro/specs/`), the hooks (`.kiro/hooks/`, `.kiro/README.md`) and the Kiro evidence log (`.kiro/EVIDENCE.md`) are. Keep the existing data sources, attribution and licence sections.
@@ -362,7 +358,7 @@ equests[i].url and not echoing the number. 	est_a_request_npi_that_starts_with_1
     - _Properties: none; example tested (design, "Not property tested")_
     - Notes, Nov 26, 2026:
       - README.md rewritten: what Unghost is, install with uv sync, "Run a check offline" with the six commands copied from demo-synthetic.json by script, what the output and each label mean, "at least" for records-only counts, that RECORDS_MATCH is not verified, where the specs, hooks and Kiro evidence log are, and the unchanged data sources, attribution and license sections.
-      - uv run python scripts/kiro/copy_lint.py README.md exit 0, and with no arguments exit 0. 	est_demo_set.py: 15 passed (HYPOTHESIS_PROFILE=ci), including the README test.
+      - uv run python scripts/kiro/copy_lint.py README.md exit 0, and with no arguments exit 0. test_demo_set.py: 15 passed (HYPOTHESIS_PROFILE=ci), including the README test.
       - Offline run not done. Asked to turn the network off for it, the user chose "Skip the offline run" on Nov 26, 2026. With the network on, uv run unghost check --listing fixtures/check-demo/listings/likely-ghost-synthetic.json --replay fixtures/check-demo --out <a new temporary folder> exited 0 and printed "Ghost Score 60 (LIKELY_GHOST). 10 reasons; see below." Whether uv run itself tries to reach the network with the network off is still unchecked, so design open question 4 stays open.
   - [x] 11.6 Run the suites and the lints, and extend the traceability
     - From the repository root, each as its own shell command:
