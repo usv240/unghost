@@ -44,6 +44,9 @@ cdk.out/
 apps/web/node_modules/
 apps/web/dist/
 apps/web/vendor/
+# Playwright run output (traces, error context); JUnit goes to reports/junit/
+apps/web/test-results/
+apps/web/playwright-report/
 # Design inspector screenshots (spec 04, 04:18.5); never committed
 .taste-skill/
 # OS and editors

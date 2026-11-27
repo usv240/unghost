@@ -7,6 +7,7 @@
 // replay-hashes.json and build-info.json. Downloads happen at build time only and are cached
 // under apps/web/vendor/ (gitignored). The page fetches nothing from another origin.
 // Task 2.3: scripts/gates.mjs runs last and fails the build on any finding.
+// Task 2.4: src/engine/worker.ts bundled into dist/worker.js.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
@@ -360,6 +361,17 @@ async function main() {
     outfile: `${distDir}main.js`,
     bundle: true,
     format: "esm",
+    target: "es2022",
+    minify: true,
+    legalComments: "none",
+    logLevel: "warning",
+  });
+  // The check engine worker, a classic worker script (it loads pyodide.js with importScripts).
+  await build({
+    entryPoints: [`${webRoot}src/engine/worker.ts`],
+    outfile: `${distDir}worker.js`,
+    bundle: true,
+    format: "iife",
     target: "es2022",
     minify: true,
     legalComments: "none",

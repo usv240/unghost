@@ -84,3 +84,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T02:20:24Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.1` | Task 2.1 done: Scaffold `apps/web` |
 | 2026-11-27T02:31:08Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.2` | Task 2.2 done: Build the engine payload into the site |
 | 2026-11-27T02:41:28Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.3` | Task 2.3 done: Build gates |
+| 2026-11-27T02:54:18Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.4` | Task 2.4 done: Write the failing check engine tests |
