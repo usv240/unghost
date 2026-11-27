@@ -1,0 +1,530 @@
+# Requirements Document
+
+Spec 04, haunted-directory.
+
+## Revision history
+
+| Revision | Date | Change | Status |
+|---|---|---|---|
+| 1 | Nov 26, 2026 | First draft. One static page in `apps/web` that runs the spec 02 check in the browser on the six synthetic demo listings of `fixtures/check-demo/`, in replay mode, plus one pasted listing. Source record `docs/sources/senate-finance-2023-secret-shopper.md` written for the two first-screen figures | Superseded by revision 2 |
+| 2 | Nov 26, 2026 | The 11 open questions of revision 1 closed (GitHub Pages only, a Pyodide spike first with shims and a build-time fallback, a spec 02 change for candidate replies and a structured deactivation date, measured budgets, a design inspector hook only if it fires, haunter viewports, no opening line, Medicare Advantage and the hearing date, refusal of real NPIs, in-memory evidence lines last). Added: no check before "Check the directory", the tombstone epitaph, the "How this was built" panel, no third-party request, the copy-rules hook pointed at `apps/web/` | Approved Nov 26, 2026 by the user |
+
+Numbering rule, as in spec 02: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired.
+
+## Introduction
+
+The Haunted Directory is one static web page. It shows the six synthetic demo listings of spec 02 (`fixtures/check-demo/`) as directory cards and runs the real spec 02 check on each of them in the visitor's browser. The check is the Python package `unghost.check`, run by Pyodide (Python compiled to WebAssembly) in replay mode (02:13.1 to 02:13.23): every reply from the federal provider registry (NPPES) comes from a recorded synthetic file, the check time is the replay manifest's `as_of` (Nov 20, 2026), and the taxonomy classes are the synthetic `SYN` codes. No NUCC data is loaded or shipped.
+
+The page opens as an ordinary directory: six solid cards, none checked. One button, "Check the directory", checks them in order. As each verdict lands, a ghost card turns translucent, a card whose NPI was deactivated becomes a tombstone whose epitaph is built from the cited record, and a card whose records match stays solid (requirement 4 and 8).
+
+The page has no server, no account, no API key and no network traffic other than loading its own static files, fonts and Pyodide included. A visitor can also paste one listing in the spec 02 listing form (02:1.1). A pasted listing whose NPI, or whose name search, has no recorded reply gets the label `UNKNOWN` with a plain reason. A pasted NPI that starts with 1 or 2 is refused before any check (04:6.10). The page never guesses an NPI from a name (product.md, "NPIs are never guessed from names").
+
+Who it is for: a person checking whether a therapist in their insurer's directory is real before they start calling, and a judge with three to five minutes (product.md, "The two visitors"). The page is a demonstration on synthetic data. It shows how a check works and what it proves; it does not check real listings. A "How this was built" panel shows, from the repository's own files, how the build went (requirement 19).
+
+What the page claims and what it does not. Labels are spec 02's labels, exactly: `GHOST`, `LIKELY_GHOST`, `RECORDS_MATCH` and `UNKNOWN`. `RECORDS_MATCH` means the records agree with the listing; it never means the listing was confirmed by anyone (decision 0003). A records-only result is a lower bound on ghosts.
+
+Two phases. Two criteria groups depend on the spec 02 change (glossary): picking a candidate (requirement 5) and the tombstone date (requirement 4). Until the spec 02 change lands, picking a candidate shows the refusal of 04:5.4 and the tombstone shows no date (04:4.12). After it lands, picking shows a resolved check (04:5.8) and the tombstone shows the date (04:4.13). Both phases have their own criteria, so each is testable when it applies.
+
+Inputs read for revision 1: every steering file; decisions 0001, 0002 and 0003; `docs/methodology.md`; `README.md`; `.kiro/agents/haunter.md`; the hooks in `.kiro/hooks/`; `scripts/kiro/evidence.py`; spec 02's requirements, design and tasks (requirement 13, "Replay mode and the demo set", "Demo listings and expected outcomes", task 11); the demo set under `fixtures/check-demo/`; and the import lines of every module under `services/pipeline/src/unghost/`. Added for revision 2: `.kiro/EVIDENCE.md` (its row format and kinds), `scripts/kiro/copy_lint.py`, `scripts/kiro/pii_lint.py`, `.kiro/hooks/copy-rules.json`, the "Revision history" tables of every spec document, `.gitignore`, and `git remote -v` (no remote).
+
+Facts from the demo set this spec relies on, as committed on Nov 26, 2026 (before the spec 02 change):
+
+| Demo listing | NPI | Recorded reply | Spec 02 result (design, "Demo listings") |
+|---|---|---|---|
+| `ghost-deactivated` | 3000000018 | empty, and in the Deactivation File as `03/14/2025` | 90, `GHOST`, `npi_deactivated` fired |
+| `ghost-no-such-provider` | 3000000026 | empty, in no file | 90, `GHOST`, `no_such_provider` fired |
+| `ghost-specialty-mismatch` | 3000000034 | active, code `SYNNM0001X` | 90, `GHOST`, `specialty_mismatch` fired |
+| `likely-ghost` | 3000000042 | active, other address and phone, old record | 60, `LIKELY_GHOST` |
+| `records-match` | 3000000059 | active, matching | 0, `RECORDS_MATCH` |
+| `unknown-two-candidates` | none | one name search with 2 active records, 3000000067 and 3000000075 | 0, `UNKNOWN`, resolution `ambiguous`, both candidates listed |
+
+The replay manifest records 6 request URLs: lookups by number for 3000000018, 3000000026, 3000000034, 3000000042 and 3000000059, and one name search (`first_name=jordan&last_name=synthetic&state=OR`). It records no lookup by number for the two candidates 3000000067 and 3000000075. So with the demo set as committed, picking either candidate gives `UNKNOWN` by 04:5.4. The spec 02 change adds both lookups (decision 3 of revision 2).
+
+Citation forms follow `testing.md`: criterion `04:3.2` is requirement 3, criterion 2 of this spec. Spec 02 criteria are cited as `02:x.y`.
+
+## Glossary
+
+Plain word first, the technical term second, as `copy.md` asks.
+
+- **Haunted_Directory**: the page this spec builds, a static web app under `apps/web/`, hosted on GitHub Pages.
+- **Check_Engine**: the in-browser checker: Pyodide (Python in the browser, compiled to WebAssembly) running the `unghost` package from `services/pipeline` in replay mode, with the replay set.
+- **Ghost_Guide**: the small ghost on the page that names the one next step for the current state, in a speech line.
+- **Report_Builder**: the part of the page that writes the plain-text report of 04:10 in the browser.
+- **Paste_Reader**: the part of the page that reads a pasted listing and validates it before the Check_Engine sees it.
+- **Listing_Card**: one directory card on the page, showing one listing and its verdict.
+- **Reason_Panel**: the expanded view of a Listing_Card that lists every reason of its result.
+- **Build_Panel**: the section "How this was built" of requirement 19, filled at build time from repository files.
+- **Web_Build**: the build of `apps/web` into static files, and the GitHub Actions workflow that builds, tests and deploys them.
+- **Design_Inspector_Hook**: the Kiro agent hook `.kiro/hooks/design-inspector.kiro.hook` with the `userTriggered` trigger of requirement 18, which exists only in branch A of 04:18.9.
+- **Design_Inspector_Run**: one design review run of the haunter agent under requirement 18, started by the Design_Inspector_Hook (branch A) or by hand with the documented command (branch B).
+- **firing attempt**: the one attempt of 04:18.9 to fire the Design_Inspector_Hook by hand in this Kiro install and see it run.
+- **spike**: the first task of spec 04: load the replay check path in Pyodide, try the shims of 04:1.9, and measure the engine payload and the check times. Its result and measurements are recorded in the spec 04 design.
+- **build-time fallback**: the mode of 04:1.14, used only if the spike fails and a decision record says so, in which the real CLI computes every verdict when the page is built.
+- **spec 02 change**: spec 02 requirements revision 8 and design revision 7, which add two recorded lookups by number (3000000067 and 3000000075) to the demo set and a structured deactivation date to the `npi_deactivated` reason. It is written and approved before any code, built test first, and its demo files are regenerated once.
+- **deactivated_on**: placeholder name, used in this spec, for the structured deactivation date (ISO 8601, `YYYY-MM-DD`) the spec 02 change adds to the `npi_deactivated` reason. Spec 02 requirements revision 8 fixes the real name; this spec follows it.
+- **epitaph**: the text on a tombstone card, built only from fixed words and the cited record (04:4.12, 04:4.13).
+- **listing**: one provider at one address in one directory, as product.md defines it; here, an object in the spec 02 listing form (02:1.1).
+- **ghost**: a listing the records show to be wrong (product.md). Never "fake" or "fraud".
+- **issuer**: the insurance company, as product.md defines it.
+- **verdict**: the label and score of one spec 02 result (02:8), with its reasons.
+- **reason**: one entry of the result's `reasons[]` (02:9.1): `signal`, `status`, `points`, `source`, `source_record_ref` and `detail`.
+- **demo listing**: one of the six listings under `fixtures/check-demo/listings/`, with its command in `fixtures/check-demo/demo-synthetic.json` (the demo manifest).
+- **demo command**: the command the demo manifest gives for a demo listing (02:13.19).
+- **replay set**: the files the Check_Engine reads in replay mode, copied unchanged from `fixtures/check-demo/`: the replay manifest `replay-synthetic.json`, the recorded replies it names (five before the spec 02 change, seven after), `taxonomy-classes-synthetic.csv` and `deactivation-synthetic.zip`.
+- **recorded request**: a request URL listed in the replay manifest (02:13.1).
+- **pasted listing**: a listing the visitor pastes into the page as JSON text.
+- **candidate**: one entry of `resolution.candidates` in a result whose resolution status is `ambiguous`, with `npi` and `name` (02:5.6).
+- **evidence hash**: the SHA-256 in a reason's `source_record_ref` entry (02:9.2), the hash of the exact stored bytes the reason was based on. In the browser those bytes are files of the replay set or the stored listing.
+- **evidence chain**: the append-only, hash-linked product record (data-rules.md). The Check_Engine writes one in memory for each check, as the spec 02 code does, and the page discards it; it is never the product evidence chain in S3.
+- **Kiro evidence log**: `.kiro/EVIDENCE.md`, written only by hooks through `scripts/kiro/evidence.py`. Each entry is one table row `| timestamp (UTC) | kind | reference | one sentence |`, with kind one of `spec`, `property`, `hook`, `crew`, `pbt-failure`, `surface` and `task`.
+- **spec revision row**: one row of the table under the heading "Revision history" in a `.kiro/specs/*/requirements.md`, `design.md` or `tasks.md` file, whose first cell is a whole number.
+- **UI date form**: a date written as "Nov 7, 2026" (copy.md): fixed English month abbreviation, day without a leading zero, comma, year.
+- **world number**: a number on the page that describes the world outside the check, such as a rate, a count of calls, plans, states, listings or people, an amount of money, or a legal time limit. Scores, points, NPIs, dates of a listing or record, counts of reasons or candidates, byte sizes, version numbers and the Build_Panel counts of requirement 19 (which count lines in repository files) are check output, build facts or identifiers, not world numbers.
+- **first screen**: what a visitor sees at the top of the page, without scrolling, at the viewport widths of 04:14.10.
+- **own origin**: the scheme, host and port the page was loaded from.
+- **third-party origin**: any origin other than the own origin.
+- **engine payload**: every file fetched to make the Check_Engine ready: the Pyodide runtime, the Python standard library, the wheels and Pyodide packages it installs and the replay set.
+- **engine state**: one of `loading`, `ready`, `checking` and `failed`.
+- **page state**: one of the states listed in 04:8.1.
+- **live region**: an element that screen readers announce when its text changes (`aria-live`).
+
+## Requirements
+
+### Requirement 1: Run the spec 02 check in the browser
+
+**User Story:** As a judge, I want the page to run the same check the command line runs, so that what I see is the product, not a recording of it.
+
+#### Acceptance criteria
+
+1. THE Check_Engine SHALL run the `unghost` package built from `services/pipeline/src/unghost/` at the commit the page was built from, with no change to its Python source for the browser.
+2. THE Check_Engine SHALL run each check through the same entry point a demo command uses, `unghost.cli.main.main`, with the arguments `--listing`, `--replay`, `--out` and `--json`, plus `--deactivation-file` exactly when 04:1.3 or 04:1.4 calls for it.
+3. WHEN the Check_Engine checks a demo listing, THE Check_Engine SHALL pass the arguments of that listing's demo command, with only the paths changed to the in-browser copies of the same files and `--json` added.
+4. WHEN the Check_Engine checks a pasted listing, THE Check_Engine SHALL pass `--deactivation-file` with the replay set's `deactivation-synthetic.zip`, so that "NPI deactivated" and "no such provider" can be checked for a recorded empty reply.
+5. THE Check_Engine SHALL use for each check a new, empty, in-memory directory as `--out`, and SHALL discard it when the result has been read.
+6. WHEN the Check_Engine starts, THE Check_Engine SHALL compare the SHA-256 of every replay set file with the value the replay manifest records for it (`requests[].sha256`, `classes.sha256`) and with the SHA-256 of the same file in `fixtures/check-demo/` recorded by the Web_Build, and IF any differs, THEN THE Check_Engine SHALL enter the engine state `failed` with the file named.
+7. THE Check_Engine SHALL run on a Pyodide release whose Python version satisfies `requires-python` in `services/pipeline/pyproject.toml` (currently `>=3.12,<3.13`), pinned to one exact version in the Web_Build lockfile.
+8. THE Check_Engine SHALL install only the Python packages the replay check path imports, each pinned to an exact version with its SHA-256 in a lockfile, and SHALL NOT install `boto3`, `botocore` or `pyarrow`.
+9. IF a module that the replay check path imports cannot be imported under Pyodide, or a function it calls is missing in Pyodide's in-memory file system (for example `os.link`, used by `LocalBlobStore.put_if_absent`), THEN THE Web_Build SHALL provide it through an import shim that is listed by module and function name in the spec 04 design, and THE parity test of requirement 3 SHALL pass with every shim in place. (Changed in revision 2: missing functions such as `os.link` are shimmed too, so the check stays on the demo command path of 04:1.2.)
+10. THE Check_Engine SHALL run in a Web Worker, so that the page's controls keep responding to input while a check runs.
+11. THE Check_Engine SHALL load `ssl` and `urllib3` as Pyodide packages, because `unghost.common.http_safe` imports them at module level on the replay check path. (Added in revision 2.)
+12. IF the engine payload measured in the spike exceeds the budget of 04:16.5, THEN THE Web_Build SHALL replace the `ssl` package with an import shim listed in the spec 04 design, and SHALL keep loading it as a Pyodide package otherwise. (Added in revision 2.)
+13. THE spec 04 design SHALL record the result of the spike: whether the replay check runs through `unghost.cli.main.main` under Pyodide, the shims it needed, the engine payload size transferred with compression, the time to engine `ready` and the time of each demo check. (Added in revision 2.)
+14. IF the spike shows that the replay check cannot run through `unghost.cli.main.main` under Pyodide even with the shims of 04:1.9, and a decision record in `docs/decisions/` records that result, THEN THE Web_Build SHALL compute every result the page shows (the six demo checks and each candidate pick of requirement 5) by running the real CLI at build time on the same commands, and SHALL ship those results as static files in place of the Check_Engine. (Added in revision 2.)
+15. WHILE the page shows results from the build-time fallback, THE Haunted_Directory SHALL label each result "Computed at build time by the same engine", and SHALL show no text, progress sentence or control that says a check runs in the browser. (Added in revision 2.)
+16. WHILE the page shows results from the build-time fallback, THE Haunted_Directory SHALL show the controls of 04:6.1 as unavailable with the sentence "Checking a pasted listing needs the checker in your browser. This build computed its results ahead of time, so it cannot check a new listing." (Added in revision 2.)
+17. WHILE the page shows results from the build-time fallback, THE parity test of requirement 3 SHALL compare each shipped result with a fresh run of the same command, byte for byte in canonical JSON (RFC 8785). (Added in revision 2.)
+
+### Requirement 2: Show the verdict and its reasons
+
+**User Story:** As a patient, I want to see what the check found, why, and from which public record, in plain words, so that I can trust the result or check it myself.
+
+#### Acceptance criteria
+
+1. WHEN a check returns a result, THE Listing_Card SHALL show the result's `label` as a plain label ("Ghost", "Likely ghost", "Records match" or "Unknown") together with the exact spec 02 value (`GHOST`, `LIKELY_GHOST`, `RECORDS_MATCH` or `UNKNOWN`).
+2. WHEN a check returns a result, THE Listing_Card SHALL show the result's `score` as "Ghost Score {score}" with the score as an integer from 0 to 100.
+3. THE Haunted_Directory SHALL take the label, score and every reason shown from the result the Check_Engine returned, and SHALL compute no label, score or reason itself.
+4. WHEN the Reason_Panel of a result is open, THE Reason_Panel SHALL list every reason of the result, in the result's order, 10 for every spec 02 result.
+5. FOR EACH reason, THE Reason_Panel SHALL show a plain name for its `signal` (for example "The NPI was deactivated" for `npi_deactivated`), the status in words ("Found" for `fired`, "Clear" for `clear`, "Not checked" for `not_checked`, "Does not apply" for `not_applicable`), the points it added, and its `detail` sentence as spec 02 wrote it.
+6. FOR EACH reason, THE Reason_Panel SHALL show its public source in plain words with the technical name second: "the federal provider registry (NPPES API)" for `nppes-api`, "the federal list of deactivated NPIs (NPPES Deactivation File)" for `nppes-deactivation`, "the taxonomy classes (synthetic codes in place of the NUCC code set)" for `nucc-taxonomy`, and "the listing as shown" for `listing`.
+7. FOR EACH reason that cites a record, THE Reason_Panel SHALL show the date of the source version it cites in the UI date form, and FOR EACH reason that cites no record, THE Reason_Panel SHALL say in words that no record was used and why, taken from the reason's `detail`.
+8. FOR EACH entry of a reason's `source_record_ref`, THE Reason_Panel SHALL show the evidence hash, with the full 64 hexadecimal characters in the text available to assistive technology and to copy, and the name of the replay set file whose bytes have that SHA-256, or "the listing as shown" for the stored listing.
+9. FOR EACH evidence hash a demo listing's result shows, THE Haunted_Directory SHALL show only a SHA-256 that equals the SHA-256 of a file in `fixtures/check-demo/` or of the stored listing, so that a visitor can recompute it from the repository.
+10. WHEN a result carries `notes`, THE Reason_Panel SHALL show every note, including the replay note of 02:13.8 ("These NPPES replies are recorded synthetic data, checked as of Nov 20, 2026; no network was used.").
+11. THE Haunted_Directory SHALL show the signal names, status words and source names of 04:2.5 and 04:2.6 from copy files under `content/`, one entry per `signal`, `status` and `source` value spec 02 defines.
+12. WHERE the Technical view of design-system.md ("Simple and Technical") is on, THE Reason_Panel SHALL also show each reason's `signal`, `status` and `source` values, the `source_record_ref` keys, and the result's `versions` and `source_versions`.
+
+### Requirement 3: Same answer as the command line
+
+**User Story:** As a judge, I want proof that the page and `unghost check` agree on every demo listing, so that the page cannot drift into a different product.
+
+#### Acceptance criteria
+
+1. FOR EACH of the six demo listings, THE parity test SHALL run the demo command with `--json` added and SHALL run the same listing in the built Haunted_Directory in a headless browser, and SHALL pass only WHEN the two results are byte-identical in canonical JSON (RFC 8785).
+2. FOR EACH of the six demo listings, THE parity test SHALL also assert that the label, the score and, for every reason, the `signal`, `status`, `points`, `source`, `detail` and every evidence hash shown on the page equal those of the command line result.
+3. FOR EACH of the six demo listings, THE parity test SHALL assert that the label and score equal `expected_label` and `expected_score` in the demo manifest.
+4. THE parity test SHALL run in CI on every push and pull request, against the files the Web_Build produced, with every request to an origin other than the own origin failing the test.
+5. IF the parity test fails, THEN THE Web_Build SHALL fail and SHALL NOT deploy.
+6. FOR EACH candidate of the `unknown-two-candidates` demo listing, THE parity test SHALL run the CLI on that listing with `npi` set to the candidate's NPI, run the same pick in the built Haunted_Directory, and pass only WHEN the two results are byte-identical in canonical JSON, before and after the spec 02 change. (Added in revision 2.)
+
+### Requirement 4: Directory cards that show the verdict without hiding it
+
+**User Story:** As a patient, I want each card to look like what the records say about it, so that I can scan the directory and see which listings to doubt.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL show the six demo listings as six Listing_Cards, each with the listing as shown: name, specialty, address, phone, state, NPI or "No NPI shown", and, when given, the last update date in the UI date form and the accepting status.
+2. WHEN a result has label `GHOST`, THE Listing_Card SHALL render its card surface translucent and drifting, as the ghost state of design-system.md ("Listing card states"), with its label, score and the reason that fired.
+3. WHEN a result has label `GHOST` and the `npi_deactivated` reason fired, THE Listing_Card SHALL render as a tombstone carrying the epitaph of 04:4.12 or 04:4.13. (Changed in revision 2: the date comes from the structured field of the spec 02 change, not from a Deactivation File row the page reads.)
+4. WHEN a result has label `LIKELY_GHOST`, THE Listing_Card SHALL render in the likely ghost state of design-system.md, less translucent than a ghost, with its label, score and every reason that fired.
+5. WHEN a result has label `RECORDS_MATCH`, THE Listing_Card SHALL render opaque and still with no accent and the label "Records match", as design-system.md and decision 0003 require.
+6. WHEN a result has label `UNKNOWN`, THE Listing_Card SHALL render in the unknown state of design-system.md and say why in one plain sentence taken from the result.
+7. THE Listing_Card SHALL carry the label as a word in every state, so that translucency, drift, the tombstone shape and color never carry a verdict alone.
+8. THE Listing_Card SHALL apply translucency and drift to the card surface only, and SHALL keep every text on the card at a contrast of at least 4.5:1, as design-system.md ("Accessibility") requires.
+9. WHEN a visitor activates a Listing_Card's control "Show the reasons", THE Listing_Card SHALL open its Reason_Panel, and WHEN the visitor activates "Hide the reasons", THE Listing_Card SHALL close it.
+10. THE Haunted_Directory SHALL use only the tokens and rules of `.kiro/steering/design-system.md`: `--accent` only as a fill for the one primary action (the Verified state does not occur on this page, because no call outcome exists), `--accent-line` for accent lines and text, `--radius` 0, no gradients, glass, resting shadows, hairline boxes, pill navigation or eyebrow labels.
+11. WHEN the verdict of a ghost card lands during the checks started by "Check the directory", THE Haunted_Directory SHALL fade that card with the signature move of design-system.md (400 ms, `--ease-in-out`, opacity plus a 2 px blur), one card at a time, in the order the verdicts land. (Changed in revision 2: the move follows the visitor's action, not the engine becoming ready.)
+12. WHILE the `npi_deactivated` reason of a result carries no `deactivated_on` value (before the spec 02 change), THE Listing_Card SHALL show the epitaph exactly "Deactivated, per the CMS Deactivation File. Still listed." (Added in revision 2.)
+13. WHEN the `npi_deactivated` reason of a result carries a `deactivated_on` value (after the spec 02 change), THE Listing_Card SHALL show the epitaph exactly "Deactivated {date}, per the CMS Deactivation File. Still listed.", with {date} the `deactivated_on` value in the UI date form ("Deactivated Mar 14, 2025, per the CMS Deactivation File. Still listed." for the `ghost-deactivated` demo listing). (Added in revision 2.)
+14. THE Haunted_Directory SHALL build the epitaph only from the fixed words of 04:4.12 or 04:4.13 and the `deactivated_on` value of the cited reason, SHALL parse no `detail` sentence, SHALL read no Deactivation File row itself, and SHALL add no word about a person. (Added in revision 2.)
+15. WHILE a demo listing has not been checked, THE Listing_Card SHALL render opaque and still, as an ordinary directory card with no verdict state, so that the six cards look like an ordinary directory before "Check the directory" is activated. (Added in revision 2.)
+16. WHEN the verdict of a demo listing lands, THE Listing_Card SHALL change from the unchecked card of 04:4.15 to the state of its label: translucent for `GHOST`, a tombstone for `GHOST` with `npi_deactivated` fired, the likely ghost state for `LIKELY_GHOST`, the unknown state for `UNKNOWN`, and unchanged opaque and still for `RECORDS_MATCH`. (Added in revision 2.)
+17. WHERE the visitor's system asks for reduced motion, THE Listing_Card SHALL show the end state of 04:4.16 at once when its verdict lands, with the same label, score, reasons and epitaph as with motion. (Added in revision 2.)
+
+### Requirement 5: Two candidates, pick or skip
+
+**User Story:** As a patient whose listing shows no NPI and a common name, I want to see the candidates and choose, so that the page never checks the wrong person for me.
+
+#### Acceptance criteria
+
+1. WHEN a result has resolution status `ambiguous`, THE Listing_Card SHALL say "{total} candidates, pick or skip", list every candidate in `resolution.candidates` with its name and NPI, and offer one control "Check with this NPI" per candidate and one control "Skip".
+2. THE Haunted_Directory SHALL choose no candidate itself, and SHALL show no score, label or reason computed from a candidate's record before the visitor picks one.
+3. WHEN the visitor picks a candidate whose lookup by number is a recorded request, THE Check_Engine SHALL rerun the check on the same listing with `npi` set to that candidate's NPI, and THE Listing_Card SHALL show the new result and say "Checked with the NPI you picked, {npi}."
+4. WHEN the visitor picks a candidate whose lookup by number is not a recorded request, THE Check_Engine SHALL rerun the check on the same listing with `npi` set to that candidate's NPI, which spec 02 answers with `UNKNOWN` (`NOT_RECORDED`, 02:13.3), and THE Listing_Card SHALL say "This demo has no recorded registry reply for NPI {npi}, so it cannot check it. The page does not contact the registry."
+5. WHEN the visitor activates "Skip", THE Listing_Card SHALL keep the `UNKNOWN` result unchanged and THE Ghost_Guide SHALL name the next step of 04:7.5 for `UNKNOWN`.
+6. WHEN a rerun of 04:5.3 or 04:5.4 completes, THE Listing_Card SHALL offer "Go back to the candidates", which restores the `ambiguous` result without a new check.
+7. WHILE the replay set records no lookup by number for 3000000067 and 3000000075 (before the spec 02 change), THE Haunted_Directory SHALL answer a pick of either candidate by 04:5.4. (Added in revision 2.)
+8. WHEN the replay set records the lookups by number for 3000000067 and 3000000075 (after the spec 02 change), THE Haunted_Directory SHALL answer a pick of either candidate by 04:5.3, with one candidate's result labelled `RECORDS_MATCH` and the other's labelled otherwise, each equal to the expected label and score the spec 02 change records in the demo manifest. (Added in revision 2.)
+
+### Requirement 6: Paste one listing
+
+**User Story:** As a curious visitor, I want to paste a listing of my own making and see the check run on it, so that I can test the rules, and I want the page to say plainly when it has no record to check against.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL offer a text field labelled "Paste a listing as JSON", with the spec 02 listing form shown beside it as an example built from a demo listing, and a control "Check this listing".
+2. WHEN the visitor activates "Check this listing", THE Paste_Reader SHALL accept the text only if it is at most 16,384 bytes in UTF-8, is valid JSON, is one object, has only keys from `name`, `specialty`, `address`, `phone`, `state`, `npi`, `last_updated_on` and `accepting`, and has only strings, numbers, booleans or `null` as values.
+3. IF the pasted text fails 04:6.2, THEN THE Paste_Reader SHALL run no check and SHALL show what was wrong with its location: the byte count and the limit, the line and column of a JSON syntax error, the unknown key, or the key whose value is an object or an array.
+4. WHEN a pasted listing passes 04:6.2 and 04:6.10, THE Check_Engine SHALL check it by 04:1.4 and THE Haunted_Directory SHALL show the result in a Listing_Card as for a demo listing. (Changed in revision 2: 04:6.10 is checked first.)
+5. WHEN a pasted listing's NPI is valid by 02:1.2 and its lookup by number is not a recorded request, THE Listing_Card SHALL show the result spec 02 returns (`UNKNOWN`, with the registry signals not checked, `NOT_RECORDED`) and say "This demo has no recorded registry reply for NPI {npi}, so it cannot check it. The page does not contact the registry."
+6. WHEN a pasted listing has no valid NPI and its name search is not a recorded request, THE Listing_Card SHALL show the result spec 02 returns (`UNKNOWN`, resolution `failed`, `NOT_RECORDED`) and say "This demo has no recorded registry search for this name and state, so it cannot look up an NPI. It will not guess one from the name."
+7. THE Paste_Reader SHALL treat the pasted text as untrusted input (security.md, "Untrusted input"): THE Haunted_Directory SHALL insert every pasted value and every value of a result into the page as text, never as HTML, markup, a URL or a style.
+8. WHEN a pasted listing is checked, THE Haunted_Directory SHALL replace any earlier pasted listing's card, so that at most one pasted listing is on the page.
+9. WHEN the visitor activates "Clear the pasted listing", THE Haunted_Directory SHALL empty the text field and remove the pasted listing's card and result from memory.
+10. IF a pasted listing passes 04:6.2 and its `npi` value, as a string or a number written in digits, starts with the digit 1 or 2, THEN THE Paste_Reader SHALL run no check, SHALL show the page state "paste refused" of 04:8.1, and SHALL say "This demo checks synthetic listings only, and every synthetic NPI starts with 3." (Added in revision 2.)
+
+### Requirement 7: A ghost that guides
+
+**User Story:** As a first-time visitor, I want a friendly voice that tells me the one thing to do next, so that I never wonder what the page wants from me.
+
+#### Acceptance criteria
+
+1. THE Ghost_Guide SHALL show exactly one next step for the current page state, as one short sentence that names an action on the page or outside it.
+2. WHEN the page state is an error or empty state (04:8.1), THE Ghost_Guide SHALL show two lines: a first line in the ghost's playful voice, and a second plain line that says what happened and what to do, as copy.md ("Errors and states") requires.
+3. THE Ghost_Guide SHALL keep the plain line of 04:7.2 visible whenever the playful line is visible, so that the joke never replaces the plain line.
+4. THE Ghost_Guide SHALL make no joke about a clinician, a provider, a patient, a person's health or a person's insurance, and SHALL describe listings and records only.
+5. THE Ghost_Guide SHALL use these lines, or lines that keep their meaning and pass 04:7.6, for the states named (changed in revision 2: the not checked and checks queued lines replace the empty line, the candidates line names records instead of people, and a paste refused line is added):
+   - not checked (no demo listing checked yet): "This directory has not been checked yet." then "Select Check the directory to check the six listings against the public records, or paste your own below."
+   - checks queued: "I will start as soon as the checker loads." then "Your six checks are queued. Loading the checker: {loaded} of {total} MB."
+   - `GHOST`: "The records say this listing is wrong." then "Read the reasons, then copy the report for your insurer or state regulator."
+   - `LIKELY_GHOST`: "Several small things do not add up." then "Read the reasons, then copy the report for your insurer or state regulator."
+   - `RECORDS_MATCH`: "The records agree with this listing." then "Records cannot show that the office answers or takes new patients. Call the office and ask before you rely on it."
+   - `UNKNOWN` with candidates: "More than one registry record matches this name. I will not guess." then "Pick the NPI that matches the listing, or skip it."
+   - `UNKNOWN` for an unrecorded request: "I have no record for this one." then the sentence of 04:5.4, 04:6.5 or 04:6.6 that applies.
+   - invalid paste: "That is not a listing I can read." then "Paste the JSON form shown below." followed by the location of 04:6.3.
+   - paste refused: "I only check synthetic listings." then the sentence of 04:6.10.
+   - engine failed: "I could not wake up the checker." then the plain message of 04:8.6.
+6. THE Haunted_Directory SHALL keep every line of page copy, including the Ghost_Guide lines, in files under `content/`, so that the `copy-rules` hook (`.kiro/hooks/copy-rules.json`, with the matcher of 04:7.9) and `scripts/kiro/copy_lint.py` check them. (Changed in revision 2: the hook's scope is set by 04:7.9.)
+7. THE page copy SHALL pass `scripts/kiro/copy_lint.py` with no findings: sentence case, no emojis, no em dashes, no en dashes, no exclamation marks, US English, none of copy.md's words to avoid, and neither "fake" nor "fraud".
+8. THE page copy SHALL never describe a `RECORDS_MATCH` result with "verified", "confirmed", "real", "legitimate" or any word that says someone confirmed the listing (decision 0003).
+9. THE `copy-rules` hook SHALL match every saved file under `apps/web/` or `content/` whose name ends in `.md`, `.tsx` or `.json`, outside `node_modules/` and the build output, and SHALL keep matching `services/letters/templates/`; its matcher in revision 1 of this spec, `(^|[\\/])(content|services[\\/]letters[\\/]templates)[\\/].*\.(md|tsx|json)$`, does not match `apps/web/`. (Added in revision 2.)
+10. WHEN `scripts/kiro/copy_lint.py` runs with no path, THE script SHALL check `apps/web/` (outside `node_modules/` and the build output) as well as `content/` and `services/letters/templates/`. (Added in revision 2.)
+
+### Requirement 8: Every state says what to do
+
+**User Story:** As a visitor on a slow phone, I want the page to tell me what it is doing at every moment, so that I never stare at a blank screen.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL define these page states, each with a heading or status sentence and the Ghost_Guide line of 04:7.5: engine loading, not checked (no demo listing checked yet, with the engine loading or ready), checks queued, checking, `GHOST`, `GHOST` with a tombstone, `LIKELY_GHOST`, `RECORDS_MATCH`, `UNKNOWN` with candidates, `UNKNOWN` for an unrecorded request, invalid paste, paste refused, and engine failed. (Changed in revision 2: "empty" is now "not checked", and "checks queued" and "paste refused" are added.)
+2. WHILE the engine state is `loading`, THE Haunted_Directory SHALL show the first screen of requirement 9, the six Listing_Cards with their listing text, and a progress sentence of the form "Loading the checker: {loaded} of {total} MB", updated at least once every 2 seconds and whenever a file completes.
+3. WHILE a demo listing has not been checked, THE Listing_Card SHALL show "Not checked yet" in place of a verdict, so that no card looks like a result before its check has run. (Changed in revision 2: applies until the card is checked, not only while the engine loads.)
+4. Retired in revision 2: checks no longer start when the engine becomes ready; the visitor starts them (04:8.10 to 04:8.12).
+5. WHILE a check runs, THE Listing_Card of that listing SHALL show "Checking this listing" and THE Haunted_Directory SHALL keep every other control usable.
+6. IF the Check_Engine cannot become `ready` (a file fails to load, a SHA-256 differs by 04:1.6, Pyodide fails to start, or the engine timeout set from the spike measurement in design.md passes without the engine becoming ready), THEN THE Haunted_Directory SHALL show what failed, which file or step, that the listings shown are still the demo listings, and a control "Try loading the checker again". (Changed in revision 2: the timeout is set from the spike measurement in design.md; revision 1 proposed 60 seconds.)
+7. IF a check returns an error instead of a result (the entry point exits with code 1 or 2, or raises), THEN THE Listing_Card SHALL say "The check could not finish for this listing." with the exit code or error class, and offer "Run this check again".
+8. THE Haunted_Directory SHALL show no blank region taller than one viewport in any page state of 04:8.1, as house rule 7 of design-system.md requires.
+9. WHILE the engine state is `loading` or `failed`, THE Haunted_Directory SHALL show the controls that need the Check_Engine, other than "Check the directory", as unavailable, each with a sentence saying why, and SHALL not hide them. (Changed in revision 2: "Check the directory" stays usable while loading, by 04:8.12.)
+10. THE Check_Engine SHALL start no check until the visitor activates "Check the directory", a control of requirement 5 or "Check this listing", while the engine payload may load from page load onward by 04:16.4. (Added in revision 2.)
+11. WHEN the visitor activates "Check the directory" while the engine state is `ready`, THE Check_Engine SHALL check the six demo listings one at a time in the demo manifest's order, and THE Haunted_Directory SHALL show "Checked {n} of 6 listings" as each completes. (Added in revision 2.)
+12. WHEN the visitor activates "Check the directory" while the engine state is `loading`, THE Haunted_Directory SHALL queue the six checks, show the page state "checks queued" with the progress sentence of 04:8.2, and start the checks by 04:8.11 when the engine state becomes `ready`. (Added in revision 2.)
+13. IF the engine state becomes `failed` while the six checks are queued, THEN THE Haunted_Directory SHALL keep the six cards at "Not checked yet", show 04:8.6, and run the queued checks by 04:8.11 WHEN "Try loading the checker again" brings the engine to `ready`. (Added in revision 2.)
+
+### Requirement 9: The first screen passes the 30-second test
+
+**User Story:** As a first-time visitor, I want to understand in 30 seconds what this page does, who it is for and why it matters, so that I decide whether to keep reading.
+
+#### Acceptance criteria
+
+1. THE first screen SHALL hold the page's only `h1`, which says what the page does in at most 32 characters, as design-system.md ("Type") advises.
+2. THE first screen SHALL say, in at most two sentences, that the page checks directory listings against public federal records and that it is for a person checking whether a therapist in their insurer's directory is real before they start calling.
+3. THE first screen SHALL say that every listing and record on the page is synthetic demonstration data.
+4. THE first screen SHALL show exactly two world numbers, "18 percent" and "33 percent", with the plain meaning of each: in the Senate Finance Committee secret shopper study, staff could make an appointment 18 percent of the time, and 33 percent of the listings they called were inaccurate, non-working numbers or unreturned calls.
+5. THE first screen SHALL cite under the two numbers the source as "Senate Finance Committee, secret shopper study of 12 Medicare Advantage plans in 6 states, 120 calls, released at the committee hearing of May 3, 2023 (S.Hrg. 118-574)", with a link to the URL recorded in `docs/sources/senate-finance-2023-secret-shopper.md`. (Changed in revision 2: the date is given as the hearing date with its record.)
+6. THE first screen SHALL offer one primary action, "Check the directory", which starts the six checks by 04:8.11 or 04:8.12 and moves focus and the view to the Listing_Cards. (Changed in revision 2: the action starts the checks and is renamed from "Check the six demo listings".)
+7. THE Haunted_Directory SHALL show no world number other than those of 04:9.4, 04:9.5 and 04:10.4 unless its primary source is recorded in a file under `docs/sources/` or in a row of `.kiro/steering/legal.md` marked verified.
+8. THE first screen SHALL carry an InfoDot whose id exists in `content/glossary.json` on the first appearance of each of these terms: ghost network, NPI, federal provider registry (NPPES), in-network.
+9. THE Haunted_Directory SHALL leave the line "One therapist. Ten offices. Zero appointments." off every page state, because product.md's opening-line rule waits for a source recorded under `docs/sources/` and a decision record in `docs/decisions/`. (Changed in revision 2: the line is left off this page.)
+
+### Requirement 10: Report this listing
+
+**User Story:** As a patient who found a ghost, I want a short plain report I can copy and send to my insurer or my state's insurance regulator, so that I can ask them to fix the listing without writing it myself.
+
+#### Acceptance criteria
+
+1. WHEN a result has label `GHOST` or `LIKELY_GHOST`, THE Listing_Card SHALL offer the control "Copy the report for this listing".
+2. WHEN the visitor activates "Copy the report for this listing", THE Report_Builder SHALL build a plain-text report in the browser from the result alone, with no network request.
+3. THE Report_Builder SHALL include in the report: the listing as shown (each raw field of the result's `listing`), the label in plain words and the score, and for each reason with status `fired`, its plain name, its `detail`, its public source by 04:2.6, the date of 04:2.7 and its evidence hash.
+4. THE Report_Builder SHALL include in the report the sentence "Federal law requires plans and issuers to verify and update provider directory information at least once every 90 days (42 U.S.C. 300gg-115(a)(2)(A))." and no other legal claim, citing the section exactly as `.kiro/steering/legal.md` cites it.
+5. THE Report_Builder SHALL include in the report the short disclaimer of `.kiro/steering/legal.md`, verbatim: "This is a template, not legal advice. Unghost is not a law firm. Check the facts and the plan documents before you send it."
+6. THE Report_Builder SHALL describe the listing and the records only, SHALL name no person as the subject of a finding, and SHALL make no claim of intent, error by a person, or a remedy.
+7. WHEN the report is built from a demo listing or from a result whose `replay` object says `recorded: true`, THE Report_Builder SHALL begin the report with "Sample report built from synthetic demonstration data. Do not send it." so that every report this page can build is marked as a sample.
+8. WHEN the clipboard is available, THE Report_Builder SHALL copy the report to the clipboard and THE Haunted_Directory SHALL say "The report is copied. Paste it into an email or a complaint form."
+9. IF the clipboard is unavailable or the copy fails, THEN THE Haunted_Directory SHALL show the full report in a read-only, selectable text area with the sentence "Select the text below and copy it."
+10. THE Haunted_Directory SHALL send the report nowhere: no request, no form submission, no `mailto:` link that carries the report.
+11. WHEN a result has label `RECORDS_MATCH`, THE Listing_Card SHALL offer no report and SHALL show in its place "No report: the records agree with this listing. Records cannot show that the office answers, so call before you rely on it."
+12. WHEN a result has label `UNKNOWN`, THE Listing_Card SHALL offer no report and SHALL show in its place "No report: the records could not settle this listing." followed by the next step of 04:7.5.
+
+### Requirement 11: What is stitched together
+
+**User Story:** As a judge, I want to see which public sources and which technology the check combines, so that I understand the build at a glance.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL show a section "What is stitched together" with exactly four items, each with a one-line note on what it contributes to the check:
+   - the NPPES Monthly NPI Deactivation File (an XLSX workbook in a zip), here a synthetic file in the same layout, which dates every deactivated NPI;
+   - the NPPES NPI Registry API (JSON, version 2.1), here recorded synthetic replies played back, which gives the live record for an NPI;
+   - taxonomy classes, here synthetic `SYN` codes in place of the NUCC code set, which say whether a registered specialty is mental health care;
+   - Python running in the browser (Pyodide, with its version), which runs the same `unghost.check` code as the command line.
+2. THE section "What is stitched together" SHALL say for each item whether the page uses the real source or a synthetic stand-in, and SHALL never present a synthetic stand-in as real data.
+3. THE section "What is stitched together" SHALL show the Pyodide version and the commit of the `unghost` package the Web_Build used.
+4. THE Haunted_Directory SHALL say that the NUCC code set is not used or shipped on this page, and SHALL carry no NUCC code, NUCC text or file derived from it.
+5. WHILE the page shows results from the build-time fallback, THE section "What is stitched together" SHALL replace the fourth item with "Python at build time, which ran the same `unghost.check` code through the command line when the page was built", and SHALL show no Pyodide version. (Added in revision 2.)
+
+### Requirement 12: Wording and privacy
+
+**User Story:** As anyone who opens the page, I want it to keep nothing about me and to say nothing about a real person, so that using it carries no risk.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL word every verdict, reason and report as a statement about a listing or a record, never about a person.
+2. THE Web_Build SHALL ship only synthetic listings, replies, codes and files: every NPI starts with 3 and passes the check digit, every last name and street line contains "Synthetic", and every phone is in 555-0100 to 555-0199, as 02:13.15 and 02:13.16 define.
+3. THE Haunted_Directory SHALL keep pasted text and every result in memory only, and SHALL write no result, listing or pasted text to `localStorage`, `sessionStorage`, IndexedDB, the Cache API, cookies or the Pyodide persistent file system.
+4. THE Haunted_Directory SHALL load no analytics, tracking, advertising or error-reporting script, and SHALL send no request other than GET requests for its own static files.
+5. THE Haunted_Directory SHALL keep listings and results out of the URL: no query string, fragment or history entry SHALL carry a listing, an NPI, a pasted text or a result.
+6. THE Haunted_Directory SHALL store only the visitor's theme and Simple or Technical choice (design-system.md), and SHALL store nothing else.
+7. THE Haunted_Directory SHALL send `noindex` in a `<meta name="robots" content="noindex">` element on every page. (Changed in revision 2: GitHub Pages sends no `X-Robots-Tag`, as 04:13.3 records.)
+8. THE Haunted_Directory SHALL write nothing about a listing or a result to the browser console.
+9. THE Haunted_Directory SHALL send no request to a third-party origin: every HTML, script, style, font, image, WebAssembly and data file, Pyodide and its packages included, comes from the own origin. (Added in revision 2.)
+
+### Requirement 13: Security headers and policy
+
+**User Story:** As the maintainer, I want the page to run under the strictest policy the host allows, so that a pasted text or a bad build cannot run code or leak anything.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL run under a Content Security Policy with no inline script and no `unsafe-inline` for scripts, `default-src 'self'`, `connect-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `object-src 'none'`, `base-uri 'none'` and `form-action 'none'`, and with any further allowance Pyodide needs named and justified in the spec 04 design.
+2. THE Haunted_Directory, hosted on GitHub Pages, SHALL deliver the policy of 04:13.1 in a `<meta http-equiv="Content-Security-Policy">` element as the first element of `<head>`, and `Referrer-Policy: strict-origin-when-cross-origin` in a `<meta name="referrer">` element. (Changed in revision 2: GitHub Pages is the only host.)
+3. THE spec 04 design SHALL list each header of security.md ("Web") that GitHub Pages does not send and the reason: `frame-ancestors` (ignored in a meta policy), `X-Content-Type-Options`, `X-Robots-Tag`, and HSTS unless GitHub Pages sends it. (Changed in revision 2: GitHub Pages is the only host.)
+4. Retired in revision 2: AWS Amplify Hosting is not used (decision 1 of revision 2), so no host sets these headers.
+5. THE Web_Build SHALL fail when a built HTML file contains an inline `<script>` element with content, an inline event handler attribute, or a `javascript:` URL.
+
+### Requirement 14: Accessibility
+
+**User Story:** As a visitor who uses a keyboard, a screen reader or reduced motion, I want the whole page to work for me, so that the haunted style never stands between me and the verdict.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL meet WCAG 2.2 level AA in the light and the dark theme, in every page state of 04:8.1.
+2. THE Haunted_Directory SHALL make every control reachable and operable with the keyboard alone, in a logical order, with a skip link to the Listing_Cards and a visible focus ring of 2 px at a 2 px offset (design-system.md).
+3. WHEN a verdict appears or changes on a Listing_Card, THE Haunted_Directory SHALL announce through a polite live region the listing's name, the plain label and the score, and the count of reasons that fired.
+4. WHEN a Reason_Panel opens, THE Reason_Panel SHALL expose every reason, its status, its source, its date and its evidence hash as text in the accessibility tree.
+5. THE Haunted_Directory SHALL give every interactive target a size of at least 44 by 44 CSS pixels.
+6. WHERE the visitor's system asks for reduced motion (`prefers-reduced-motion: reduce`), THE Haunted_Directory SHALL show no drift, blur, fade or other motion, and SHALL show every label, reason, source, date and epitaph it shows with motion. (Changed in revision 2: "tombstone date" is now the epitaph of 04:4.12 or 04:4.13.)
+7. THE Listing_Card SHALL keep every text and every reason readable at its full contrast in the ghost, likely ghost and tombstone states, with body text at 7:1 and secondary notes at 4.5:1 on the surface behind them (design-system.md, "Contrast").
+8. THE Haunted_Directory SHALL give the tombstone and the ghost figure a text alternative that states the verdict and, for the tombstone, the epitaph of 04:4.12 or 04:4.13, and SHALL mark decoration that carries no information as decorative. (Changed in revision 2: the tombstone's alternative carries the epitaph, which has a date only after the spec 02 change.)
+9. THE Haunted_Directory SHALL zoom to 200 percent at 1280 px wide with no horizontal scroll and no loss of content.
+10. THE Haunted_Directory SHALL show no horizontal overflow at viewport widths of 360, 390, 768 and 1440 px. (Changed in revision 2: 1280 px dropped from the width list.)
+
+### Requirement 15: Accessibility and parity proved in CI
+
+**User Story:** As the maintainer, I want accessibility and parity checked on every change, so that a regression fails the build instead of reaching a visitor.
+
+#### Acceptance criteria
+
+1. THE Web_Build SHALL run an axe check in a headless Chromium on the built page in every page state of 04:8.1, in the light and the dark theme, and SHALL fail on any axe violation of any impact.
+2. THE Web_Build SHALL include a fast-check property test in `properties/04-haunted-directory/`, run by Vitest with `--run` and `numRuns: 200` in CI, whose name starts with `P4.` and its validated criteria, which generates spec 02 results from the result schema (every label, every status, 0 to 10 candidates, 0 to 3 notes, reasons with 0 to 3 record references, and text with markup characters, non-ASCII letters and up to 2,000 characters) and asserts that every reason's plain name, status word, source name, date and evidence hash appears in the accessible text of the rendered Listing_Card and Reason_Panel.
+3. THE property test of 04:15.2 SHALL also assert that every generated string that contains markup characters appears in the rendered output as text and creates no element.
+4. THE Web_Build SHALL write the Vitest results as JUnit XML to `reports/junit/vitest.xml`, so that the `pbt-failure-to-evidence` hook reads them (testing.md).
+5. THE Web_Build SHALL run the parity test of requirement 3 and the accessibility check of 04:15.1 in the CI workflow `.github/workflows/ci.yml` or a workflow beside it, on every push and pull request.
+6. THE Web_Build SHALL run a test that fails when, during the six demo checks and one pasted check, the page writes to any storage of 04:12.3 other than the two choices of 04:12.6, or changes the URL.
+7. THE Web_Build SHALL run a test that fails when, during page load, the six demo checks and one pasted check, the page sends any request to an origin other than the own origin.
+
+### Requirement 16: Performance budget
+
+**User Story:** As a visitor on a phone, I want to read the page before the checker has loaded, so that a large engine never costs me the first screen.
+
+#### Acceptance criteria
+
+1. THE Web_Build SHALL keep the files needed for the first screen (HTML, CSS, JavaScript and the one font file, excluding the engine payload) at most the first-screen budget set from the spike measurement in design.md, transferred with compression. (Changed in revision 2: revision 1 proposed 200 KB.)
+2. THE Haunted_Directory SHALL reach Largest Contentful Paint within 2.5 seconds and a Lighthouse performance score of at least 90 under Lighthouse's default mobile throttling (simulated slow 4G, 4 times CPU slowdown), as house rule 11 of design-system.md requires.
+3. THE Haunted_Directory SHALL render the first screen with no dependency on any engine payload request: WHEN every engine payload request is blocked, THE first screen SHALL still render completely and reach Largest Contentful Paint within the budget of 04:16.2.
+4. THE Haunted_Directory SHALL start the first engine payload request only after the first screen has rendered.
+5. THE Web_Build SHALL keep the engine payload at most the engine payload budget set from the spike measurement in design.md, transferred with compression, and SHALL fail when a build exceeds it. (Changed in revision 2: revision 1 proposed 15 MB.)
+6. WHEN the engine state is `ready`, THE Check_Engine SHALL return the result of one demo check within the per-check budget set from the spike measurement in design.md, in the CI headless Chromium with no throttling. (Changed in revision 2: revision 1 proposed 3 seconds.)
+7. THE Web_Build SHALL record, for each build, the first-screen size, the engine payload size, the time from navigation to engine `ready` and the slowest demo check time in CI headless Chromium, in the CI job summary.
+
+### Requirement 17: Static hosting, replay only
+
+**User Story:** As the maintainer, I want the page deployed as static files with nothing secret and nothing live, so that anyone can open it and nobody's data is at risk.
+
+#### Acceptance criteria
+
+1. THE Web_Build SHALL build `apps/web` into static files and deploy them from GitHub Actions to GitHub Pages, and SHALL create no AWS resource. (Changed in revision 2: GitHub Pages is the only host.)
+2. THE Web_Build SHALL use no stored secret: the GitHub Pages deploy uses only the workflow token with the `pages: write` and `id-token: write` permissions `actions/deploy-pages` needs. (Changed in revision 2: the Amplify branch is removed.)
+3. Retired in revision 2: AWS Amplify Hosting is not used (decision 1 of revision 2), so no Amplify app, headers or tags are defined.
+4. THE Web_Build SHALL serve Pyodide, the Python standard library, every wheel and Pyodide package, the replay set and every font file from the own origin, vendored into the build, and SHALL load nothing from a CDN. (Changed in revision 2: font files are named.)
+5. THE Haunted_Directory SHALL be replay only: THE Check_Engine SHALL always pass `--replay`, SHALL never pass a `transport` keyword to the entry point, and THE page's own JavaScript and TypeScript code SHALL contain no HTTP client for any URL outside the own origin. (Changed in revision 2: the claim covers the page's own code and what runs; the wheel's contents are stated by 04:17.10.)
+6. THE Web_Build SHALL run a test that patches `unghost.common.http_safe.SafeTransport` in the Check_Engine to raise on construction, runs the six demo checks and one pasted check, and fails if it is constructed.
+7. THE Web_Build SHALL pin every JavaScript dependency in `apps/web/package-lock.json` and every Python wheel of the engine payload with its SHA-256, and SHALL fail on a high or critical `npm audit` finding unless a dated exception is recorded in `docs/decisions/` (security.md).
+8. THE Web_Build SHALL fail when the built files contain a file whose name or content matches the NUCC code set or a file under `docs/sources/nucc/`.
+9. THE Web_Build SHALL fail when the built files contain any NPI field value that starts with 1 or 2, so that no real NPI ships.
+10. THE Web_Build SHALL ship the `unghost` wheel unchanged, with the `SafeTransport` class of `unghost.common.http_safe` present in it, and THE spec 04 design and the Technical view SHALL say that the class is present in the wheel and is never constructed on the page, as 04:17.6 tests. (Added in revision 2.)
+
+### Requirement 18: Design inspector
+
+**User Story:** As the maintainer, I want one repeatable design review that has the haunter agent look at the page in every theme and width and run the accessibility check, started by hand and logged, so that design review costs credits only when I ask for it and no hook file claims to do something it does not.
+
+#### Acceptance criteria
+
+1. Retired in revision 2: the `.json` hook format of the existing hooks (`"version": "v1"`) has no manual trigger; requirement 18 now chooses between a `.kiro.hook` file and a documented command by 04:18.9.
+2. Retired in revision 2: replaced by the firing attempt and the two branches of 04:18.9 to 04:18.12.
+3. WHEN a Design_Inspector_Run runs, THE Design_Inspector_Run SHALL instruct the haunter agent (`.kiro/agents/haunter.md`) to capture the running page with the Playwright MCP server at 1440, 768 and 390 px wide in the light and the dark theme, as haunter.md and design-system.md require, and also with `prefers-reduced-motion: reduce` at 390 and 1440 px in both themes, in the page states engine loading, not checked, checks queued, each verdict, `GHOST` with a tombstone, invalid paste, paste refused and engine failed. (Changed in revision 2: haunter widths, reduced motion at 390 and 1440 px, 360 and 1280 px dropped.)
+4. WHEN a Design_Inspector_Run runs, THE Design_Inspector_Run SHALL instruct the agent to run the axe check of 04:15.1 on the same captures and to list every violation. (Changed in revision 2: subject is the run, in either branch.)
+5. THE Design_Inspector_Run SHALL instruct the agent to save each capture as `.taste-skill/haunted-directory/<state>/<width>-<theme>.png`, the haunter.md form under one folder per page state, with `-reduced-motion` added before `.png` for the reduced motion captures, and THE `.gitignore` SHALL hold the entry `.taste-skill/`, so that no screenshot is committed. (Changed in revision 2: haunter.md file form, `.gitignore` entry required.)
+6. THE Design_Inspector_Run SHALL instruct the agent to ask the user to start the development server when the page is not reachable, and never to start a long-running process itself (haunter.md). (Changed in revision 2: subject is the run.)
+7. WHEN a Design_Inspector_Run ends, THE Design_Inspector_Run SHALL instruct the agent to append exactly one line to the Kiro evidence log by running `python scripts/kiro/evidence.py --kind hook --ref "apps/web" --sentence "<captures taken, axe violations by impact, top three problems found>"` in branch A, or the same command with `--kind surface` in branch B, and never to edit `.kiro/EVIDENCE.md` directly. (Changed in revision 2: both branches log through `evidence.py`.)
+8. THE Design_Inspector_Run SHALL instruct the agent to change no file outside `apps/web/**` and `content/**`, as haunter.md limits it. (Changed in revision 2: subject is the run.)
+9. WHEN requirement 18 is built, THE maintainer's firing attempt SHALL create `.kiro/hooks/design-inspector.kiro.hook` with the `userTriggered` trigger and an agent prompt carrying 04:18.3 to 04:18.8, fire it once by hand in this Kiro install, and record in one Kiro evidence log line (`evidence.py --kind hook`) whether the agent run was seen to start. (Added in revision 2.)
+10. WHERE the firing attempt saw the agent run start (branch A), THE Design_Inspector_Hook SHALL stay in `.kiro/hooks/` as the way to start a Design_Inspector_Run. (Added in revision 2.)
+11. IF the firing attempt did not see the agent run start (branch B), THEN THE maintainer SHALL delete `.kiro/hooks/design-inspector.kiro.hook`, and `.kiro/README.md` SHALL give, in a section "Design inspector", the command that runs the haunter agent by hand with the prompt of 04:18.3 to 04:18.8. (Added in revision 2.)
+12. THE `.kiro/hooks/` directory SHALL hold no file that describes a hook that has not been seen to fire in this Kiro install. (Added in revision 2.)
+
+### Requirement 19: How this was built
+
+**User Story:** As a judge, I want to see from the repository's own records how the page was built with Kiro, so that the build story is checkable and not a claim.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL show a section "How this was built" (the Build_Panel) below the Listing_Cards and the section "What is stitched together".
+2. THE Web_Build SHALL read, at build time and at the commit the page is built from, `.kiro/EVIDENCE.md` and the "Revision history" table of every `.kiro/specs/*/requirements.md`, `design.md` and `tasks.md` file that has one.
+3. THE Build_Panel SHALL show the count of property test failures the hooks logged, computed as the number of table rows in `.kiro/EVIDENCE.md` whose second cell (kind) is exactly `pbt-failure`, with the label "Property test failures logged by the pbt-failure-to-evidence hook".
+4. THE Build_Panel SHALL show the count of spec revisions, computed as the number of spec revision rows (glossary) summed over every file of 04:19.2, with the count for each file listed beside it.
+5. THE Build_Panel SHALL show the last ten table rows of `.kiro/EVIDENCE.md` in file order, each with its timestamp (the date in the UI date form and the time in UTC), kind, reference and sentence, inserted as text by 04:6.7.
+6. FOR EACH count, THE Build_Panel SHALL show the path of every file it was computed from and the full 40-character commit hash of the build.
+7. IF a file of 04:19.2 differs from its content at the build commit when the Web_Build runs, THEN THE Web_Build SHALL fail and SHALL publish nothing.
+8. THE Web_Build SHALL compute the counts of 04:19.3 and 04:19.4 at build time into one static file holding each count, its source paths and the commit, and THE Haunted_Directory SHALL compute no count in the browser.
+9. THE Build_Panel SHALL state only what the files of 04:19.2 say: every sentence it shows is a row of `.kiro/EVIDENCE.md` or a fixed label from `content/`, and no label calls a logged failure a bug.
+10. THE Web_Build SHALL ship from `.kiro/EVIDENCE.md` only the counts and the ten rows of 04:19.5, and SHALL ship no other row and no copy of the whole file.
+11. IF `scripts/kiro/pii_lint.py` (its `scan_text` patterns with the allowlist) finds anything in the text the Build_Panel ships, THEN THE Web_Build SHALL fail, name the row and the kind of finding, and publish nothing.
+12. IF the text the Build_Panel ships contains an absolute path inside a user home directory (`C:\Users\`, `/home/` or `/Users/`) or a NUCC taxonomy code, THEN THE Web_Build SHALL fail, name the row, and publish nothing.
+13. WHERE a repository URL is recorded for the Web_Build, THE Build_Panel SHALL link to the specs (`.kiro/specs/`), the hooks (`.kiro/hooks/`) and the steering files (`.kiro/steering/`) at the build commit.
+14. WHILE no repository URL is recorded, THE Build_Panel SHALL show the paths of 04:19.13 as text with no link, and the sentence "Links to the repository appear here once it is published."
+
+### Requirement 20: This check's evidence lines in the Technical view
+
+**User Story:** As a technical judge, I want to see the evidence lines the check wrote for one listing, so that I can see the evidence chain mechanism work without mistaking it for the product record.
+
+Priority: scheduled last in spec 04, and the first part cut if time runs short.
+
+#### Acceptance criteria
+
+1. WHEN a check completes, THE Check_Engine SHALL read the evidence lines the spec 02 Check_Coordinator appended in the check's in-memory `--out` directory together with the result, before discarding the directory by 04:1.5.
+2. WHERE the Technical view is on, THE Reason_Panel SHALL show the evidence lines of its check as text, in their order, under the heading "This check's evidence lines".
+3. WHERE the Technical view is on, THE Reason_Panel SHALL show under that heading the sentence "These lines were kept in memory for this check and discarded with it. They are not the product evidence chain."
+4. WHERE the Technical view is off, THE Reason_Panel SHALL show no evidence line.
+5. THE Haunted_Directory SHALL keep the evidence lines in memory only, by 04:12.3, and SHALL remove them with their result.
+
+## Not in scope
+
+From product.md and decision 0002:
+
+- Live NPPES requests, or any request to a registry, issuer or other host, from the page. The page is replay only (04:17.5).
+- Real provider data of any kind: real listings, real NPIs, real registry replies, the real Deactivation File, the NUCC code set.
+- Accounts, sign-in, developer keys and the console.
+- Saving, sharing or linking results (product.md's 30-day shareable results belong to a later spec).
+- The public API and the MCP server (deferred by decision 0002).
+- Verification calls and the Verified state (spec 07).
+- Screenshots or pasted free text turned into listings (spec 03). This page reads only the spec 02 JSON listing form.
+- One insurer's audit and its Ghost Rate (spec 05). This page shows no Ghost Rate.
+- The No Surprises Act letter, regulator complaint and delisting letter (spec 06). The report of requirement 10 is a short copyable summary, not one of those letters.
+- Any AWS resource (decision 1 of revision 2).
+- Moving `FetchResult`, `Hop` and `Limits` out of `unghost.common.http_safe` (decision 2 of revision 2).
+- The spec 02 change itself. It is written and approved in spec 02 (requirements revision 8, design revision 7); this spec only consumes it.
+
+## Open questions of revision 1, all closed in revision 2
+
+Each question keeps its revision 1 text, followed by its answer.
+
+1. **GitHub Pages or AWS Amplify Hosting.** Pages: no AWS cost or CDK, but no response headers, so `frame-ancestors`, `X-Content-Type-Options`, `X-Robots-Tag` and a custom HSTS cannot be set (04:13.3), and the repository has no GitHub remote yet (`.kiro/README.md`). Amplify: all headers (04:13.4) through a custom headers file, but it needs CDK under `infra/`, which does not exist yet, GitHub OIDC, tags and a budget line. Recommendation: Pages for the hackathon build, with the meta policy of 04:13.2.
+
+   **Closed in revision 2.** GitHub Pages, with the meta policy of 04:13.2. No AWS resource. Changed: 04:12.7, 04:13.2, 04:13.3, 04:17.1, 04:17.2. Retired: 04:13.4, 04:17.3.
+
+2. **Modules on the replay check path under Pyodide.** Read from the import lines on Nov 26, 2026. The replay check path (`cli/main.py`, `check/*`, `common/*`, `evidence/*` and the `puf` modules they import) imports:
+   - `common/http_safe.py` at module level, from `check/nppes.py` and `check/replay.py` (for `FetchResult`, `Hop`, `Limits`) and from `puf/fetch.py`, which `check/nppes.py` imports for `TRANSIENT_ERRORS`. `http_safe.py` imports `socket`, `ssl` and `urllib3` at module level. Under Pyodide, `socket` imports but cannot connect, `ssl` is an optional Pyodide package that must be loaded (it brings OpenSSL and adds to the engine payload), and `urllib3` is a Pyodide package. Replay never constructs `SafeTransport` (`cli/main.py` imports it inside `main` on the live path only, line 134), so these modules are imported and never called. Options: load `ssl` and `urllib3` (simplest, larger payload), or an import shim for `ssl` (04:1.9). Either way the wheel still contains the `SafeTransport` class, so "the bundle contains no live transport" holds for the page's own code and for what runs (04:17.5, 04:17.6), not for the bytes of the wheel. Removing it from the wheel needs `FetchResult`, `Hop` and `Limits` moved out of `http_safe.py`, a spec 02 change.
+   - `common/storage.py`: `LocalBlobStore.put_if_absent` writes with `os.link` (a hard link) from a temporary file, and `put_if_match` retries `os.replace` with `time.sleep(0.02)` on `PermissionError`. Whether Emscripten's in-memory file system supports `os.link` is not known here; if it does not, every store write fails and the check cannot run through `main`. This is the highest risk: a spike in design must try it. The fallback is a browser store passed to `run_check` directly, which would no longer be the demo command path of 04:1.2 and would need 04:1.2 and 04:3.1 changed. `boto3` and `botocore` are imported only inside `S3BlobStore`, so they are not needed. `threading.Lock` (in `storage.py`, `clock.py`, `nppes.py`) works in Pyodide, which has locks but cannot start threads; the check starts no thread.
+   - `check/deactivation.py` and `puf/parse.py` import `openpyxl` at module level, and `puf/workbook.py` imports `defusedxml`. `openpyxl` (with `et_xmlfile`) is a Pyodide package; `defusedxml` and `rfc8785` (`common/hashing.py`) are pure Python wheels to vendor. `zipfile`, `bisect`, `csv`, `hashlib`, `unicodedata`, `uuid`, `importlib.resources` and `weakref` are in the standard library and work in Pyodide.
+   - `pyarrow` is imported only by `puf/table.py`, which only `puf/coordinator.py` imports; the check path does not import it, so it is left out (04:1.8). The wheel's metadata lists `boto3`, `pyarrow` and the rest as dependencies, so the wheel must be installed without its dependencies and the needed ones installed one by one.
+   - Python version: `requires-python` is `>=3.12,<3.13`. Pyodide 0.27.x ships Python 3.12.7 (Pyodide change log); later Pyodide releases are expected to move to Python 3.13 and would need the constraint widened. Pin 0.27.x (04:1.7).
+   - `time.sleep` is reached only by `SystemClock.sleep` (never called in replay, design "Two clocks") and the Windows retry above.
+
+   **Closed in revision 2.** A spike is the first task (04:1.13). 04:1.1 and 04:1.2 stay. A missing `os.link` is provided by an import shim listed in the design (04:1.9) instead of leaving the demo command path. `ssl` and `urllib3` load as Pyodide packages first (04:1.11); `ssl` becomes a shim only if the measured payload breaks the budget (04:1.12). `FetchResult`, `Hop` and `Limits` stay in `http_safe.py`; the `SafeTransport` class is present in the wheel and never constructed on the page (04:17.5, 04:17.10). If the spike fails even with shims, the build-time fallback applies, recorded in a decision record (04:1.14 to 04:1.17, 04:11.5).
+
+3. **Picking a candidate gives `UNKNOWN` with the demo set as committed.** The replay manifest has no lookup by number for 3000000067 or 3000000075, so 04:5.4 always applies. Should spec 02's demo set gain two recorded replies (a spec 02 change, generated by the Demo_Generator, with their sidecars), so that picking shows a resolved check, for example one `RECORDS_MATCH` and one that is not? Until then "pick" demonstrates the refusal to guess, which is honest but less instructive.
+
+   **Closed in revision 2.** Yes. The spec 02 change adds lookups by number for 3000000067 and 3000000075, one that comes out `RECORDS_MATCH` and one that does not. Before it lands: 04:5.7. After: 04:5.8. Parity for both phases: 04:3.6.
+
+4. **The tombstone date is in prose only.** A spec 02 result carries the deactivation date only inside the `npi_deactivated` reason's `detail` ("... deactivated on 2025-03-14.") and in the Deactivation File row its `source_record_ref` cites (a `locator` such as `row 3`). 04:4.3 asks for the date of the cited row. Should the page read that row from the in-memory index, or should spec 02 add a structured date to the reason (a spec 02 change that alters result bytes, so parity tests and P2.18 would move together)? Parsing the `detail` sentence is not proposed.
+
+   **Closed in revision 2.** The spec 02 change adds a structured deactivation date to the `npi_deactivated` reason, named `deactivated_on` here as a placeholder until spec 02 requirements revision 8 fixes the name. The page parses no sentence and computes nothing (04:4.14). Before it lands the epitaph has no date (04:4.12); after, it has the date (04:4.13). Items 3 and 4 are one spec 02 change, approved before any code, built test first, with the demo files regenerated once and the parity and P2.18 expectations updated together. It is its own task group after the plain page works.
+
+5. **Performance numbers are proposed, not measured.** 200 KB for the first screen (04:16.1), 15 MB for the engine payload (04:16.5) and 3 seconds per demo check (04:16.6). The Pyodide 0.27 runtime and standard library alone are several MB compressed, and loading `ssl` adds OpenSSL. The 60 second engine timeout of 04:8.6 is also proposed. Measure in the design spike and confirm or change.
+
+   **Closed in revision 2.** The spike measures payload and timing, and design.md sets the budgets from the measurement (04:16.1, 04:16.5, 04:16.6, 04:8.6). The first screen never waits for the engine (04:16.3, 04:16.4), and LCP 2.5 seconds and Lighthouse 90 stay (04:16.2).
+
+6. **Manual trigger name for the hook.** The existing hooks in `.kiro/hooks/` all use the `"version": "v1"` format with triggers `PostFileSave`, `PostToolUse`, `PreToolUse` and `PostTaskExec`; none is manual, so the repository has no convention for one. The trigger list of this hook format, as the hook tool documents it, has no manual trigger; `userTriggered` is the manual trigger of Kiro's other hook file format (`.kiro.hook`). Which one should `design-inspector` use: a `.json` hook with a trigger name to be confirmed, or a `.kiro.hook` file with `userTriggered`?
+
+   **Closed in revision 2.** Try a `.kiro.hook` file with `userTriggered`, fired once by hand. If it is seen to run, keep it (branch A); if not, create no hook file, document the command that runs the haunter agent by hand, and log each run through `scripts/kiro/evidence.py` (branch B). No file in `.kiro/hooks/` may describe a hook that never fires. Requirement 18 rewritten: 04:18.1 and 04:18.2 retired, 04:18.3 to 04:18.8 changed, 04:18.9 to 04:18.12 added.
+
+7. **Viewport conflict with the haunter agent.** `haunter.md` and design-system.md ("House rules", rule 1 and rule 5) capture at 1440, 768 and 390 px, saved as `.taste-skill/<route>/<width>-<theme>.png`. This spec asks for 360 and 1280 px, plus reduced motion and a state in the file name (04:18.3, 04:18.5). 04:14.10 checks overflow at all five widths. Should the hook use 360 and 1280 only, add 1440, 768 and 390, or should haunter.md and design-system.md change to 360 and 1280?
+
+   **Closed in revision 2.** haunter.md and design-system.md stay: 1440, 768 and 390 px, light and dark, plus reduced motion captures at 390 and 1440 px (04:18.3). 360 px stays only in the overflow check (04:14.10). 1280 px is dropped from the capture and overflow widths. `.taste-skill/` is required in `.gitignore` (04:18.5).
+
+8. **The product opening line.** product.md asks every surface that tells a story to open with "One therapist. Ten offices. Zero appointments." It reads as numbers about the world, and no source for it is recorded in `docs/sources/`. 04:9.4 allows exactly two world numbers on the first screen. Should the line be left off this page, shown below the first screen as a story with a source to be recorded, or exempted by a decision record?
+
+   **Closed in revision 2.** Left off this page (04:9.9). product.md's opening-line rule waits for a recorded source, and a decision record will settle it.
+
+9. **The Senate figures come from Medicare Advantage plans.** `docs/sources/senate-finance-2023-secret-shopper.md`: both figures and the study size were confirmed on the page as requested (12 plans, 6 states, 120 calls, 18 percent, 33 percent). The release paragraph says "12 different plans"; the chair's remarks on the same page say they were Medicare Advantage plans. 04:9.5 therefore names them as Medicare Advantage plans, which the requested wording did not. The release date, May 3, 2023, is not printed in the page text as fetched; it comes from the hearing record (S.Hrg. 118-574, May 3, 2023) and the search index. Confirm both.
+
+   **Closed in revision 2.** Confirmed. The plans are named as Medicare Advantage plans, and the date is given as the hearing date, May 3, 2023 (S.Hrg. 118-574) (04:9.5). The source record says so and records the user's confirmation.
+
+10. **Pasted real data.** 04:12.2 keeps real data out of what the page ships, but a visitor can paste a listing with a real name or a real NPI. It is checked in memory, answered `UNKNOWN` (`NOT_RECORDED`), and shown back only to that visitor. Should the Paste_Reader instead refuse an NPI that starts with 1 or 2, as 02:13.12 refuses one in a replay manifest, with a sentence that this demo checks synthetic listings only?
+
+    **Closed in revision 2.** Yes. The Paste_Reader refuses it and runs no check (04:6.10), with the sentence "This demo checks synthetic listings only, and every synthetic NPI starts with 3."
+
+11. **The in-memory evidence chain.** Each in-browser check runs the spec 02 Check_Coordinator, which appends evidence lines and publishes an anchor into the in-memory `--out` directory. The page discards them (04:1.5) and shows no evidence chain. Should the Technical view show the in-memory evidence lines for the check, labelled as not part of the product evidence chain, or nothing?
+
+    **Closed in revision 2.** Shown in the Technical view only, labelled as this check's lines, kept in memory and discarded, not the product evidence chain (requirement 20). Scheduled last, and the first part cut if time runs short.
+
+## Additions in revision 2
+
+- A, the signature moment: no check runs until "Check the directory" (04:8.4 retired, 04:8.10 to 04:8.13, 04:9.6, 04:4.11, 04:4.15 to 04:4.17).
+- B, the epitaph is the evidence: 04:4.3, 04:4.12 to 04:4.14, 04:14.6, 04:14.8.
+- C, the "How this was built" panel: requirement 19.
+- No third-party request, fonts and Pyodide from the own origin: 04:12.9, 04:17.4.
+- The copy-rules hook pointed at `apps/web/` and `content/`: 04:7.6, 04:7.9, 04:7.10.
+
+## Open questions after revision 2
+
+1. **Repository URL.** `git remote -v` shows no remote on Nov 26, 2026, so the Build_Panel shows paths without links (04:19.14). Where should the URL be recorded once the repository is published (for example a field in the `apps/web` build config), and is it the same repository GitHub Pages deploys from?
+2. **Paste in the build-time fallback.** 04:1.16 makes the paste control unavailable if the fallback is used, because no checker runs in the browser. Confirm, or name another behavior.
+3. **Zoom width.** 04:14.9 keeps the WCAG zoom check at 1280 px wide, because it is a reflow test, not a capture width. Confirm that "drop 1280" applies only to captures and the overflow list.
