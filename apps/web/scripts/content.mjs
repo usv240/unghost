@@ -88,6 +88,12 @@ const PLACEHOLDERS = {
   "candidates.prompt": ["total"],
   "candidates.picked": ["npi"],
   "candidates.notRecorded": ["npi"],
+  "paste.tooLarge": ["bytes", "limit"],
+  "paste.invalidJson": ["line", "column"],
+  "paste.notObject": ["found"],
+  "paste.unknownKey": ["key"],
+  "paste.nestedValue": ["key", "found"],
+  "paste.npiNotRecorded": ["npi"],
 };
 
 export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
@@ -155,6 +161,22 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       back: s("candidates.back"),
       picked: s("candidates.picked"),
       notRecorded: s("candidates.notRecorded"),
+    },
+    paste: {
+      heading: s("paste.heading"),
+      label: s("paste.label"),
+      example: s("paste.example"),
+      check: s("paste.check"),
+      clear: s("paste.clear"),
+      tooLarge: s("paste.tooLarge"),
+      invalidJson: s("paste.invalidJson"),
+      notObject: s("paste.notObject"),
+      unknownKey: s("paste.unknownKey"),
+      nestedValue: s("paste.nestedValue"),
+      npiRefused: s("paste.npiRefused"),
+      found: Object.fromEntries(["array", "object", "string", "number", "boolean", "null"].map((k) => [k, s(`paste.found.${k}`)])),
+      npiNotRecorded: s("paste.npiNotRecorded"),
+      nameNotRecorded: s("paste.nameNotRecorded"),
     },
   };
 }

@@ -79,10 +79,37 @@ export interface CandidateWords {
   readonly notRecorded: string; // "{npi}" (04:5.4)
 }
 
+// page.json "paste": the words of requirement 6 (paste one listing). One sentence per refusal
+// code of src/paste/reader.ts; the page fills each placeholder from the outcome's own data.
+export interface PasteWords {
+  readonly heading: string;
+  readonly label: string;           // 04:6.1, the field
+  readonly example: string;         // 04:6.1, the caption of the example built from a demo listing
+  readonly check: string;           // 04:6.1
+  readonly clear: string;           // 04:6.9
+  readonly tooLarge: string;        // "{bytes}", "{limit}" (04:6.3)
+  readonly invalidJson: string;     // "{line}", "{column}" (04:6.3)
+  readonly notObject: string;       // "{found}" (04:6.3)
+  readonly unknownKey: string;      // "{key}" (04:6.3)
+  readonly nestedValue: string;     // "{key}", "{found}" (04:6.3)
+  readonly npiRefused: string;      // 04:6.10
+  readonly found: {
+    readonly array: string;
+    readonly object: string;
+    readonly string: string;
+    readonly number: string;
+    readonly boolean: string;
+    readonly null: string;
+  };
+  readonly npiNotRecorded: string;  // "{npi}" (04:6.5)
+  readonly nameNotRecorded: string; // 04:6.6
+}
+
 export interface SiteContent {
   readonly ui: UiContent;
   readonly page: PageContent;
   readonly candidates: CandidateWords;
+  readonly paste: PasteWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

@@ -32,6 +32,29 @@
     "picked": "Checked with the NPI you picked, {npi}.",
     "notRecorded": "This demo has no recorded registry reply for NPI {npi}, so it cannot check it. The page does not contact the registry."
   },
+  "paste": {
+    "heading": "Check a listing of your own",
+    "label": "Paste a listing as JSON",
+    "example": "An example in the listing form, built from a demo listing:",
+    "check": "Check this listing",
+    "clear": "Clear the pasted listing",
+    "tooLarge": "The pasted text is {bytes} bytes, and the limit is {limit} bytes. Nothing was checked.",
+    "invalidJson": "The pasted text is not valid JSON. The first problem is at line {line}, column {column}. Nothing was checked.",
+    "notObject": "The pasted text is {found}, not one listing in braces (a JSON object). Nothing was checked.",
+    "unknownKey": "The key \"{key}\" is not a listing field. A listing holds only name, specialty, address, phone, state, npi, last_updated_on and accepting. Nothing was checked.",
+    "nestedValue": "The value of \"{key}\" is {found}. Each value must be text, a number, true, false or null. Nothing was checked.",
+    "npiRefused": "This demo checks synthetic listings only, and every synthetic NPI starts with 3.",
+    "found": {
+      "array": "a list (a JSON array)",
+      "object": "a group of fields (a JSON object)",
+      "string": "a single piece of text (a JSON string)",
+      "number": "a single number",
+      "boolean": "a single true or false",
+      "null": "null"
+    },
+    "npiNotRecorded": "This demo has no recorded registry reply for NPI {npi}, so it cannot check it. The page does not contact the registry.",
+    "nameNotRecorded": "This demo has no recorded registry search for this name and state, so it cannot look up an NPI. It will not guess one from the name."
+  },
   "panel": {
     "points": "{points} points",
     "sourceDate": "Record version of {date}",

@@ -12,8 +12,8 @@ export interface Reason {
   readonly kind: "hard" | "soft";
   readonly status: Status;
   readonly points: number;
-  // The design's Data models list four values; spec 02's signals.py also emits "state-licence"
-  // (licence_expired) and "directory" (many_addresses), both not_checked in every demo result.
+  // The six values of design revision 4 ("Data models"): "state-licence" (licence_expired) and
+  // "directory" (many_addresses) are not_checked in every demo result.
   readonly source: "nppes-api" | "nppes-deactivation" | "nucc-taxonomy" | "listing" | "state-licence" | "directory";
   readonly source_record_ref: readonly RecordRef[];
   readonly detail: string;

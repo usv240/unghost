@@ -51,3 +51,43 @@ button {
   min-height: 44px;
   font: inherit;
 }
+
+/* The paste box (task 3.2): the field and the example side by side where they fit. */
+.paste {
+  margin-top: 64px;
+}
+
+.paste-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.paste-entry label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.paste-entry textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+
+.paste-example {
+  margin: 0;
+}
+
+.paste-example pre {
+  margin: 4px 0 0;
+  overflow-x: auto;
+}
+
+.paste-actions {
+  margin-top: 12px;
+}
+
+.pasted-slot {
+  margin-top: 24px;
+}

@@ -8,15 +8,19 @@
 // The full page states (queue while loading, retry, errors) are task 3.4.
 // An ambiguous result shows its candidates (task 2.11, requirement 5): a pick reruns the same
 // listing with npi set, through EngineClient.pick.
-import { EngineClient } from "./engine/client";
+// The paste box (task 3.2, requirement 6) follows the directory once the demo files are read.
+import { EngineClient, type CheckOutcome, type EngineOutcome } from "./engine/client";
 import type { ReplayManifest } from "./engine/recorded-lookup.js";
 import type { ReplayHashes } from "./evidence/classify-ref.js";
+import type { PasteKey } from "./paste/reader.js";
 import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import { renderCard, renderPendingCard } from "./ui/card.js";
 import { fill, type SiteContent } from "./ui/content.js";
+import { renderPasteBox } from "./ui/paste-box.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates } = __SITE_CONTENT__;
+const { ui, page, candidates, paste } = __SITE_CONTENT__;
+const PASTE_KEYS: readonly PasteKey[] = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"];
 
 interface DemoEntry {
   readonly id: string;
@@ -55,6 +59,37 @@ async function loadDemo(): Promise<{ listings: DemoListing[]; replayHashes: Repl
     replayManifest: replayManifest as ReplayManifest,
     listings: entries.map((entry, i) => ({ entry, listing: listings[i] as Record<string, unknown> })),
   };
+}
+
+// The paste box (task 3.2, requirement 6). Its example is the first demo listing, in the demo
+// manifest's order, that holds every listing key, else the first. A pasted listing is checked as
+// id "pasted" with the replay set's Deactivation File (04:1.4), after the engine is ready.
+function pasteBox(
+  client: EngineClient,
+  engine: Promise<EngineOutcome>,
+  listings: readonly DemoListing[],
+  replayHashes: ReplayHashes,
+  replayManifest: ReplayManifest,
+): HTMLElement {
+  const full = listings.find(({ listing }) => PASTE_KEYS.every((k) => Object.prototype.hasOwnProperty.call(listing, k)));
+  const runWhenReady = async (run: () => Promise<CheckOutcome>): Promise<CheckOutcome> => {
+    const outcome = await engine;
+    if (outcome.type === "failed") return { type: "checkError", id: "pasted", exitCode: null, errorClass: "EngineNotReady" };
+    return run();
+  };
+  return renderPasteBox({
+    doc: document,
+    ui,
+    words: paste,
+    candidateWords: candidates,
+    checkingText: page.checking,
+    checkFailedText: page.checkFailed,
+    exampleListing: (full ?? listings[0])?.listing ?? {},
+    replayHashes,
+    replayManifest,
+    runCheck: (listing) => runWhenReady(() => client.check("pasted", listing, true)),
+    runPick: (listing, npi) => runWhenReady(() => client.pick(listing, npi)),
+  }).element;
 }
 
 function start(): void {
@@ -96,10 +131,11 @@ function start(): void {
   };
 
   demo.then(
-    ({ listings }) => {
+    ({ listings, replayHashes, replayManifest }) => {
       for (const { entry, listing } of listings) {
         place(entry.id, renderPendingCard(entry.id, listing, ui, page.notChecked, "unchecked", document));
       }
+      main.append(pasteBox(client, engine, listings, replayHashes, replayManifest));
     },
     () => {
       status.textContent = page.demoFailed;

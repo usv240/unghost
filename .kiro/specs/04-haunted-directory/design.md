@@ -1,6 +1,6 @@
 # Design Document
 
-Spec 04, haunted-directory. Design for requirements revision 4.
+Spec 04, haunted-directory. Design for requirements revision 5.
 
 ## Revision history
 
@@ -8,7 +8,8 @@ Spec 04, haunted-directory. Design for requirements revision 4.
 |---|---|---|---|
 | 1 | Nov 26, 2026 | First draft, for requirements revision 2 | Superseded by revision 2 |
 | 2 | Nov 26, 2026 | For requirements revision 3: the six open questions of revision 1 closed. Evidence hashes of built files, found from the `version=` segment and the matching `source_versions` entry of the real `ghost-deactivated` result, shown with the source file's SHA-256 (P4.1 changed, P4.13 added). The repository URL is one value in `apps/web/build.config.json`, and the deploy fails without it. The engine payload budget is 15 MB, the `ssl` shim first, a decision record with the measured number second. Source Sans 3 replaces Inter, with its licence file, tabular figures confirmed and SHA-256 recorded before vendoring. Paste stays unavailable under the fallback, and the zoom check stays at 1280 px | Approved Nov 26, 2026 by the user. Superseded by revision 3 |
-| 3 | Nov 26, 2026 | For requirements revision 4, after the spike of tasks 1.1 to 1.3, which passed: all eight results (six demo commands, two candidate picks) equal the command line byte for byte under Pyodide 0.27.8. Recorded: the spike result, the `os.link` shim confirmed, the `ssl` stub not needed and kept as the documented fallback of 04:1.12, the payload table and the timings ("The spike", "Result of the spike"). Load plan corrected: `openpyxl` and `et_xmlfile` are vendored wheels, `micropip` and `packaging` are loaded, `callKwargs` from JavaScript, the full Pyodide tarball, Pyodide's `urllib3` 2.2.3, the shim applied before the first check ("How unghost.check loads in Pyodide"). Budgets set from the measurement ("Budgets"). How the page decides whether a candidate's lookup by number is recorded ("Picking a candidate"). Answers 1, 5 and 7 of tasks revision 1: `.taste-skill/` added to `.gitignore` by task 2.1, `lighthouse` added to the devDependencies, the extractor named `scripts/web/build_evidence.py`. Requirements revision 4: the extractor reads HEAD, warns locally and fails only in CI (04:19.7); the copy-source test of 04:7.11 | Approved by the user in advance, Nov 26, 2026 (measured values) |
+| 3 | Nov 26, 2026 | For requirements revision 4, after the spike of tasks 1.1 to 1.3, which passed: all eight results (six demo commands, two candidate picks) equal the command line byte for byte under Pyodide 0.27.8. Recorded: the spike result, the `os.link` shim confirmed, the `ssl` stub not needed and kept as the documented fallback of 04:1.12, the payload table and the timings ("The spike", "Result of the spike"). Load plan corrected: `openpyxl` and `et_xmlfile` are vendored wheels, `micropip` and `packaging` are loaded, `callKwargs` from JavaScript, the full Pyodide tarball, Pyodide's `urllib3` 2.2.3, the shim applied before the first check ("How unghost.check loads in Pyodide"). Budgets set from the measurement ("Budgets"). How the page decides whether a candidate's lookup by number is recorded ("Picking a candidate"). Answers 1, 5 and 7 of tasks revision 1: `.taste-skill/` added to `.gitignore` by task 2.1, `lighthouse` added to the devDependencies, the extractor named `scripts/web/build_evidence.py`. Requirements revision 4: the extractor reads HEAD, warns locally and fails only in CI (04:19.7); the copy-source test of 04:7.11 | Approved by the user in advance, Nov 26, 2026 (measured values). Superseded by revision 4 |
+| 4 | Nov 26, 2026 | For requirements revision 5 and the user's decisions of Nov 26, 2026 during task 3.2. `Reason.source` takes the six values spec 02 emits, `state-licence` and `directory` added, with their words from 04:2.6 ("Data models", "Reason panel"). The paste reader's byte order mark rule, line and column rule and reading of "starts with" for the npi refusal, as task 3.1 chose them ("Paste reader"). The 04:6.5 and 04:6.6 sentences decided by `recordGap(result, manifest)` from the engine's structured result and the replay manifest, replacing the approach of a JavaScript copy of spec 02's name rules, which is not built ("Paste reader") | Approved Nov 26, 2026 by the user |
 
 Numbering rule, as in the requirements: a property number is never reused. Properties are numbered `P4.<n>` and each ends with a `Validates:` line citing `04:<req>.<criterion>`, per `testing.md`.
 
@@ -367,7 +368,7 @@ The epitaph is built only from fixed words and the cited reason's `deactivated_o
 The `ReasonPanel` opens from a card's "Show the reasons" control (04:4.9). It lists every reason in the result's order, ten per spec 02 result (04:2.4), each with:
 
 - a plain name for the `signal` from `content/` (04:2.5, 04:2.11), the status in words ("Found", "Clear", "Not checked", "Does not apply"), the points, and the `detail` sentence verbatim.
-- the public source in plain words with the technical name second (04:2.6), from `content/`.
+- the public source in plain words with the technical name second (04:2.6), from `content/haunted-directory/sources.json`, one entry for each of the six `source` values of "Data models" (changed in revision 4: `state-licence` and `directory` added).
 - for a reason that cites a record, the date of the cited source version in the UI date form; for a reason that cites none, the plain reason from `detail` (04:2.7).
 - for each `source_record_ref` entry, the evidence hash: the full 64 hex characters available to assistive technology and to copy, with its origin by the case `classifyRef` finds (04:2.8, 04:2.13): the replay set file's name, "the listing as shown", or "built in your browser from {file}" with the full SHA-256 of the source file beside it; or, for an entry that fits no case, the sentence "This page cannot name the file this hash came from." and no file name (04:2.14).
 - every note, including the replay note (04:2.10).
@@ -411,17 +412,30 @@ True gives the sentence of 04:5.3, false the sentence of 04:5.4. Before the spec
 
 `PasteReader` validates pasted text before the engine sees it (04:6.2), in this order:
 
-1. at most 16,384 bytes in UTF-8; else report the byte count and the limit.
-2. valid JSON; else report the line and column of the syntax error.
+1. at most 16,384 bytes in UTF-8; else report the byte count and the limit. The bytes are counted on the text exactly as pasted, a leading byte order mark included (3 bytes); a lone surrogate counts 3 bytes, as `TextEncoder` writes it.
+   Then one U+FEFF (byte order mark) at index 0 is removed before rule 2; only one, and only there (added in revision 4). A second one is a JSON error at line 1, column 1, and U+FEFF elsewhere is not JSON whitespace.
+2. valid JSON; else report the line and column of the syntax error. JSON is RFC 8259, whose whitespace is space, tab, LF and CR only. The location is the first code unit at which the text stops being the start of any valid JSON text, or the end of the text when it is a valid start that ends too early, so `{"name":"A` is line 1, column 11 (added in revision 4). Line and column are 1-based and counted on the text after the byte order mark is removed. CRLF, LF and a lone CR each end one line, CRLF once; U+2028 and U+2029 do not end a line. The column counts code points since the last line end, so a surrogate pair is one column and a lone surrogate one. `JSON.parse` error messages are not used.
 3. one object; else report what was found.
 4. only keys from `name`, `specialty`, `address`, `phone`, `state`, `npi`, `last_updated_on`, `accepting`; else name the unknown key.
 5. only strings, numbers, booleans or `null` as values; else name the key whose value is an object or array.
 
+Rules 4 and 5 are checked rule by rule, so an unknown key anywhere wins over a nested value anywhere. The first unknown key is the first in the order the text writes it, decoded; `Object.keys` order is not text order, so the reader keeps each top-level member's raw key and raw value token from its own scanner. Duplicate keys are not a failure; every member counts.
+
 Then the 1/2 NPI refusal (04:6.10, checked before any check per 04:6.4): if the `npi` value, as a string or a number written in digits, starts with 1 or 2, run no check, show the "paste refused" state, and say "This demo checks synthetic listings only, and every synthetic NPI starts with 3."
+
+What "starts with" means (added in revision 4, as task 3.1 chose it and P4.5 tests it): for a string, the first character after leading whitespace, where whitespace is the 29 code points for which Python's `str.isspace()` is true (CPython 3.12), because the engine strips exactly that before it reads an NPI (`unghost.check.listing._text`); so `" \t2000000000"` is refused. For a number, the first character of the number as written in the text: `2` and `1e9` are refused, `-1`, `0.2e1` and `3e-2` are not. Booleans and `null` are never refused. Every `npi` member counts when the key is repeated. The 29 code points are a constant in `src/paste/reader.ts`; it is the one piece of spec 02's text handling the page holds, and only for this refusal.
 
 A listing that passes both is checked by 04:1.4 (with `--deactivation-file`) and shown in a card like a demo listing. At most one pasted card exists: a new paste replaces the earlier one (04:6.8). "Clear the pasted listing" empties the field and removes the card and result from memory (04:6.9). Pasted text is untrusted (04:6.7): every pasted value and every result value enters the page as text, never as HTML, markup, a URL or a style.
 
 For a valid NPI whose lookup is not recorded, and for a name search that is not recorded, the page shows the `UNKNOWN` result spec 02 returns and the exact sentence of 04:6.5 or 04:6.6.
+
+Which sentence, if any (changed in revision 4, the user's decision of Nov 26, 2026): after the engine returns the result of a pasted listing that is not ambiguous, a pure function `recordGap(result, manifest)` in `src/engine/record-gap.ts` decides from the result's structured fields and the vendored replay manifest only. It reads no `detail` sentence and holds no copy of spec 02's name rules; the engine has applied those rules, and the result records what it sent.
+
+- 04:6.5: `npi_source` is `"listed"`, `npi` is set, and `isRecordedLookup(npi, manifest)` ("Picking a candidate") is false. Gives `{ kind: "npi", npi }`, and the sentence takes that `npi`.
+- 04:6.6: otherwise, `resolution.queries[0]`, the first name search the engine sent, exists and is not, as an exact string, the `url` of any `requests[]` entry. Gives `{ kind: "name" }`.
+- otherwise `null`, and no sentence.
+
+Both comparisons are exact strings with no case, order or encoding normalization, as `ReplayTransport.fetch` looks a request up. An earlier approach of task 3.2, which rebuilt the first registry request in TypeScript from the pasted listing with a port of spec 02's `normalize_name`, `split_name`, `search_url` and the NPI check digit, is not built: it duplicated engine rules the page cannot keep in step with the engine. Example tests over the two synthetic pasted results and the real replay manifest check the rule (`test/record-gap.test.ts`).
 
 ### Report builder
 
@@ -469,7 +483,9 @@ type Status = "fired" | "clear" | "not_checked" | "not_applicable";
 interface RecordRef { key: string; sha256: string; locator: string | null }
 interface Reason {
   signal: string; kind: "hard" | "soft"; status: Status; points: number;
-  source: "nppes-api" | "nppes-deactivation" | "nucc-taxonomy" | "listing";
+  // Six values (changed in revision 4): spec 02 emits "state-licence" for licence_expired and
+  // "directory" for many_addresses, both not_checked in every demo result.
+  source: "nppes-api" | "nppes-deactivation" | "nucc-taxonomy" | "listing" | "state-licence" | "directory";
   source_record_ref: RecordRef[]; detail: string;
   deactivated_on?: string;           // added by the spec 02 change, ISO 8601 date, placeholder name
 }
@@ -844,3 +860,7 @@ None.
 ## Open questions after revision 3
 
 None. Two numbers are left for task 10.3 to measure on the deployed site, by design rather than as open questions: the first-screen size of the product page (04:16.1) and whether GitHub Pages compresses `pyodide.asm.wasm` ("Budgets").
+
+## Open questions after revision 4
+
+None. The two numbers left for task 10.3 after revision 3 stay as they are.
