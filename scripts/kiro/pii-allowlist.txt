@@ -10,3 +10,7 @@
 NPPES_Deactivated_NPI_Report_\d{6}_V2
 # Fictional US phone numbers reserved for examples (555-0100 to 555-0199)
 555[-. )]*01[0-9]{2}$
+# Pinned public wheel URLs from uv.lock in apps/web/engine-lock.json (spec 04 task 2.2). The path is
+# PyPI's content hash, not a secret. The linter sees only the token between "files.pythonhosted." and the
+# first "." of the wheel file name, so the pattern is anchored to that whole token.
+^org/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/[A-Za-z0-9_]+-\d+$

@@ -1,14 +1,40 @@
 // Build the Haunted Directory static site into apps/web/dist/ (spec 04, design "The build").
 // Task 2.1: index.html with the CSP meta element first in <head>, one script, one stylesheet
-// and the h1 from content/haunted-directory/page.json. Later tasks add the engine payload.
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+// and the h1 from content/haunted-directory/page.json.
+// Task 2.2: the engine payload (design "How unghost.check loads in Pyodide", revision 3): the
+// Pyodide payload files and four pinned wheels, each checked against engine-lock.json; the
+// unghost wheel built from services/pipeline; the replay set and the demo listings unchanged;
+// replay-hashes.json and build-info.json. Downloads happen at build time only and are cached
+// under apps/web/vendor/ (gitignored). The page fetches nothing from another origin.
+// Task 2.3: scripts/gates.mjs runs last and fails the build on any finding.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { lookup } from "node:dns/promises";
+import { BlockList, isIP } from "node:net";
+import { dirname, join } from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { formatFindings, runGates } from "./gates.mjs";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const distDir = `${webRoot}dist/`;
 const pageContentPath = `${repoRoot}content/haunted-directory/page.json`;
+const demoDir = join(repoRoot, "fixtures", "check-demo");
+const pipelineDir = join(repoRoot, "services", "pipeline");
+const vendorDir = join(webRoot, "vendor");
+const downloadsDir = join(vendorDir, "downloads");
+const vendorPyodideDir = join(vendorDir, "pyodide");
+const vendorWheelsDir = join(vendorDir, "wheels");
+const unghostBuildDir = join(vendorDir, "unghost-build");
+
+const USER_AGENT = "Unghost/0.1.0 (build of apps/web; pinned downloads verified by SHA-256)";
+const MAX_REDIRECTS = 5;
+const DOWNLOAD_ATTEMPTS = 3;
 
 // design.md, "Content Security Policy and meta headers" (04:13.1, 04:13.2).
 const CSP_DIRECTIVES = [
@@ -72,8 +98,261 @@ function indexHtml(page) {
   ].join("\n");
 }
 
+// ---------------------------------------------------------------- hashing and downloads
+
+async function sha256File(path) {
+  const hash = createHash("sha256");
+  await pipeline(createReadStream(path), hash);
+  return hash.digest("hex");
+}
+
+async function fileMatches(path, sha256, bytes) {
+  if (!existsSync(path)) return false;
+  if ((await stat(path)).size !== bytes) return false;
+  return (await sha256File(path)) === sha256;
+}
+
+// Private, loopback, link-local, multicast and reserved ranges (security.md, untrusted URLs).
+const BLOCKED = new BlockList();
+for (const [net, prefix] of [
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16],
+  ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15],
+  ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
+]) BLOCKED.addSubnet(net, prefix, "ipv4");
+for (const [net, prefix] of [
+  // No ::ffff:0:0/96 rule: Node's BlockList maps IPv4 onto it, so it would block every IPv4
+  // address. IPv4-mapped IPv6 addresses are checked against the IPv4 rules above instead.
+  ["::", 128], ["::1", 128], ["64:ff9b::", 96], ["100::", 64], ["2001:db8::", 32],
+  ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
+]) BLOCKED.addSubnet(net, prefix, "ipv6");
+
+async function checkHop(url) {
+  const u = new URL(url);
+  if (u.protocol !== "https:") throw new Error(`refused ${url}: only https is allowed for pinned downloads`);
+  if (u.port !== "" && u.port !== "443") throw new Error(`refused ${url}: only port 443 is allowed`);
+  if (u.username || u.password) throw new Error(`refused ${url}: credentials in the URL`);
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  const addresses = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true });
+  for (const a of addresses) {
+    if (BLOCKED.check(a.address, a.family === 6 ? "ipv6" : "ipv4")) {
+      throw new Error(`refused ${url}: ${u.hostname} resolves to a blocked address`);
+    }
+  }
+}
+
+async function fetchOnce(url, dest, expected) {
+  let current = url;
+  for (let hop = 0; ; hop++) {
+    await checkHop(current);
+    const res = await fetch(current, {
+      redirect: "manual",
+      credentials: "omit",
+      headers: { "User-Agent": USER_AGENT, Accept: "application/octet-stream" },
+    });
+    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+      if (hop >= MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects from ${url}`);
+      current = new URL(res.headers.get("location"), current).toString();
+      await res.body?.cancel();
+      continue;
+    }
+    if (!res.ok || !res.body) {
+      const error = new Error(`${url} answered HTTP ${res.status}`);
+      error.retryAfter = Number(res.headers.get("retry-after")) || 0;
+      error.transient = res.status === 429 || res.status >= 500;
+      await res.body?.cancel();
+      throw error;
+    }
+    const declared = Number(res.headers.get("content-length"));
+    if (declared && declared !== expected.bytes) {
+      await res.body.cancel();
+      throw new Error(`${url} declares ${declared} bytes, engine-lock.json pins ${expected.bytes}`);
+    }
+    const hash = createHash("sha256");
+    let seen = 0;
+    const meter = new Transform({
+      transform(chunk, _enc, done) {
+        seen += chunk.length;
+        if (seen > expected.bytes) return done(new Error(`${url} sent more than the pinned ${expected.bytes} bytes`));
+        hash.update(chunk);
+        done(null, chunk);
+      },
+    });
+    const part = `${dest}.part`;
+    await pipeline(Readable.fromWeb(res.body), meter, createWriteStream(part));
+    const sha = hash.digest("hex");
+    if (seen !== expected.bytes || sha !== expected.sha256) {
+      await rm(part, { force: true });
+      throw new Error(`${url}: got ${seen} bytes with SHA-256 ${sha}; engine-lock.json pins ${expected.bytes} bytes, ${expected.sha256}`);
+    }
+    await rename(part, dest);
+    return;
+  }
+}
+
+// Fetch a pinned file into the cache unless the cached copy already matches engine-lock.json.
+async function ensurePinned(url, dest, expected) {
+  if (await fileMatches(dest, expected.sha256, expected.bytes)) return "cached";
+  await mkdir(dirname(dest), { recursive: true });
+  await rm(dest, { force: true });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      console.log(`Downloading ${url}`);
+      await fetchOnce(url, dest, expected);
+      return "downloaded";
+    } catch (error) {
+      const transient = error.transient ?? !/refused|pins|declares|more than/.test(String(error.message));
+      if (!transient || attempt >= DOWNLOAD_ATTEMPTS) throw error;
+      const backoff = Math.min(30_000, 1000 * 2 ** attempt + Math.floor(Math.random() * 500));
+      const wait = Math.min(60_000, Math.max(backoff, (error.retryAfter || 0) * 1000));
+      console.warn(`${error.message}; attempt ${attempt} of ${DOWNLOAD_ATTEMPTS}, retrying in ${wait} ms`);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- engine payload
+
+async function readEngineLock() {
+  const lock = JSON.parse(await readFile(join(webRoot, "engine-lock.json"), "utf8"));
+  const hex64 = /^[0-9a-f]{64}$/;
+  for (const f of [lock.pyodide.tarball, ...lock.pyodide.files, ...lock.wheels]) {
+    if (!hex64.test(f.sha256) || !Number.isInteger(f.bytes)) {
+      throw new Error(`engine-lock.json: ${f.file} needs a 64-character sha256 and a whole number of bytes`);
+    }
+  }
+  return lock;
+}
+
+// Vendor only the payload files of the design's table from the pinned full tarball.
+async function vendorPyodide(lock) {
+  const files = lock.pyodide.files;
+  const present = existsSync(vendorPyodideDir) ? await readdir(vendorPyodideDir) : [];
+  for (const name of present) {
+    if (!files.some((f) => f.file === name)) await rm(join(vendorPyodideDir, name), { recursive: true, force: true });
+  }
+  const missing = [];
+  for (const f of files) {
+    if (!(await fileMatches(join(vendorPyodideDir, f.file), f.sha256, f.bytes))) missing.push(f);
+  }
+  if (missing.length === 0) return "cached";
+
+  const { tarball } = lock.pyodide;
+  const tarPath = join(downloadsDir, tarball.file);
+  await ensurePinned(tarball.url, tarPath, tarball);
+  const extractDir = join(vendorDir, "pyodide-extract");
+  await rm(extractDir, { recursive: true, force: true });
+  await mkdir(extractDir, { recursive: true });
+  // Relative paths only, so neither bsdtar nor GNU tar reads a drive letter as a host.
+  const members = missing.map((f) => `${tarball.memberPrefix}${f.file}`);
+  console.log(`Extracting ${members.length} files from ${tarball.file}`);
+  execFileSync("tar", ["-xjf", `../downloads/${tarball.file}`, ...members], { cwd: extractDir, stdio: "inherit" });
+  await mkdir(vendorPyodideDir, { recursive: true });
+  for (const f of missing) {
+    const from = join(extractDir, tarball.memberPrefix, f.file);
+    if (!(await fileMatches(from, f.sha256, f.bytes))) {
+      throw new Error(`${tarball.file}: ${f.file} does not match engine-lock.json (${f.sha256}, ${f.bytes} bytes)`);
+    }
+    await rm(join(vendorPyodideDir, f.file), { force: true });
+    await rename(from, join(vendorPyodideDir, f.file));
+  }
+  await rm(extractDir, { recursive: true, force: true });
+  return "extracted";
+}
+
+// The Pyodide package files must also equal the pinned release's own pyodide-lock.json.
+async function checkPyodideLock(lock) {
+  const pl = JSON.parse(await readFile(join(vendorPyodideDir, "pyodide-lock.json"), "utf8"));
+  if (pl.info?.version !== lock.pyodide.version || pl.info?.python !== lock.pyodide.python) {
+    throw new Error(`pyodide-lock.json is Pyodide ${pl.info?.version} with Python ${pl.info?.python}; engine-lock.json pins ${lock.pyodide.version} with ${lock.pyodide.python}`);
+  }
+  for (const f of lock.pyodide.files.filter((x) => x.kind === "package")) {
+    const entry = pl.packages?.[f.package];
+    if (!entry || entry.file_name !== f.file || entry.sha256 !== f.sha256) {
+      throw new Error(`pyodide-lock.json entry for ${f.package} does not match engine-lock.json (${f.file})`);
+    }
+  }
+}
+
+async function vendorWheels(lock) {
+  await mkdir(vendorWheelsDir, { recursive: true });
+  for (const name of await readdir(vendorWheelsDir)) {
+    if (!lock.wheels.some((w) => w.file === name)) await rm(join(vendorWheelsDir, name), { recursive: true, force: true });
+  }
+  for (const w of lock.wheels) {
+    if (w.source !== "uv.lock") throw new Error(`engine-lock.json: ${w.file} must come from uv.lock`);
+    await ensurePinned(w.url, join(vendorWheelsDir, w.file), w);
+  }
+}
+
+function git(args) {
+  return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
+}
+
+// uv build --wheel from services/pipeline; SOURCE_DATE_EPOCH from the commit keeps zip times stable.
+async function buildUnghostWheel() {
+  await rm(unghostBuildDir, { recursive: true, force: true });
+  await mkdir(unghostBuildDir, { recursive: true });
+  execFileSync("uv", ["build", "--wheel", "--out-dir", unghostBuildDir], {
+    cwd: pipelineDir,
+    stdio: ["ignore", "inherit", "inherit"],
+    env: { ...process.env, SOURCE_DATE_EPOCH: git(["log", "-1", "--format=%ct"]) },
+  });
+  const wheels = (await readdir(unghostBuildDir)).filter((n) => n.endsWith(".whl"));
+  if (wheels.length !== 1 || !wheels[0].startsWith("unghost-")) {
+    throw new Error(`uv build --wheel wrote ${wheels.length} wheels (${wheels.join(", ")}); expected one unghost wheel`);
+  }
+  const path = join(unghostBuildDir, wheels[0]);
+  return { file: wheels[0], path, sha256: await sha256File(path) };
+}
+
+// The replay set: the manifest, every reply it names, its classes file, and the Deactivation
+// File the demo commands pass with --deactivation-file. Names stay unchanged (design step 2).
+async function readReplaySet() {
+  const manifest = JSON.parse(await readFile(join(demoDir, "replay-synthetic.json"), "utf8"));
+  const demo = JSON.parse(await readFile(join(demoDir, "demo-synthetic.json"), "utf8"));
+  const recorded = new Map([[manifest.classes.file, manifest.classes.sha256]]);
+  for (const r of manifest.requests) recorded.set(r.reply, r.sha256);
+  const names = new Set(["replay-synthetic.json", ...recorded.keys()]);
+  for (const l of demo.listings) {
+    const m = /--deactivation-file\s+fixtures\/check-demo\/(\S+)/.exec(l.command);
+    if (m) names.add(m[1]);
+  }
+  const hashes = {};
+  for (const name of [...names].sort()) {
+    if (name.includes("..") || name.startsWith("/")) throw new Error(`replay set name ${name} leaves fixtures/check-demo/`);
+    hashes[name] = await sha256File(join(demoDir, name));
+    if (recorded.has(name) && recorded.get(name) !== hashes[name]) {
+      throw new Error(`fixtures/check-demo/${name} has SHA-256 ${hashes[name]}; replay-synthetic.json records ${recorded.get(name)}`);
+    }
+  }
+  const listings = demo.listings.map((l) => {
+    if (!l.listing.startsWith("fixtures/check-demo/")) throw new Error(`demo listing ${l.listing} is outside fixtures/check-demo/`);
+    return l.listing.slice("fixtures/check-demo/".length);
+  });
+  return { hashes, demoFiles: ["demo-synthetic.json", ...listings] };
+}
+
+async function copyInto(fromDir, names, toDir) {
+  for (const name of names) {
+    await mkdir(dirname(join(toDir, name)), { recursive: true });
+    await copyFile(join(fromDir, name), join(toDir, name));
+  }
+}
+
 async function main() {
+  const started = Date.now();
   const page = await readPageContent();
+  const buildConfig = JSON.parse(await readFile(join(webRoot, "build.config.json"), "utf8"));
+  const lock = await readEngineLock();
+  const commit = git(["rev-parse", "HEAD"]);
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`git rev-parse HEAD gave "${commit}", not a 40-character commit`);
+
+  const pyodideState = await vendorPyodide(lock);
+  await checkPyodideLock(lock);
+  await vendorWheels(lock);
+  const unghost = await buildUnghostWheel();
+  const replay = await readReplaySet();
+
   await rm(distDir, { recursive: true, force: true });
   await mkdir(distDir, { recursive: true });
   await build({
@@ -88,7 +367,49 @@ async function main() {
   });
   await copyFile(`${webRoot}src/styles.css`, `${distDir}styles.css`);
   await writeFile(`${distDir}index.html`, indexHtml(page), "utf8");
-  console.log("Built apps/web/dist/index.html, main.js and styles.css");
+
+  // Engine payload into the output, each copy checked again against its pinned hash.
+  const distPyodide = join(distDir, "pyodide");
+  const distWheels = join(distDir, "wheels");
+  await copyInto(vendorPyodideDir, lock.pyodide.files.map((f) => f.file), distPyodide);
+  await copyInto(vendorWheelsDir, lock.wheels.map((w) => w.file), distWheels);
+  await copyFile(unghost.path, join(distWheels, unghost.file));
+  for (const f of [...lock.pyodide.files.map((x) => ({ ...x, dir: distPyodide })), ...lock.wheels.map((x) => ({ ...x, dir: distWheels }))]) {
+    if (!(await fileMatches(join(f.dir, f.file), f.sha256, f.bytes))) throw new Error(`dist copy of ${f.file} does not match engine-lock.json`);
+  }
+  if ((await sha256File(join(distWheels, unghost.file))) !== unghost.sha256) throw new Error(`dist copy of ${unghost.file} changed`);
+
+  await copyInto(demoDir, Object.keys(replay.hashes), join(distDir, "replay"));
+  await copyInto(demoDir, replay.demoFiles, join(distDir, "demo"));
+  await writeFile(join(distDir, "replay-hashes.json"), `${JSON.stringify(replay.hashes, null, 2)}\n`, "utf8");
+
+  // design.md "Data models", build-info.json. The font fields stay null until task 6 vendors
+  // the font; the measured sizes and timings stay null until the budget tasks measure them.
+  const buildInfo = {
+    commit,
+    pyodideVersion: lock.pyodide.version,
+    unghostWheelSha256: unghost.sha256,
+    fontSha256: null,
+    fontLicenceSha256: null,
+    repositoryUrl: buildConfig.repositoryUrl ?? null,
+    enginePayloadBudgetBytes: buildConfig.enginePayloadBudgetBytes,
+    firstScreenBytes: null,
+    enginePayloadBytes: null,
+    timeToReadyMs: null,
+    slowestCheckMs: null,
+    fallback: false,
+  };
+  await writeFile(join(distDir, "build-info.json"), `${JSON.stringify(buildInfo, null, 2)}\n`, "utf8");
+
+  console.log(`Pyodide ${lock.pyodide.version}: ${pyodideState}; unghost wheel ${unghost.file} ${unghost.sha256}`);
+
+  // Task 2.3: the build gates over dist/ and apps/web/ (04:12.7, 04:13.5, 04:17.8, 04:17.9, 04:19.16).
+  const findings = await runGates({ webRoot });
+  if (findings.length) {
+    throw new Error(`Build gates failed with ${findings.length} findings; apps/web/dist/ must not be published:\n${formatFindings(findings)}`);
+  }
+  console.log("Build gates passed: inline-script, noindex, nucc, npi, repository-url");
+  console.log(`Built apps/web/dist/ in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 
 main().catch((error) => {

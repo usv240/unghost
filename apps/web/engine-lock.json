@@ -1,0 +1,38 @@
+{
+  "pyodide": {
+    "version": "0.27.8",
+    "python": "3.12.7",
+    "tarball": {
+      "file": "pyodide-0.27.8.tar.bz2",
+      "url": "https://github.com/pyodide/pyodide/releases/download/0.27.8/pyodide-0.27.8.tar.bz2",
+      "sha256": "cc72c2ec27cc018d8c20a4b8811bfdd1301f600d6b76250886fb455e62ed20a8",
+      "bytes": 388850639,
+      "memberPrefix": "pyodide/"
+    },
+    "files": [
+      { "file": "pyodide.js", "kind": "runtime", "sha256": "11394774b02fa67bb4513db9433b6a8303a3926da906e4255ec85ac97b719b4b", "bytes": 14913 },
+      { "file": "pyodide.asm.js", "kind": "runtime", "sha256": "8bd8175d6b97ee4ffff85c5aaf44130fad3e9322939826f2a52d27d786ef8908", "bytes": 1255688 },
+      { "file": "pyodide.asm.wasm", "kind": "runtime", "sha256": "92160102d09feeb8c738a07c870bde47fd4c141fd70b5376188bdd951df9ea23", "bytes": 10105545 },
+      { "file": "python_stdlib.zip", "kind": "stdlib", "sha256": "cb5f8d7eae384fcf27c574d8b13901de1753a50f93038130c326f85b88c9012b", "bytes": 2360738 },
+      { "file": "pyodide-lock.json", "kind": "runtime", "sha256": "cb18729b18db7ce2482d196209c8051d8122441b817fc2f644d643b44e5e1b0f", "bytes": 129150 },
+      { "file": "ssl-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl", "kind": "package", "package": "ssl", "sha256": "1af0b011a3043331a8a2a358832dcee736deff73a55ad0393222ea533942094a", "bytes": 63630 },
+      { "file": "openssl-1.1.1w.zip", "kind": "package", "package": "openssl", "sha256": "20b92cd9b9adb1a739af9f93772b60c084203aacf63ae1b2353951bd80c97f08", "bytes": 2025919 },
+      { "file": "urllib3-2.2.3-py3-none-any.whl", "kind": "package", "package": "urllib3", "sha256": "902ea205c74f46402ea539ac68a7095117d20734c7ee6b7a6de1ca88224604f9", "bytes": 128338 },
+      { "file": "micropip-0.9.0-py3-none-any.whl", "kind": "package", "package": "micropip", "sha256": "034f22763607744f982d2911170c50b496a38b8ba0535e5a09618475b1d7b051", "bytes": 114896 },
+      { "file": "packaging-24.2-py3-none-any.whl", "kind": "package", "package": "packaging", "sha256": "fbf6a5ace596eb8e28fe0089ecfc0bca2eb3930563e9ca06acb98ea5302b99f7", "bytes": 71930 }
+    ]
+  },
+  "wheels": [
+    { "name": "rfc8785", "version": "0.1.4", "file": "rfc8785-0.1.4-py3-none-any.whl", "source": "uv.lock", "url": "https://files.pythonhosted.org/packages/4d/78/119878110660b2ad709888c8a1614fce7e2fab39080ab960656dc8605bf6/rfc8785-0.1.4-py3-none-any.whl", "sha256": "520d690b448ecf0703691c76e1a34a24ddcd4fc5bc41d589cb7c58ec651bcd48", "bytes": 9240 },
+    { "name": "defusedxml", "version": "0.7.1", "file": "defusedxml-0.7.1-py2.py3-none-any.whl", "source": "uv.lock", "url": "https://files.pythonhosted.org/packages/07/6c/aa3f2f849e01cb6a001cd8554a88d4c77c5c1a31c95bdf1cf9301e6d9ef4/defusedxml-0.7.1-py2.py3-none-any.whl", "sha256": "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61", "bytes": 25604 },
+    { "name": "openpyxl", "version": "3.1.5", "file": "openpyxl-3.1.5-py2.py3-none-any.whl", "source": "uv.lock", "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl", "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2", "bytes": 250910 },
+    { "name": "et_xmlfile", "version": "2.0.0", "file": "et_xmlfile-2.0.0-py3-none-any.whl", "source": "uv.lock", "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl", "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa", "bytes": 18059 }
+  ],
+  "builtWheel": {
+    "name": "unghost",
+    "project": "services/pipeline",
+    "command": "uv build --wheel",
+    "sha256": null,
+    "sha256Reason": "changes with the code; recorded per build in build-info.json as unghostWheelSha256"
+  }
+}
