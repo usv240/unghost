@@ -1,13 +1,14 @@
 # Design Document
 
-Spec 04, haunted-directory. Design for requirements revision 3.
+Spec 04, haunted-directory. Design for requirements revision 4.
 
 ## Revision history
 
 | Revision | Date | Change | Status |
 |---|---|---|---|
 | 1 | Nov 26, 2026 | First draft, for requirements revision 2 | Superseded by revision 2 |
-| 2 | Nov 26, 2026 | For requirements revision 3: the six open questions of revision 1 closed. Evidence hashes of built files, found from the `version=` segment and the matching `source_versions` entry of the real `ghost-deactivated` result, shown with the source file's SHA-256 (P4.1 changed, P4.13 added). The repository URL is one value in `apps/web/build.config.json`, and the deploy fails without it. The engine payload budget is 15 MB, the `ssl` shim first, a decision record with the measured number second. Source Sans 3 replaces Inter, with its licence file, tabular figures confirmed and SHA-256 recorded before vendoring. Paste stays unavailable under the fallback, and the zoom check stays at 1280 px | Approved Nov 26, 2026 by the user |
+| 2 | Nov 26, 2026 | For requirements revision 3: the six open questions of revision 1 closed. Evidence hashes of built files, found from the `version=` segment and the matching `source_versions` entry of the real `ghost-deactivated` result, shown with the source file's SHA-256 (P4.1 changed, P4.13 added). The repository URL is one value in `apps/web/build.config.json`, and the deploy fails without it. The engine payload budget is 15 MB, the `ssl` shim first, a decision record with the measured number second. Source Sans 3 replaces Inter, with its licence file, tabular figures confirmed and SHA-256 recorded before vendoring. Paste stays unavailable under the fallback, and the zoom check stays at 1280 px | Approved Nov 26, 2026 by the user. Superseded by revision 3 |
+| 3 | Nov 26, 2026 | For requirements revision 4, after the spike of tasks 1.1 to 1.3, which passed: all eight results (six demo commands, two candidate picks) equal the command line byte for byte under Pyodide 0.27.8. Recorded: the spike result, the `os.link` shim confirmed, the `ssl` stub not needed and kept as the documented fallback of 04:1.12, the payload table and the timings ("The spike", "Result of the spike"). Load plan corrected: `openpyxl` and `et_xmlfile` are vendored wheels, `micropip` and `packaging` are loaded, `callKwargs` from JavaScript, the full Pyodide tarball, Pyodide's `urllib3` 2.2.3, the shim applied before the first check ("How unghost.check loads in Pyodide"). Budgets set from the measurement ("Budgets"). How the page decides whether a candidate's lookup by number is recorded ("Picking a candidate"). Answers 1, 5 and 7 of tasks revision 1: `.taste-skill/` added to `.gitignore` by task 2.1, `lighthouse` added to the devDependencies, the extractor named `scripts/web/build_evidence.py`. Requirements revision 4: the extractor reads HEAD, warns locally and fails only in CI (04:19.7); the copy-source test of 04:7.11 | Approved by the user in advance, Nov 26, 2026 (measured values) |
 
 Numbering rule, as in the requirements: a property number is never reused. Properties are numbered `P4.<n>` and each ends with a `Validates:` line citing `04:<req>.<criterion>`, per `testing.md`.
 
@@ -24,7 +25,9 @@ The design has three loads to carry:
 Two facts shape the whole design and are measured before any UI code is written:
 
 - Whether the replay check runs through `main` under Pyodide with a small set of import shims. The first task is a spike that answers this. If it fails, a decision record switches the page to a build-time fallback (04:1.14 to 04:1.17).
-- The engine payload size and the check timing. The engine payload budget is 15 MB (04:16.5); if the spike measures more, the `ssl` shim is tried first (04:1.12) and only a decision record with the measured number raises the budget (04:16.8, 04:16.9). The other budgets of requirement 16 are placeholders in this revision, with the revision 1 proposals as starting values, and the design gets a revision after the spike that replaces each with the measured number.
+- The engine payload size and the check timing. The engine payload budget is 15 MB (04:16.5); if the spike measures more, the `ssl` shim is tried first (04:1.12) and only a decision record with the measured number raises the budget (04:16.8, 04:16.9). The other budgets of requirement 16 are set from the spike measurement in revision 3 ("Budgets").
+
+Both were measured on Nov 26, 2026 (revision 3, "Result of the spike"). The replay check runs through `unghost.cli.main.main` under Pyodide 0.27.8 with one shim (`os.link`), and all eight results equal the command line byte for byte. The engine payload is 7,383,163 bytes with gzip, under the 15 MB budget, so the `ssl` stub is not used and no decision record was written. The build-time fallback of 04:1.14 to 04:1.17 is not built.
 
 ## Architecture
 
@@ -72,14 +75,16 @@ Build and test tools (devDependencies, pinned in `apps/web/package-lock.json`):
 | `fast-check` | The property testing library `testing.md` names for TypeScript. |
 | `@playwright/test` | Drives the built page in headless Chromium for the parity test (requirement 3) and the state captures; the browser the axe check needs. |
 | `@axe-core/playwright` | Runs the axe check on every page state in both themes (04:15.1). |
+| `lighthouse` | Measures LCP and the performance score of 04:16.2 under its default mobile throttling; runs in CI only, and nothing from it ships. (Added in revision 3, answer 5.) |
 
 Vendored at build time, not from npm, each pinned with a recorded SHA-256:
 
 | Vendored | Source | Why |
 |---|---|---|
-| Pyodide 0.27.x runtime, standard library and the packages it installs | the pinned Pyodide release, unpacked into `apps/web/vendor/pyodide/` | runs the `unghost` wheel in the browser (04:1.7). Python 3.12.7 in 0.27.x satisfies `requires-python >=3.12,<3.13`. |
-| The `unghost` wheel | built from `services/pipeline` by the build script | the check code itself, unchanged (04:1.1, 04:17.10). |
-| `rfc8785`, `defusedxml` wheels | pure Python wheels, pinned with SHA-256 | imported on the replay check path (see the import graph); not Pyodide packages. |
+| Pyodide 0.27.8 runtime, standard library and the packages it loads | the full release tarball `pyodide-0.27.8.tar.bz2` (388,850,639 bytes, SHA-256 `cc72c2ec27cc018d8c20a4b8811bfdd1301f600d6b76250886fb455e62ed20a8`, equal to the digest GitHub lists for the release asset), from which the build copies into `apps/web/vendor/pyodide/` only the files of the payload table ("Result of the spike") | runs the `unghost` wheel in the browser (04:1.7). Pyodide 0.27.8 runs Python 3.12.7, which satisfies `requires-python >=3.12,<3.13`. The full tarball is needed: the core tarball (`pyodide-core-0.27.8.tar.bz2`) holds no `ssl` and no `urllib3`. (Changed in revision 3: version pinned and tarball named.) |
+| The `unghost` wheel | built from `services/pipeline` by the build script | the check code itself, unchanged (04:1.1, 04:17.10). Its SHA-256 changes with the code and is recorded per build in `build-info.json`. |
+| `rfc8785` 0.1.4, `defusedxml` 0.7.1 wheels | pure Python wheels from the PyPI URLs in `uv.lock`, hashes equal to the lock | imported on the replay check path (see the import graph); not Pyodide packages. |
+| `openpyxl` 3.1.5, `et_xmlfile` 2.0.0 wheels | pure Python wheels from the PyPI URLs in `uv.lock`, hashes equal to the lock | imported on the replay check path. Pyodide 0.27.8 has no `openpyxl` or `et_xmlfile` package, so they are vendored like `rfc8785`. (Added in revision 3.) |
 | One variable font file, Source Sans 3 upright (SIL Open Font License 1.1), `.woff2`, subset to Latin if that helps the first-screen budget, with its licence file `OFL.txt` shipped beside it | the upstream Source Sans 3 release, self-hosted | a humanist sans with tabular figures (design-system.md, "Type"); one file, `font-display: swap`. |
 
 The font is Source Sans 3, a humanist sans, variable, self-hosted, as design-system.md ("Type") asks. Before it is vendored, the build task:
@@ -97,7 +102,7 @@ A build script (Node, run from `apps/web`) produces the static site in a reprodu
 
 1. Build the `unghost` wheel from `services/pipeline` with `uv build --wheel`, read its bytes, record its SHA-256. The wheel ships unchanged, with `SafeTransport` present in it (04:17.10).
 2. Copy the replay set from `fixtures/check-demo/` into `apps/web/public/replay/`, unchanged and under the same file names: the replay manifest `replay-synthetic.json`, the recorded replies it names, `taxonomy-classes-synthetic.csv` and `deactivation-synthetic.zip`. Record the name and SHA-256 of each file in `replay-hashes.json` (04:1.6 compares against these, and 04:2.13 classifies evidence hashes with them). The names must not change: `unghost.cli.main` writes the Deactivation File's source URL as `file:` plus the base name of the `--deactivation-file` path, so a renamed copy would change the result bytes and break parity.
-3. Run a Python extractor (see "Build panel") that reads `.kiro/EVIDENCE.md` and the spec revision tables at the build commit and writes one static JSON of counts and the last ten evidence rows, after the `pii_lint` gate (04:19.8, 04:19.11, 04:19.12).
+3. Run the Python extractor `scripts/web/build_evidence.py` (see "Build panel"), which reads `.kiro/EVIDENCE.md` and the spec revision tables as committed at HEAD and writes one static JSON of counts and the last ten evidence rows, after the `pii_lint` gate (04:19.7, 04:19.8, 04:19.11, 04:19.12).
 4. Compile the TypeScript page and worker with esbuild, inline nothing into `<script>` (04:13.5), and write the font, the Pyodide vendor tree, the wheels and the replay set into the output.
 5. Write a `build-info.json`: the full 40-character commit hash, the Pyodide version, the `unghost` wheel SHA-256, the font and `OFL.txt` SHA-256, the repository URL from the build config or `null`, the engine payload budget in force, and the measured sizes and timings for the CI job summary (04:16.7).
 
@@ -141,42 +146,58 @@ Third-party packages imported at module level on the path:
 
 | Package | How it is imported | Load plan |
 |---|---|---|
-| `openpyxl` (with `et_xmlfile`) | `unghost.check.deactivation` and `unghost.puf.parse` import `from openpyxl import load_workbook` at module level | a Pyodide package; `load_package("openpyxl")` pulls `et_xmlfile` as its dependency. |
-| `defusedxml` | `unghost.puf.workbook` imports `from defusedxml import ElementTree` | pure Python wheel, vendored, installed by micropip with `deps=False`. |
-| `rfc8785` | `unghost.common.hashing` imports `rfc8785` | pure Python wheel, vendored, installed by micropip with `deps=False`. |
-| `urllib3` | `unghost.common.http_safe` imports `urllib3` at module level | a Pyodide package, `load_package("urllib3")` (04:1.11). |
-| `ssl` | `unghost.common.http_safe` imports `ssl` at module level | an optional Pyodide package; `load_package("ssl")` brings OpenSSL (04:1.11). It is imported and never used on the replay path, because `SafeTransport` is never constructed. |
+| `openpyxl` 3.1.5 (with `et_xmlfile` 2.0.0) | `unghost.check.deactivation` and `unghost.puf.parse` import `from openpyxl import load_workbook` at module level | pure Python wheels at the `uv.lock` versions, vendored, installed by micropip with `deps=False`. Pyodide 0.27.8 has no `openpyxl` or `et_xmlfile` package: `loadPackage(["openpyxl", ...])` throws "No known package with name 'openpyxl'", and `pyodide-lock.json` has no entry for either. (Changed in revision 3: revision 2 planned a Pyodide package.) |
+| `defusedxml` 0.7.1 | `unghost.puf.workbook` imports `from defusedxml import ElementTree` | pure Python wheel, vendored, installed by micropip with `deps=False`. |
+| `rfc8785` 0.1.4 | `unghost.common.hashing` imports `rfc8785` | pure Python wheel, vendored, installed by micropip with `deps=False`. |
+| `urllib3` 2.2.3 | `unghost.common.http_safe` imports `urllib3` at module level | a Pyodide package, `loadPackage("urllib3")` (04:1.11). Pyodide 0.27.8 ships 2.2.3, where `uv.lock` pins 2.8.0. On the replay path `urllib3` is only imported, never called, and the eight spike results equal the command line (which runs 2.8.0) byte for byte. (Version recorded in revision 3.) |
+| `ssl` 1.0.0 (with `openssl` 1.1.1w) | `unghost.common.http_safe` imports `ssl` at module level | an optional Pyodide package; `loadPackage("ssl")` brings `openssl` (04:1.11). It is imported and never used on the replay path, because `SafeTransport` is never constructed. |
 
 `unghost.common.http_safe` is imported for `FetchResult`, `Hop` and `Limits` (dataclasses) by `check/nppes.py`, `check/replay.py` and `puf/fetch.py`. Its module body imports `socket`, `ssl` and `urllib3`, so they must be importable even though nothing on the replay path connects. `socket` imports under Pyodide but cannot connect; it is never called on the replay path.
 
+Two more Pyodide packages are loaded to install the wheels, not imported by the check: `micropip` 0.9.0 and its dependency `packaging` 24.2. `micropip` must be loaded before `pyimport("micropip")`. 04:1.8 is read as covering the packages the check imports plus the installer the worker needs before the first check; `boto3`, `botocore` and `pyarrow` are never installed. (Added in revision 3.)
+
+Every Python package is pinned to an exact version with its SHA-256 (04:1.8): the Pyodide packages through `pyodide-lock.json` of the pinned release, whose `sha256` values equal the files the spike served, and the vendored wheels through `uv.lock`, whose hashes equal the wheels the spike downloaded. The build fails if a vendored file's SHA-256 differs from the value recorded here.
+
+| File | Version source | SHA-256 |
+|---|---|---|
+| `ssl-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl` | `pyodide-lock.json` | `1af0b011a3043331a8a2a358832dcee736deff73a55ad0393222ea533942094a` |
+| `openssl-1.1.1w.zip` | `pyodide-lock.json` | `20b92cd9b9adb1a739af9f93772b60c084203aacf63ae1b2353951bd80c97f08` |
+| `urllib3-2.2.3-py3-none-any.whl` | `pyodide-lock.json` | `902ea205c74f46402ea539ac68a7095117d20734c7ee6b7a6de1ca88224604f9` |
+| `micropip-0.9.0-py3-none-any.whl` | `pyodide-lock.json` | `034f22763607744f982d2911170c50b496a38b8ba0535e5a09618475b1d7b051` |
+| `packaging-24.2-py3-none-any.whl` | `pyodide-lock.json` | `fbf6a5ace596eb8e28fe0089ecfc0bca2eb3930563e9ca06acb98ea5302b99f7` |
+| `rfc8785-0.1.4-py3-none-any.whl` | `uv.lock` | `520d690b448ecf0703691c76e1a34a24ddcd4fc5bc41d589cb7c58ec651bcd48` |
+| `defusedxml-0.7.1-py2.py3-none-any.whl` | `uv.lock` | `a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61` |
+| `openpyxl-3.1.5-py2.py3-none-any.whl` | `uv.lock` | `5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2` |
+| `et_xmlfile-2.0.0-py3-none-any.whl` | `uv.lock` | `7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa` |
+
 ### Installing the wheel
 
-The worker:
+The worker (changed in revision 3, as the spike ran it):
 
 1. `loadPyodide()` from the vendored runtime.
-2. `await pyodide.loadPackage(["openpyxl", "ssl", "urllib3"])` from the vendored Pyodide package tree. `openpyxl` brings `et_xmlfile`.
-3. `micropip.install([...], deps=False)` for the vendored `rfc8785` and `defusedxml` wheels and the `unghost` wheel, with `deps=False` so micropip does not try to resolve the wheel's metadata dependencies (`boto3`, `pyarrow`, and the rest), which are not on the path and are not shipped. Each wheel is fetched from the own origin by file URL.
-4. Apply the import shims (below) before the first check.
+2. `await pyodide.loadPackage(["ssl", "urllib3", "micropip"])` from the vendored Pyodide package tree. `ssl` brings `openssl`, and `micropip` brings `packaging`.
+3. Install the five vendored wheels, `rfc8785`, `defusedxml`, `openpyxl`, `et_xmlfile` and `unghost`, each fetched from the own origin by URL, with `deps=False` so micropip does not try to resolve the wheels' metadata dependencies (`boto3`, `pyarrow`, and the rest), which are not on the path and are not shipped. From JavaScript the call is `micropip.install.callKwargs(urls, { deps: false })`. A plain second argument, `micropip.install(urls, { deps: false })`, is taken as the positional `keep_going`, so micropip resolves dependencies and tries PyPI; in the spike the route blocked that request.
+4. Apply the `os.link` shim (below) before the first check. Ready is reached after this step.
 
 ### Import and file-system shims
 
-Listed by module and function name, each marked for the spike to confirm. The spike applies each shim only if the bare import or call fails under Pyodide; a shim that proves unnecessary is removed and recorded in the design revision after the spike.
+Listed by module and function name (04:1.9). The spike applied each shim only after the bare import or call failed under Pyodide. (Statuses changed in revision 3, from the spike.)
 
 | Shim | Module and function | Reason | Status |
 |---|---|---|---|
-| `os.link` | `os.link`, used by `unghost.common.storage.LocalBlobStore.put_if_absent` for an atomic hard link from a temporary file | Emscripten's in-memory file system (MEMFS) may not implement hard links. If `os.link` is missing or raises, replace it with a function that renames the temporary file into place (`os.replace`), which is atomic enough in a single-threaded worker and keeps the write-once contract because `put_if_absent` first checks the target does not exist. | to be confirmed by the spike |
-| `ssl` package size | replace the `ssl` Pyodide package with a stub module exposing the names `http_safe` reads at import (`SSLError`, `SSLCertVerificationError`, `create_default_context`, `CERT_REQUIRED`) | only if the measured engine payload with real `ssl` is over 15 MB (04:1.12), and always before the budget can be raised (04:16.8). The stub is never called on the replay path, so it only needs to import. | to be confirmed by the spike |
+| `os.link` | `os.link`, used by `unghost.common.storage.LocalBlobStore.put_if_absent` for an atomic hard link from a temporary file | `os` has no `link` in Pyodide 0.27.8 (`hasattr(os, "link")` is False). The shim sets `os.link` to a function that raises `FileExistsError` when the target exists and otherwise renames the temporary file into place with `os.replace(src, dst)`; `put_if_absent` then unlinks the temporary file with `missing_ok=True`. The rename is atomic enough in a single-threaded worker and keeps the write-once contract. Without the shim, `put_if_absent` raises `AttributeError` from `unghost.check.run_kind.write_run_kind`, before `run_check`, so the exception is not caught by `main` and escapes it with no exit code. The worker therefore applies the shim before the first check, as step 4 of "Installing the wheel", never on a first failure. | confirmed by the spike: needed, and all eight results equal the command line with it |
+| `ssl` package size | replace the `ssl` Pyodide package with a stub module exposing the names `http_safe` reads at import (`SSLError`, `SSLCertVerificationError`, `create_default_context`, `CERT_REQUIRED`) | only if the measured engine payload with real `ssl` is over 15 MB (04:1.12), and always before the budget can be raised (04:16.8). The stub is never called on the replay path, so it only needs to import. | not needed: the payload with the real `ssl` package is 7,383,163 bytes gzip, under 15 MB, so the spike did not try the stub and the real `ssl` package ships. Kept as the documented fallback of 04:1.12 if a later build's payload exceeds 15 MB |
 
-No other shim is expected. `threading.Lock` works in Pyodide (locks exist; threads cannot start, and the check starts none). `time.sleep` is reached only by `SystemClock.sleep` (never used in replay) and by the Windows `os.replace` retry in `put_if_match` (not reached when `os.link` succeeds or is shimmed to rename). `importlib.resources.files` reads data files packaged in the wheel (`check/data/*.csv`), which ship inside the wheel.
+Not a shim, but found with them: `openpyxl` and `et_xmlfile` load as vendored wheels, and `micropip` is in the `loadPackage` list ("Installing the wheel"). No other shim was needed. `threading.Lock` works in Pyodide (locks exist; threads cannot start, and the check starts none). `time.sleep` is reached only by `SystemClock.sleep` (never used in replay) and by the Windows `os.replace` retry in `put_if_match` (not reached when `os.link` succeeds or is shimmed to rename). `importlib.resources.files` reads data files packaged in the wheel (`check/data/*.csv`), which ship inside the wheel.
 
 ### Calling `main`
 
 The worker runs each check exactly as a demo command does (04:1.2, 04:1.3):
 
 - Build `argv` as a list of strings: `["check", "--listing", "<memfs path>", "--replay", "<memfs replay dir>", "--out", "<fresh memfs dir>", "--json"]`, with `--deactivation-file <memfs path>` added exactly when the listing's demo command has it (04:1.3) or for any pasted listing (04:1.4).
-- Place the replay set in MEMFS once, at a fixed directory, from the vendored files. Place the listing JSON at a MEMFS path. The deactivation file is the vendored `deactivation-synthetic.zip`.
+- Place the replay set in MEMFS once, at a fixed directory, from the vendored files, under their committed names: the manifest `replay-synthetic.json`, the five replies it names under `replies/`, `taxonomy-classes-synthetic.csv` and `deactivation-synthetic.zip`, 8 files and nothing else from `fixtures/check-demo/`. Place the listing JSON at a MEMFS path and remove it after the check. The deactivation file is the vendored `deactivation-synthetic.zip`. The spike ran this way (MEMFS listed before each check: the 8 files plus the one listing) and got the same results as with the whole `fixtures/check-demo/` folder in place. (Changed in revision 3.)
 - Each check gets a fresh, empty MEMFS directory as `--out` (04:1.5). After the result is read, the worker removes that directory, so nothing from one check reaches another.
-- Capture `sys.stdout` for the one JSON line `main` prints with `--json`, and `sys.stderr` for the log lines and any CLI message. `main` returns an `int` exit code; it does not call `sys.exit`, so the return value is read directly. A non-zero code, or a raised exception crossing the worker boundary, is reported to the main thread as a check error (04:8.7).
+- Capture `sys.stdout` for the one JSON line `main` prints with `--json`, and `sys.stderr` for the log lines and any CLI message. `main` returns an `int` exit code; it does not call `sys.exit`, so the return value is read directly. A non-zero code, or a raised exception crossing the worker boundary, is reported to the main thread as a check error (04:8.7). Some exceptions escape `main` with no exit code (the spike's missing `os.link` did), so the worker catches around the call and reports the error class with `exitCode: null`.
 - The worker parses the captured stdout as JSON into a `CheckResult` and posts it to the main thread. The page computes no label, score or reason (04:2.3).
 
 ### SHA-256 gate on start
@@ -191,7 +212,7 @@ Each check runs the spec 02 Check_Coordinator, which appends evidence lines and 
 
 The spike is the first task of spec 04 (04:1.13). It is a throwaway page plus a measurement script, not the product.
 
-What it runs:
+What it runs (the plan of revision 2; the spike corrected the load plan as "Installing the wheel" now says):
 
 - Load Pyodide 0.27.x in a worker, load `openpyxl`, `ssl`, `urllib3`, install the three wheels with `deps=False`.
 - Apply the `os.link` shim only if a bare `put_if_absent` fails.
@@ -214,16 +235,80 @@ Fail rule and the build-time fallback (04:1.14 to 04:1.17): if the replay check 
 - The parity test compares each shipped result with a fresh run of the same command, byte for byte in canonical JSON (04:1.17).
 - The stitched strip replaces its fourth item with the build-time wording and shows no Pyodide version (04:11.5).
 
+### Result of the spike
+
+Recorded in revision 3 (04:1.13). Tasks 1.1 to 1.3 ran on Nov 26, 2026 (Nov 27, 2026 01:54 to 02:00 UTC) on a dev laptop, not in CI: headless Chromium 159.0.8154.6 driven by Playwright 1.65.1, no throttling, a local static server on 127.0.0.1, every request to another origin aborted and recorded. Repository HEAD was `37a137642883ce8ff3bd554ebf46864f345ece01` for task 1.2 and `94175fba9dc89db674f0dcb0546aee5062a7043f` for task 1.3, with no change to `services/pipeline` or `fixtures/check-demo` between them. The throwaway code and raw records are in `reports/tmp/spike-04/` (gitignored); `result.md` there holds every number below.
+
+Outcome: the spike passed. The replay check runs through `unghost.cli.main.main`, unchanged, under Pyodide 0.27.8 (Python 3.12.7, platform `emscripten_3_1_58`, ABI `2024_0`), pinned by the full tarball's SHA-256 `cc72c2ec27cc018d8c20a4b8811bfdd1301f600d6b76250886fb455e62ed20a8`.
+
+- The oracle: each of the six demo commands of `fixtures/check-demo/demo-synthetic.json` with `--json`, plus the `unknown-two-candidates` listing with `npi` set to 3000000067 and to 3000000075 and `--deactivation-file`, run with `uv run unghost`, written as canonical JSON (RFC 8785). The six labels and scores equal the demo manifest. Both picks give `UNKNOWN` 0 with `resolution` `null`. A second oracle run gave identical bytes.
+- All eight results from the page's worker equal the oracle byte for byte (canonical JSON equal and raw file SHA-256 equal): `ghost-deactivated`, `ghost-no-such-provider`, `ghost-specialty-mismatch`, `likely-ghost`, `records-match`, `unknown-two-candidates`, and both picks. This held in three runs with one Pyodide instance running all eight in sequence, as the page will, and in a fourth browser with a new instance per check, so one instance against fresh instances changes no result.
+- Shims: `os.link` needed and confirmed; the `ssl` stub not needed ("Import and file-system shims"). Load plan corrections: `openpyxl` and `et_xmlfile` as vendored wheels, `micropip` and `packaging` loaded, `callKwargs`, the full tarball ("How unghost.check loads in Pyodide").
+- No request left the origin in any of the four browsers; every request was answered 200.
+- No decision record was written: the payload is under 15 MB, so 04:16.8 does not apply.
+
+Engine payload, from the static server's log of the worker's requests, the same 24 files in all three timed runs. Compressed sizes are `node:zlib` on the served bytes: gzip at Node's default level 6 (the "as served" estimate) and brotli at quality 11. `pyodide.mjs` is not fetched, because the worker uses `pyodide.js`.
+
+| File | Kind | Raw | gzip default | brotli 11 |
+|---|---|---:|---:|---:|
+| worker script (spike's `worker13.js`) | worker script | 4,417 | 1,806 | 1,595 |
+| `pyodide/pyodide.js` | Pyodide runtime | 14,913 | 6,005 | 5,426 |
+| `pyodide/python_stdlib.zip` | standard library | 2,360,738 | 2,323,469 | 2,308,318 |
+| `pyodide/pyodide.asm.js` | Pyodide runtime | 1,255,688 | 237,121 | 196,157 |
+| `pyodide/pyodide-lock.json` | Pyodide runtime | 129,150 | 25,777 | 21,528 |
+| `pyodide/pyodide.asm.wasm` | Pyodide runtime | 10,105,545 | 3,243,304 | 2,269,189 |
+| `pyodide/ssl-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl` | package `ssl` | 63,630 | 63,317 | 63,634 |
+| `pyodide/openssl-1.1.1w.zip` | package `openssl` (for `ssl`) | 2,025,919 | 800,830 | 649,261 |
+| `pyodide/urllib3-2.2.3-py3-none-any.whl` | package `urllib3` | 128,338 | 125,489 | 124,351 |
+| `pyodide/micropip-0.9.0-py3-none-any.whl` | package `micropip` | 114,896 | 110,526 | 109,186 |
+| `pyodide/packaging-24.2-py3-none-any.whl` | package `packaging` (for `micropip`) | 71,930 | 70,098 | 69,478 |
+| `wheels/rfc8785-0.1.4-py3-none-any.whl` | wheel | 9,240 | 8,757 | 8,664 |
+| `wheels/defusedxml-0.7.1-py2.py3-none-any.whl` | wheel | 25,604 | 24,383 | 24,167 |
+| `wheels/et_xmlfile-2.0.0-py3-none-any.whl` | wheel | 18,059 | 17,192 | 17,065 |
+| `wheels/openpyxl-3.1.5-py2.py3-none-any.whl` | wheel | 250,910 | 234,937 | 230,120 |
+| `wheels/unghost-0.1.0-py3-none-any.whl` | wheel | 87,105 | 83,172 | 82,028 |
+| `replay/replay-synthetic.json` | replay set | 1,666 | 571 | 499 |
+| `replay/replies/reply-empty-synthetic.json` | replay set | 41 | 53 | 45 |
+| `replay/replies/reply-3000000034-synthetic.json` | replay set | 931 | 418 | 353 |
+| `replay/replies/reply-3000000042-synthetic.json` | replay set | 935 | 422 | 356 |
+| `replay/replies/reply-3000000059-synthetic.json` | replay set | 932 | 417 | 349 |
+| `replay/replies/reply-search-jordan-synthetic.json` | replay set | 1,817 | 468 | 383 |
+| `replay/taxonomy-classes-synthetic.csv` | replay set | 149 | 104 | 81 |
+| `replay/deactivation-synthetic.zip` | replay set | 4,511 | 4,527 | 4,481 |
+| **Total, 24 files** | engine payload | **16,677,064** | **7,383,163** | **6,186,714** |
+
+The `.zip` and `.whl` files are already compressed and gain 0 to 4 percent from gzip. The real `ssl` package plus `openssl` cost 864,147 bytes gzip of the total. The eight listings checked are not engine payload: 1,802 bytes raw, 1,403 gzip, 1,262 brotli.
+
+Timings, on the worker's own clock (`performance.now()` in the worker, so worker start includes `importScripts` of `pyodide.js`). Ready is the point after the wheels are installed and the shim applied. A check time is the `main` call only. Three runs, each a fresh browser, no throttling, dev laptop, not CI.
+
+| Measure | Median | Max |
+|---|---:|---:|
+| Worker start to ready | 5,266 ms | 12,352 ms |
+| `ghost-deactivated` (the first check in the instance) | 1,275.5 ms | 2,268.1 ms |
+| `ghost-no-such-provider` | 102.3 ms | 146.5 ms |
+| `ghost-specialty-mismatch` | 30.4 ms | 416.3 ms |
+| `likely-ghost` | 29.6 ms | 82.4 ms |
+| `records-match` | 16.8 ms | 37.9 ms |
+| `unknown-two-candidates` | 20.4 ms | 28.1 ms |
+| `unknown-two-candidates-pick-3000000067` | 43.2 ms | 48.7 ms |
+| `unknown-two-candidates-pick-3000000075` | 38.1 ms | 56.4 ms |
+
+The first check in an instance carries the import of `unghost.cli.main` and the modules below it, so it takes 1.1 to 2.3 seconds, whichever listing it is: with a new instance per check, every check took 761 to 2,074 ms. Run 1 was the first browser launch after a pause and was slower in every stage (ready 12,352 ms against 5,266 and 4,502 ms); the files and requests were the same. The page saw ready 8 to 12 ms after the worker did.
+
+The throwaway page's first screen was 594 bytes gzip. The product page did not exist yet, so that number says nothing about 04:16.1.
+
 ### Budgets
 
-Three budgets are placeholders until the spike and are set from its measurement in the design revision that follows it; their revision 1 proposals are the ceilings the build fails against until replaced. The engine payload budget is fixed at 15 MB by requirements revision 3 and changes only by the steps below.
+Set in revision 3 from the spike measurement ("Result of the spike"). Each value is a ceiling the build fails against. The engine payload budget is fixed at 15 MB by requirements revision 3 and changes only by the steps below. As with 15 MB, 200 KB is taken as 200,000 bytes.
 
-| Budget | Criterion | Value |
-|---|---|---|
-| First screen, compressed, excluding the engine payload | 04:16.1 | 200 KB, to be replaced by the measurement |
-| Engine payload, compressed | 04:16.5, 04:16.8, 04:16.9 | 15 MB (15,000,000 bytes), raised only by a decision record |
-| Per demo check, CI headless Chromium, no throttling | 04:16.6 | 3 seconds, to be replaced by the measurement |
-| Engine load timeout before `failed` | 04:8.6 | 60 seconds, to be replaced by the measurement |
+| Budget | Criterion | Value | Measured | Why this value |
+|---|---|---|---|---|
+| First screen, compressed, excluding the engine payload | 04:16.1 | 200 KB (200,000 bytes) | not yet: the throwaway page's 594 bytes gzip says nothing about the product page | The spike had no product page, so the value stays at the revision 1 proposal, as a ceiling. Task 10.3 measures the real first screen (HTML, CSS, JavaScript and the font) and records the number; the budget changes only by a later design revision with that measurement beside it. |
+| Engine payload, compressed | 04:16.5, 04:16.8, 04:16.9 | 15 MB (15,000,000 bytes), raised only by a decision record | 7,383,163 bytes gzip (6,186,714 brotli); 14,245,404 bytes if `pyodide.asm.wasm` is served uncompressed | Fixed by requirements revision 3. The measured payload is under it by 7,616,837 bytes gzip, and by 754,596 bytes even with the `.wasm` uncompressed, so `build.config.json` keeps 15,000,000 and `enginePayloadDecision` stays `null`. |
+| Per demo check, CI headless Chromium, no throttling | 04:16.6 | 3 seconds (3,000 ms) | max 2,268.1 ms, median 1,275.5 ms (the first check in an instance); every later check at most 416.3 ms | Kept at 3 seconds. The slowest check measured, 2,268.1 ms, is the first in the instance and carries the imports; 3 seconds leaves 731.9 ms, about 32 percent above it, for CI runners, which the spike did not measure and which may be slower than the dev laptop. Each check is measured on its own, so the first check meets the same budget as the rest. If CI measures a check above 3 seconds, the test fails and the budget changes only by a design revision with the CI number beside it. |
+| Engine load timeout before `failed` | 04:8.6 | 60 seconds (60,000 ms), from worker start to ready | max 12,352 ms, median 5,266 ms, from a local server with no throttling | Kept at 60 seconds. The spike measured no network transfer: at Lighthouse's default mobile throttling (simulated slow 4G, 1,638.4 Kbps down), the 7,383,163 gzip bytes take about 35 seconds, and the measured max of 12,352 ms on top gives about 48 seconds. 60 seconds leaves about 12 seconds of margin over that, and about 5 times the measured local max, so a slow but working load does not end in `failed`. If task 10.3 finds the `.wasm` served uncompressed, the same transfer takes about 68 seconds and this timeout gets a design revision with that measurement. |
+
+Whether GitHub Pages compresses `application/wasm` with gzip was not measured: the spike ran on a local server. Task 10.3 measures, on the deployed site, the bytes transferred per file and the `Content-Encoding` of `pyodide.asm.wasm`, and records them in the CI job summary with the other numbers of 04:16.7. The spike took gzip as the governing number for 04:16.5, not brotli.
 
 If the engine payload is over 15 MB:
 
@@ -311,6 +396,17 @@ The stored listing's bytes are the canonical JSON (RFC 8785) of the normalized l
 
 The `file:` name in `source_versions` comes from `unghost.cli.main` (`f"file:{Path(args.deactivation_file).name}"`), which is why the build keeps the replay set's file names unchanged.
 
+### Picking a candidate
+
+Added in revision 3. A pick reruns the check with `npi` set to the candidate's NPI (04:5.3, 04:5.4), and the card shows the result spec 02 returns unchanged. Which sentence goes with it depends on whether the candidate's lookup by number is a recorded request. The spike showed that the result cannot tell the page this: both picks give `UNKNOWN` 0 with `resolution` `null`, and `NOT_RECORDED` appears only in the `detail` of the `npi_deactivated` and `no_such_provider` reasons ("The NPPES lookup failed (NOT_RECORDED), so this was not checked."). The page parses no `detail` sentence (04:2.13, 04:5.4), so it reads `NOT_RECORDED` from neither.
+
+The page decides from the replay manifest instead, with a pure function `isRecordedLookup(npi, manifest)`:
+
+- it builds the lookup URL the way spec 02 builds it, `unghost.check.nppes.lookup_url`: `https://npiregistry.cms.hhs.gov/api/?version=2.1&number={npi}`, with {npi} the candidate's NPI as a string;
+- it returns true exactly when that string equals the `url` of an entry in `requests[]` of the vendored `replay-synthetic.json`, compared as exact strings with no normalization of case, order or encoding, as `ReplayTransport.fetch` looks it up.
+
+True gives the sentence of 04:5.3, false the sentence of 04:5.4. Before the spec 02 change the manifest records `number=` lookups for 3000000018, 3000000026, 3000000034, 3000000042 and 3000000059 only, so both picks give false (04:5.7); after it, the two new entries give true (04:5.8). An example test checks the function against `lookup_url` output for the demo NPIs and both candidates, and the parity test covers the picks themselves (04:3.6). The URL prefix is a constant of the engine code, not visitor-facing text (04:7.11). The same function answers 04:6.5 for a pasted listing's NPI.
+
 ### Paste reader
 
 `PasteReader` validates pasted text before the engine sees it (04:6.2), in this order:
@@ -349,14 +445,14 @@ The report describes listings and records only, names no person as the subject o
 
 ### Build panel
 
-"How this was built" sits below the cards and the stitched strip (04:19.1). A Python extractor at build time (the one place a Python helper fits the task, so it reuses `scripts/kiro/_common.py`, `evidence.py` row parsing and `pii_lint.scan_text`) reads, at the build commit, `.kiro/EVIDENCE.md` and the "Revision history" table of every `.kiro/specs/*/requirements.md`, `design.md` and `tasks.md` that has one (04:19.2), and writes one static JSON holding each count, its source paths and the commit (04:19.8). The browser computes no count.
+"How this was built" sits below the cards and the stitched strip (04:19.1). A Python extractor at build time, `scripts/web/build_evidence.py` (named in revision 3, answer 7; the one place a Python helper fits the task, so it reuses `scripts/kiro/_common.py`, `evidence.py` row parsing and `pii_lint.scan_text`), reads, as committed at HEAD, `.kiro/EVIDENCE.md` and the "Revision history" table of every `.kiro/specs/*/requirements.md`, `design.md` and `tasks.md` that has one (04:19.2), and writes one static JSON holding each count, its source paths and the commit (04:19.8). The browser computes no count.
 
 - pbt-failure count: table rows in `.kiro/EVIDENCE.md` whose second cell is exactly `pbt-failure` (04:19.3).
 - spec revision count: the number of spec revision rows (first cell a whole number) summed over every file of 04:19.2, with each file's count beside it (04:19.4).
 - the last ten rows of `.kiro/EVIDENCE.md` in file order, each with timestamp (date in the UI date form, time in UTC), kind, reference and sentence, inserted as text (04:19.5).
 - for each count, the path of every file it was computed from and the full 40-character commit hash (04:19.6).
 
-The build fails and publishes nothing if any file of 04:19.2 differs from its content at the build commit (04:19.7), if `pii_lint.scan_text` finds anything in the shipped text (04:19.11), or if the shipped text holds a user-home absolute path or a NUCC code (04:19.12). Only the counts and the ten rows ship, never the whole file (04:19.10). Every sentence shown is an evidence row or a fixed label from `content/`, and no label calls a logged failure a bug (04:19.9). Repository links come from `repositoryUrl` in `apps/web/build.config.json`, the one repository URL (04:19.16). When it is set, the panel links to `.kiro/specs/`, `.kiro/hooks/` and `.kiro/steering/` at the build commit, in the form `{repositoryUrl}/tree/{commit}/{path}` (04:19.13). When it is `null`, which only a local build allows, the paths show as text with the sentence of 04:19.14. The deploy job fails before building when it is `null` or differs from the repository the workflow runs in (04:19.15).
+The extractor reads every file of 04:19.2 from HEAD (`git show HEAD:<path>`), never from the working copy, and then compares each with its working copy (04:19.7, changed in requirements revision 4). For each file that differs, a local build prints a warning naming the file and continues with the HEAD copy; a CI build (the `CI` environment variable is `true`, as GitHub Actions sets it) fails and publishes nothing. The build also fails and publishes nothing if `pii_lint.scan_text` finds anything in the shipped text (04:19.11), or if the shipped text holds a user-home absolute path or a NUCC code (04:19.12). Only the counts and the ten rows ship, never the whole file (04:19.10). Every sentence shown is an evidence row or a fixed label from `content/`, and no label calls a logged failure a bug (04:19.9). Repository links come from `repositoryUrl` in `apps/web/build.config.json`, the one repository URL (04:19.16). When it is set, the panel links to `.kiro/specs/`, `.kiro/hooks/` and `.kiro/steering/` at the build commit, in the form `{repositoryUrl}/tree/{commit}/{path}` (04:19.13). When it is `null`, which only a local build allows, the paths show as text with the sentence of 04:19.14. The deploy job fails before building when it is `null` or differs from the repository the workflow runs in (04:19.15).
 
 ### Technical view and in-memory evidence lines (last)
 
@@ -438,7 +534,7 @@ Three static files written at build time, `replay-hashes.json` (the `ReplayHashe
 ```jsonc
 // build-info.json
 {
-  "commit": "<40 hex>", "pyodideVersion": "0.27.x", "unghostWheelSha256": "<64 hex>",
+  "commit": "<40 hex>", "pyodideVersion": "0.27.8", "unghostWheelSha256": "<64 hex>",
   "fontSha256": "<64 hex>", "fontLicenceSha256": "<64 hex>", "repositoryUrl": null,
   "enginePayloadBudgetBytes": 15000000,
   "firstScreenBytes": 0, "enginePayloadBytes": 0, "timeToReadyMs": 0, "slowestCheckMs": 0,
@@ -532,7 +628,7 @@ The firing attempt (04:18.9): create `.kiro/hooks/design-inspector.kiro.hook` wi
 - Branch B (04:18.11): if it was not, delete the hook file and add a "Design inspector" section to `.kiro/README.md` giving the command that runs the haunter agent by hand with the prompt of 04:18.3 to 04:18.8.
 - No file in `.kiro/hooks/` may describe a hook not seen to fire (04:18.12).
 
-A Design_Inspector_Run instructs the haunter agent (`.kiro/agents/haunter.md`) to capture the running page with the Playwright MCP server at 1440, 768 and 390 px in light and dark, plus `prefers-reduced-motion: reduce` at 390 and 1440 px in both themes (04:18.3), in the states engine loading, not checked, checks queued, each verdict, `GHOST` with a tombstone, invalid paste, paste refused and engine failed; run the axe check on the same captures and list every violation (04:18.4); save each capture as `.taste-skill/haunted-directory/<state>/<width>-<theme>.png`, with `-reduced-motion` before `.png` for those captures (04:18.5); ask the user to start the dev server when the page is unreachable and never start a long-running process itself (04:18.6); append exactly one line through `evidence.py` at the end, `--kind hook` in branch A or `--kind surface` in branch B, never editing the log directly (04:18.7); and change no file outside `apps/web/**` and `content/**` (04:18.8). `.gitignore` already holds `.taste-skill/`; this spec keeps that entry so no screenshot is committed (04:18.5).
+A Design_Inspector_Run instructs the haunter agent (`.kiro/agents/haunter.md`) to capture the running page with the Playwright MCP server at 1440, 768 and 390 px in light and dark, plus `prefers-reduced-motion: reduce` at 390 and 1440 px in both themes (04:18.3), in the states engine loading, not checked, checks queued, each verdict, `GHOST` with a tombstone, invalid paste, paste refused and engine failed; run the axe check on the same captures and list every violation (04:18.4); save each capture as `.taste-skill/haunted-directory/<state>/<width>-<theme>.png`, with `-reduced-motion` before `.png` for those captures (04:18.5); ask the user to start the dev server when the page is unreachable and never start a long-running process itself (04:18.6); append exactly one line through `evidence.py` at the end, `--kind hook` in branch A or `--kind surface` in branch B, never editing the log directly (04:18.7); and change no file outside `apps/web/**` and `content/**` (04:18.8). `.gitignore` does not hold `.taste-skill/` yet; task 2.1 adds the entry, so no screenshot is committed (04:18.5). (Corrected in revision 3, answer 1: revision 2 said the entry was already there.)
 
 ## The spec 02 change (requirements open questions 3 and 4)
 
@@ -543,7 +639,7 @@ Two groups of criteria depend on a change owned by spec 02, not by this spec (re
 
 What spec 04 does before and after it lands:
 
-- Picking a candidate: before the change, neither candidate's lookup is recorded, so a pick is answered by 04:5.4 (the "no recorded reply" sentence). After, a pick is answered by 04:5.3 (a resolved check), one candidate `RECORDS_MATCH` and the other otherwise, matching the demo manifest (04:5.7, 04:5.8).
+- Picking a candidate: before the change, neither candidate's lookup is recorded, so a pick is answered by 04:5.4 (the "no recorded reply" sentence). The page tells the two apart from the replay manifest's request URLs, never from a `detail` sentence ("Picking a candidate"). After, a pick is answered by 04:5.3 (a resolved check), one candidate `RECORDS_MATCH` and the other otherwise, matching the demo manifest (04:5.7, 04:5.8).
 - The tombstone date: before the change the epitaph has no date (04:4.12); after, it has the date in the UI form (04:4.13). The page parses no sentence and reads no row either way (04:4.14).
 
 The parity test covers both candidate picks before and after the change (04:3.6).
@@ -643,7 +739,7 @@ Removed before writing the final list: an earlier "adding a pasted card grows th
 - Engine load failure, SHA-256 mismatch, Pyodide start failure, or the load timeout: page state `engine_failed` shows what failed, which file or step, that the listings shown are still the demo listings, and "Try loading the checker again" (04:8.6).
 - A check that returns a non-zero exit code or raises: the card says "The check could not finish for this listing." with the exit code or error class, and offers "Run this check again" (04:8.7).
 - Invalid paste: the "invalid paste" state with the location of the first failing rule (04:6.3).
-- Build failures stop the deploy and publish nothing: a parity failure (04:3.5), a file differing from the build commit (04:19.7), a `pii_lint` finding or a forbidden path or code in Build_Panel text (04:19.11, 04:19.12), an inline script (04:13.5), a 1/2 NPI or a NUCC file in the output (04:17.8, 04:17.9), a budget exceeded (04:16.5), an engine payload budget above 15 MB without its decision record or without the `ssl` stub (04:16.9), a deploy with `repositoryUrl` unset or naming another repository (04:19.15), a repository URL anywhere under `apps/web/` other than the build config (04:19.16), a font or `OFL.txt` whose SHA-256 differs from the recorded value, a high or critical audit finding without an exception (04:17.7).
+- Build failures stop the deploy and publish nothing: a parity failure (04:3.5), in a CI build only, a file of 04:19.2 whose working copy differs from HEAD (04:19.7; a local build warns, names the file and continues with the HEAD copy), a vendored engine file whose SHA-256 differs from the value recorded in this design, a `pii_lint` finding or a forbidden path or code in Build_Panel text (04:19.11, 04:19.12), an inline script (04:13.5), a 1/2 NPI or a NUCC file in the output (04:17.8, 04:17.9), a budget exceeded (04:16.5), an engine payload budget above 15 MB without its decision record or without the `ssl` stub (04:16.9), a deploy with `repositoryUrl` unset or naming another repository (04:19.15), a repository URL anywhere under `apps/web/` other than the build config (04:19.16), a font or `OFL.txt` whose SHA-256 differs from the recorded value, a high or critical audit finding without an exception (04:17.7).
 - An evidence reference that fits none of the cases of 04:2.13: the panel shows the hash with the sentence of 04:2.14 and names no file. For a demo listing this cannot happen with the committed demo set, and the example test of 04:2.9 fails if it does.
 - Every error message follows `copy.md`: what happened and what to do, never blaming the user, never a bare "something went wrong" and never a jokey apology.
 
@@ -659,7 +755,7 @@ Properties first, per `testing.md`: write the property test, watch it fail, then
 
 ### Not property tested
 
-Every active criterion of requirements revision 3 is covered by a property above or by a row here. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
+Every active criterion of requirements revision 4 is covered by a property above or by a row here. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
 
 | Criteria | How it is tested instead | Why not a property |
 |---|---|---|
@@ -668,8 +764,8 @@ Every active criterion of requirements revision 3 is covered by a property above
 | 04:1.5 | Example test: each check gets a fresh empty MEMFS `--out`, removed after the result is read | One lifecycle |
 | 04:1.6 | Example test: a tampered replay file drives the engine to `failed` naming the file | One fixed gate |
 | 04:1.9, 04:1.10 | The parity test with every shim in place; a smoke test that the engine runs in a worker | Structural |
-| 04:1.12 | Branch decided by the spike measurement against 15 MB, recorded in the design revision; a build check that the `ssl` stub is in place when the recorded measurement with real `ssl` is over 15 MB, and the parity test with whichever branch ships | Measurement driven |
-| 04:1.13 | The spike result and measurements recorded in this design (the following revision) | A one-time investigation |
+| 04:1.12 | Branch decided by the spike measurement against 15 MB, recorded in revision 3: 7,383,163 bytes gzip with the real `ssl` package, so the package ships and the stub does not; a build check that the `ssl` stub is in place when the recorded measurement with real `ssl` is over 15 MB, and the parity test with whichever branch ships | Measurement driven |
+| 04:1.13 | The spike result and measurements recorded in this design, revision 3 ("Result of the spike") | A one-time investigation |
 | 04:1.14, 04:1.15, 04:1.16, 04:1.17 | Only when the fallback is chosen: example tests of the labels, the unavailable paste controls with the exact sentence, and the byte-for-byte comparison | Conditional path |
 | 04:2.9 | Example test over the six real demo results and both candidate picks: every evidence hash shown is a `fixtures/check-demo/` file, the stored listing (recomputed by running the demo command), or a built file shown with its source file's SHA-256, which equals the SHA-256 of that file in `fixtures/check-demo/`; no reference is `unnamed` | Fixed committed data |
 | 04:2.10 | Example test: the replay note appears in the panel for a demo result | One fixed note |
@@ -683,12 +779,13 @@ Every active criterion of requirements revision 3 is covered by a property above
 | 04:4.10 | A style lint and an example: only tokens, `--accent` only as the primary fill, radius 0, none of the banned surfaces | Static rule |
 | 04:4.11, 04:4.17 | Example tests: the signature fade runs one card at a time in verdict order; reduced motion shows the end state at once | Animation timing |
 | 04:4.15 | Example test: an unchecked card is opaque and still with "Not checked yet" | One state |
-| 04:5.1, 04:5.2, 04:5.3, 04:5.4, 04:5.5, 04:5.6, 04:5.7, 04:5.8 | Example tests over the `unknown-two-candidates` listing: the candidate list and controls; no candidate chosen by the page; a pick reruns and shows the sentence of 04:5.3 or 04:5.4; skip keeps the result; "Go back to the candidates" restores; before and after the spec 02 change (parity covers the picks) | Fixed listing and a small set of picks |
+| 04:5.1, 04:5.2, 04:5.3, 04:5.4, 04:5.5, 04:5.6, 04:5.7, 04:5.8 | Example tests over the `unknown-two-candidates` listing: the candidate list and controls; no candidate chosen by the page; a pick reruns and shows the sentence of 04:5.3 or 04:5.4, chosen by `isRecordedLookup` from the replay manifest ("Picking a candidate"); skip keeps the result; "Go back to the candidates" restores; before and after the spec 02 change (parity covers the picks) | Fixed listing and a small set of picks |
 | 04:6.1, 04:6.5, 04:6.6, 04:6.7, 04:6.8, 04:6.9 | 04:6.7 is P4.2; example tests for the field and example, the two "no recorded reply" sentences, replacing the earlier pasted card, and clearing | Fixed interface and two sentences |
 | 04:7.4 | Example test: the ghost guide lines name no clinical role (a word list check) | Fixed copy |
 | 04:7.5 | Example test: each state's two lines equal the `content/` lines | Fixed copy |
 | 04:7.6, 04:7.9, 04:7.10 | `copy_lint.py` over `apps/web/` and `content/`; an example that the new hook matcher matches an `apps/web/` path and the old one does not | Tooling scope |
 | 04:7.7 | `copy_lint.py` with no findings in CI | Tooling |
+| 04:7.11 | The copy-source test (added in revision 3, for requirements revision 4), a Playwright test over every page state of 04:8.1 in both themes: it collects every text a visitor can read, text alternatives and accessible names included, and fails on any text that is not one of the three allowed sources: an entry of a file under `content/` with its placeholders filled; a value of the result, the listing as shown included, or the exit code or error class of 04:8.7; or a value of a file the Web_Build writes from repository files where 04:2.8, 04:11.3 or 04:19.5 shows one (`replay-hashes.json`, `build-info.json`, `build-evidence.json`). A static scan of `apps/web/src/**/*.ts` fails on any visitor-facing string literal. The matcher of 04:7.9 and the scope of 04:7.10 stay unchanged and include no `.ts` file | A closed set of fixed states and sources, checked in full rather than sampled |
 | 04:8.1, 04:8.2, 04:8.3, 04:8.5, 04:8.8, 04:8.9, 04:8.10, 04:8.11, 04:8.12, 04:8.13 | Example tests over the state machine: each state's heading and guide line; the loading progress sentence; "Not checked yet" until checked; other controls usable while one check runs; no blank region taller than a viewport; controls needing the engine shown unavailable while loading or failed; "Check the directory" usable while loading and queuing the six; the queued and failed-while-queued paths | A finite state machine with fixed transitions |
 | 04:8.6, 04:8.7 | Example tests: the failed state names the step and offers retry; a non-zero exit or raise shows the card error and retry | Fixed error states |
 | 04:9.1, 04:9.2, 04:9.3, 04:9.4, 04:9.5, 04:9.6, 04:9.7, 04:9.8, 04:9.9 | Example tests of the first screen: one `h1` at most 32 characters; the two sentences; the synthetic-data sentence; exactly the two world numbers with their meaning and the Senate Finance citation and link; the primary action starts the checks and moves focus; no other world number without a recorded source; the four InfoDots; the opening line left off | Fixed landing content |
@@ -706,7 +803,8 @@ Every active criterion of requirements revision 3 is covered by a property above
 | 04:17.1, 04:17.2, 04:17.4, 04:17.5, 04:17.7, 04:17.8, 04:17.9, 04:17.10 | Build and CI tests: no AWS resource; the deploy permissions and no secret; everything from the own origin; no outside HTTP client in the page code; `npm audit`; no NUCC file; no 1/2 NPI; the wheel holds `SafeTransport` | Build and hosting checks |
 | 04:17.6 | Example test: `SafeTransport` patched to raise is never constructed over the demo and pasted checks | One fixed patch |
 | 04:18.3 to 04:18.12 | The firing attempt and whichever branch results, recorded in a Kiro evidence log line; the run is a manual agent task, not an automated test | Manual design review |
-| 04:19.1, 04:19.2, 04:19.6, 04:19.7, 04:19.8, 04:19.9, 04:19.10, 04:19.13, 04:19.14 | 04:19.3, 04:19.4, 04:19.5, 04:19.11, 04:19.12 are P4.12; example and build tests: the panel position; the files read; the paths and commit beside each count; the build fails on a changed file; counts computed to one static file; no label calls a failure a bug; only counts and ten rows ship; with `repositoryUrl` set, three links at the build commit; with it `null`, paths as text and the sentence of 04:19.14 | Build extraction and fixed layout |
+| 04:19.7 | Example tests of `scripts/web/build_evidence.py` in a temporary git repository: the extractor reads each file's HEAD copy when the working copy differs; with `CI` unset, it prints a warning naming each differing file and succeeds with the HEAD content; with `CI=true`, it fails and writes no output; with no difference, both succeed and print no warning (changed in revision 3, for requirements revision 4) | Four fixed cases of one gate |
+| 04:19.1, 04:19.2, 04:19.6, 04:19.8, 04:19.9, 04:19.10, 04:19.13, 04:19.14 | 04:19.3, 04:19.4, 04:19.5, 04:19.11, 04:19.12 are P4.12; example and build tests: the panel position; the files read; the paths and commit beside each count; counts computed to one static file; no label calls a failure a bug; only counts and ten rows ship; with `repositoryUrl` set, three links at the build commit; with it `null`, paths as text and the sentence of 04:19.14 | Build extraction and fixed layout |
 | 04:19.15 | Example tests of the deploy gate: `repositoryUrl` `null` fails, a URL of another repository fails, the URL of `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY` passes; a failing gate deploys nothing | Three fixed cases |
 | 04:19.16 | Build scan: no repository URL under `apps/web/` outside `build.config.json` | One static scan |
 
@@ -742,3 +840,7 @@ Each question keeps its revision 1 text, followed by its answer.
 ## Open questions after revision 2
 
 None.
+
+## Open questions after revision 3
+
+None. Two numbers are left for task 10.3 to measure on the deployed site, by design rather than as open questions: the first-screen size of the product page (04:16.1) and whether GitHub Pages compresses `pyodide.asm.wasm` ("Budgets").

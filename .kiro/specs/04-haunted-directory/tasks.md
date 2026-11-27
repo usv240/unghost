@@ -33,7 +33,7 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
 
 ## Tasks
 
-- [ ] 1. The spike that decides the approach (Needed for Dec 4)
+- [x] 1. The spike that decides the approach (Needed for Dec 4)
   - Throwaway code under `reports/tmp/spike-04/` (gitignored); nothing from it ships. Only the design revision of 1.4 and, if needed, a decision record are committed.
   - [x] 1.1 Write the command line oracle
     - A throwaway script `reports/tmp/spike-04/oracle.py` that runs, from the repository root, each of the six demo commands of `fixtures/check-demo/demo-synthetic.json` with `--json` added and a new temporary `--out`, plus the `unknown-two-candidates` listing with `npi` set to 3000000067 and to 3000000075 (with `--deactivation-file` as for a pasted listing), and writes each result as canonical JSON (RFC 8785, the `rfc8785` package) to `reports/tmp/spike-04/oracle/<id>.json`.
@@ -72,7 +72,7 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Engine payload, 24 files from the network log (worker script, Pyodide runtime, standard library, `ssl`, `openssl`, `urllib3`, `micropip`, `packaging`, five wheels, replay set): 16,677,064 bytes raw, 7,383,163 gzip (Node default level, the governing "as GitHub Pages serves" number), 7,367,614 gzip level 9, 6,186,714 brotli 11. Under 15,000,000 by 7,616,837. If Pages served the `.wasm` uncompressed it would be 14,245,404, still under.
       - Timings, headless Chromium, no throttling, dev laptop, 3 runs: worker start to ready median 5,266 ms, max 12,352 ms. The first check in an instance (imports) median 1,275.5 ms, max 2,268.1 ms; each later check median 16.8 to 102.3 ms, max 416.3 ms. Throwaway first screen 594 bytes gzip (reference only).
       - Per file table and per run timings in `reports/tmp/spike-04/result.md`, section "Task 1.3".
-  - [~] 1.4 Record the result in design revision 3, and decide
+  - [x] 1.4 Record the result in design revision 3, and decide
     - If all eight comparisons pass, add design revision 3, for requirements revision 4:
       - the spike result: whether the replay check runs through `main`, each shim needed and each removed, the payload table, the time to ready and each check time (04:1.13);
       - the placeholder budgets of "Budgets" replaced with values set from the measurement: first screen (04:16.1), per demo check (04:16.6) and engine load timeout (04:8.6), each with the measured number beside it, and the decision record of 1.3 named if one was written;
@@ -84,6 +84,12 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - Stop rule: if the replay check cannot run through `main` under Pyodide even with the shims, write no fallback code. Report to the user what failed and draft a decision record in `docs/decisions/` that records the result (04:1.14). The build-time fallback of 04:1.14 to 04:1.17 and 04:11.5 ("Computed at build time by the same engine") is built only after the user approves that record and a requirements or design revision schedules its tasks, and it is never presented as running in the browser.
     - Done: design revision 3 committed, validated and marked approved in advance, or the user has the failure report and the draft record.
     - _Requirements: 04:1.12, 04:1.13, 04:1.14, 04:1.15, 04:1.16, 04:1.17, 04:11.5, 04:16.1, 04:16.2, 04:16.6, 04:8.6, 04:7.11, 04:18.5, 04:19.7_
+    - Notes, Nov 26, 2026:
+      - The spike passed (all eight equal the oracle byte for byte), so the "if all eight pass" branch was taken. Design revision 3 written, for requirements revision 4, marked "Approved by the user in advance, Nov 26, 2026 (measured values)"; revision 2 marked superseded. No decision record: the payload is under 15 MB.
+      - Sections changed: the revision table and the overview; "Dependencies, kept to the floor" (`lighthouse` row; Pyodide 0.27.8 with the tarball SHA-256; `openpyxl` and `et_xmlfile` vendored wheels); "The build" (step 3 names `scripts/web/build_evidence.py`, reading HEAD); "How unghost.check loads in Pyodide" (package table, `micropip` and `packaging`, the pinned file table with SHA-256, "Installing the wheel" with `callKwargs`, the shim table with `os.link` confirmed and the `ssl` stub not needed, MEMFS holding only the replay set, exceptions that escape `main`); "The spike" (new "Result of the spike" with the payload table and timings); "Budgets"; new "Picking a candidate" (`isRecordedLookup` from the replay manifest's request URLs); "Build panel" (04:19.7 as in requirements revision 4); "Design inspector" (answer 1); `build-info.json`; "Error handling" build failures; "Not property tested" (04:19.7 row, 04:7.11 row, 04:1.12, 04:1.13, 04:5.x); "The spec 02 change"; "Open questions after revision 3".
+      - Budgets: first screen 200 KB (200,000 bytes) kept as a ceiling, not measured yet, task 10.3 measures it; per demo check 3 seconds, measured max 2,268.1 ms; engine load timeout 60 seconds, measured max ready 12,352 ms, margin from the slow 4G transfer of 7,383,163 gzip bytes (about 35 seconds); engine payload 15,000,000 bytes, measured 7,383,163 gzip (14,245,404 with the `.wasm` uncompressed).
+      - Checks: `validate_spec_format` on `design.md` found no issues; `uv run python scripts/kiro/copy_lint.py .kiro/specs/04-haunted-directory/design.md` printed no findings, exit 0.
+      - The task runner did not list 1.2 as ready after 1.1, because the 1.1 notes had overwritten the 1.2 checkbox line; the line was restored and 1.2 was queued and run before 1.3.
 
 - [ ] 2. The plain page (Needed for Dec 4)
   - Six cards, "Check the directory", verdicts and reasons with sources, and the parity test. Styling only as far as readable; task 6 does the visual style.

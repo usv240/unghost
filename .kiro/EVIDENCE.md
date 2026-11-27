@@ -79,3 +79,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T01:46:12Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.1` | Task 1.1 done: Write the command line oracle |
 | 2026-11-27T01:55:50Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.2` | Task 1.2 done: Run one demo command under Pyodide in a headless browser |
 | 2026-11-27T02:03:49Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.3` | Task 1.3 done: Run all six and both picks, and measure |
+| 2026-11-27T02:10:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1` | Task 1 done: The spike that decides the approach (Needed for Dec 4) |
+| 2026-11-27T02:10:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.4` | Task 1.4 done: Record the result in design revision 3, and decide |
