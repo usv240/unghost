@@ -1,0 +1,24 @@
+{
+  "name": "@unghost/web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest --run",
+    "test:e2e": "playwright test",
+    "preview": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.65.1",
+    "esbuild": "0.28.2",
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  }
+}

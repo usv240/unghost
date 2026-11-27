@@ -40,6 +40,12 @@ node_modules/
 coverage/
 cdk.out/
 
+# Haunted Directory (spec 04): web dependencies, build output and vendored engine files
+apps/web/node_modules/
+apps/web/dist/
+apps/web/vendor/
+# Design inspector screenshots (spec 04, 04:18.5); never committed
+.taste-skill/
 # OS and editors
 .DS_Store
 Thumbs.db

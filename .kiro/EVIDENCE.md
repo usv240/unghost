@@ -81,3 +81,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T02:03:49Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.3` | Task 1.3 done: Run all six and both picks, and measure |
 | 2026-11-27T02:10:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1` | Task 1 done: The spike that decides the approach (Needed for Dec 4) |
 | 2026-11-27T02:10:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.4` | Task 1.4 done: Record the result in design revision 3, and decide |
+| 2026-11-27T02:20:24Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.1` | Task 2.1 done: Scaffold `apps/web` |
