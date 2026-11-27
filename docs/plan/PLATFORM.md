@@ -50,7 +50,7 @@ Region: us-west-2 (Oregon) primary (Connect speech-to-speech availability), us-e
 - Live console on the page: pick an endpoint, the form prefills with a preset, the request runs with the visitor's key in the browser, the response and the curl, Python and JavaScript snippets are shown. One real call, visible.
 - OpenAPI 3.1 document is the source of truth; request validation in API Gateway uses it; the docs page renders it; SDK snippets are generated from it.
 - Versioned paths (`/v1`), consistent error shape `{ error: { code, message, hint, request_id } }`, rate limit headers, idempotency keys on POST jobs, webhooks for async job completion (signed).
-- The same operations are exposed as MCP tools (stdio for local, HTTP with the API key for remote), so a developer can use the product from Kiro or any MCP client with one install line.
+- The same operations are exposed as MCP tools (stdio for local, HTTP with the API key for remote), so a developer can use the product from Kiro, Claude Code or any MCP client with one install line.
 - Abuse controls: WAF rate rules, per-key quotas, Guardrails on any text we generate, no endpoint dials a phone or sends a letter on the public plan.
 
 ## 5. The AI debate ("Second opinion")
