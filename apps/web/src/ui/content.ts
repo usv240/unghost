@@ -2,7 +2,7 @@
 // content/haunted-directory/ (04:2.11, 04:7.6, 04:7.11) and the build defines it for main.ts.
 // Types only: this file holds no visitor-facing text. A template holds its placeholders in
 // braces, for example "{score}".
-import type { CheckResult, Reason, Status } from "../engine/protocol.js";
+import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
 
 export type Label = CheckResult["label"];
 export type Source = Reason["source"];
@@ -103,6 +103,32 @@ export interface PasteWords {
   };
   readonly npiNotRecorded: string;  // "{npi}" (04:6.5)
   readonly nameNotRecorded: string; // 04:6.6
+}
+
+// content/haunted-directory/states.json: the words of the page states of requirement 8. Named by
+// task 3.3 (the tests of src/state/machine.ts read these keys); task 3.4 writes the file, makes
+// scripts/content.mjs require every entry with its placeholders, and adds `states` to
+// SiteContent below.
+export interface StateWords {
+  // The status sentence of each page-wide state of 04:8.1. "checking" and "verdicts" use
+  // page.json "progress" (04:8.11).
+  readonly status: {
+    readonly engineLoading: string;
+    readonly notChecked: string;
+    readonly checksQueued: string;  // "{count}" (04:8.12)
+    readonly engineFailed: string;  // what failed (04:8.6)
+  };
+  readonly loadingProgress: string; // "{loaded}", "{total}", in MB (04:8.2)
+  readonly failedStep: string;      // "{step}", filled with a `steps` entry (04:8.6)
+  readonly failedFile: string;      // "{file}" (04:8.6)
+  readonly steps: Readonly<Record<FailedStep | "timeout", string>>;
+  readonly stillDemo: string;       // the listings shown are still the demo listings (04:8.6)
+  readonly retryLoad: string;       // the control of 04:8.6
+  readonly checkErrorExitCode: string; // "{code}" (04:8.7)
+  readonly checkErrorClass: string;    // "{name}" (04:8.7)
+  readonly retryCheck: string;      // the control of 04:8.7
+  readonly unavailableLoading: string; // why a control is unavailable while loading (04:8.9)
+  readonly unavailableFailed: string;  // why a control is unavailable after a failure (04:8.9)
 }
 
 export interface SiteContent {
