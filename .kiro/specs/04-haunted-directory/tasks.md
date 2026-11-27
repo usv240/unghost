@@ -1,0 +1,570 @@
+# Implementation Plan: Haunted Directory (spec 04)
+
+Generated from `requirements.md` (revision 3) and `design.md` (revision 2), both approved Nov 26, 2026 and committed in 5bb2bf6. Revision 2 of this list follows `requirements.md` revision 4 (approved Nov 26, 2026). The design changes revision 4 calls for go into design revision 3, written in task 1.4.
+
+## Revision history
+
+| Revision | Date | Change | Status |
+|---|---|---|---|
+| 1 | Nov 26, 2026 | First task list: 12 top-level tasks in the order the user gave, a cut line for Dec 4, traceability for every active criterion and P4.1 to P4.13 | Superseded by revision 2 |
+| 2 | Nov 26, 2026 | The eight questions of revision 1 answered (see "Answers from the user, Nov 26, 2026"): `.taste-skill/` added in 2.1 and the design sentence corrected in 1.4; 04:19.7 as changed in requirements revision 4 built and tested in 8.1 and 8.2; the copy-source test of the new 04:7.11 in 5.1; the parity test's `Worker` wrap stated in 2.6; `lighthouse` added in 10.3 and recorded in 1.4; a spec 02 task added by the new 7.3; `scripts/web/build_evidence.py` named in 1.4; no approval stop for the spike's design revision or the font values. Change A: execution order 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12, every task but 12 needed for Dec 4. Task 7's subtasks 7.3 to 7.6 renumbered 7.4 to 7.7 | Approved Nov 26, 2026 by the user |
+
+## How to work through it
+
+- Execution order: tasks 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12. Task numbers stay as they are; the order of the sections below is the numeric order, and the dependency graph gives the execution order.
+- Test first, per `.kiro/steering/testing.md`. Every subtask that adds behavior has its failing test written and run first, and the run is seen to fail. Where the test is substantial it is its own subtask before the implementing one; otherwise the first step of the subtask writes it and runs it. Unimplemented TypeScript throws `new Error("NotImplemented")` from a stub; unimplemented Python raises `NotImplementedError`. The `pbt-failure-to-evidence` hook skips both, so the red phase is not logged as a bug.
+- Never weaken a property, raise a tolerance, skip a test or add `xfail` to make a run green. Fix the code, or change the property in `design.md` first and say why.
+- Each subtask is one commit. From task 2.1 onward each commit leaves the page building and loading; before that it leaves the repository green. A test-only subtask leaves its new tests red with `NotImplemented`, as spec 02 tasks 11.1 and 11.3 did.
+- TypeScript properties: fast-check under `properties/04-haunted-directory/`, run by Vitest with `--run` (never watch mode) and `numRuns: 200` in CI, test names starting `P4.<n> | Validates: 04:x.y, ... |`. Vitest writes JUnit XML to `reports/junit/vitest.xml`. Playwright writes `reports/junit/playwright.xml`.
+- The Python property P4.12 is a Hypothesis test in `properties/04-haunted-directory/test_build_evidence.py`, named `test_p4_12_<slug>`, docstring starting `P4.12 | Validates: ...`. pytest writes `reports/junit/pytest.xml`.
+- No test touches the network. Playwright runs the built files from a local static server started by its `webServer` setting; every request to another origin fails the test.
+- Every page string lives under `content/` from the first commit that shows it (04:7.6). Components never hold copy. From task 5.1 on, the copy-source test of 04:7.11 checks it in every page state.
+- Criteria are cited as `04:<requirement>.<criterion>`; spec 02 criteria as `02:x.y`.
+- Never start a long-running process from an agent. Where a dev server is needed, ask the user to run `npm run preview` in `apps/web`.
+
+## The cut line
+
+Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 2026. Execution order (change A, Nov 26, 2026): tasks 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12. Every task in that order is needed for Dec 4 except task 12, which is the first part cut. Each task carries its own mark, and the table below sums up the cut.
+
+| Task | Mark | If it does not ship, open criteria | What the page shows in their place |
+|---|---|---|---|
+| 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7 | Needed for Dec 4 | none | |
+| 12 | After Dec 4 if time runs out; the first part cut (requirement 20) | 04:20.1, 04:20.2, 04:20.3, 04:20.5 (04:20.4 holds trivially) | The Technical view of task 3.5 shows its fields with no evidence lines. |
+
+## Tasks
+
+- [ ] 1. The spike that decides the approach (Needed for Dec 4)
+  - Throwaway code under `reports/tmp/spike-04/` (gitignored); nothing from it ships. Only the design revision of 1.4 and, if needed, a decision record are committed.
+  - [ ] 1.1 Write the command line oracle
+    - A throwaway script `reports/tmp/spike-04/oracle.py` that runs, from the repository root, each of the six demo commands of `fixtures/check-demo/demo-synthetic.json` with `--json` added and a new temporary `--out`, plus the `unknown-two-candidates` listing with `npi` set to 3000000067 and to 3000000075 (with `--deactivation-file` as for a pasted listing), and writes each result as canonical JSON (RFC 8785, the `rfc8785` package) to `reports/tmp/spike-04/oracle/<id>.json`.
+    - A comparator `compare.py` that takes two JSON files and exits 0 only when their canonical bytes are identical, printing the first differing path otherwise.
+    - Done: eight oracle files exist; the six labels and scores equal the demo manifest's `expected_label` and `expected_score`; both picks give `UNKNOWN` with `NOT_RECORDED`.
+    - _Requirements: 04:1.13, 04:3.1, 04:3.6_
+  - [ ] 1.2 Run one demo command under Pyodide in a headless browser
+    - In `reports/tmp/spike-04/`: download the pinned Pyodide 0.27.x release and record its SHA-256; build the `unghost` wheel with `uv build --wheel` from `services/pipeline`; download the `rfc8785` and `defusedxml` wheels with their SHA-256; a worker that runs `loadPyodide`, `loadPackage(["openpyxl", "ssl", "urllib3"])` and `micropip.install([...], deps=False)` for the three wheels from the own origin.
+    - Place the replay set in MEMFS under its committed file names, run the `records-match` demo command through `unghost.cli.main.main` with `--json`, capture stdout, and post the JSON back. A throwaway Playwright script loads the page from a local static server and writes the result to a file; `compare.py` checks it against the oracle.
+    - First try with no shim. If `LocalBlobStore.put_if_absent` fails on `os.link`, add the `os.link` shim of the design ("Import and file-system shims") and run again. Record each shim tried and whether it was needed.
+    - Done: either the one result equals the oracle byte for byte with the listed shims, or the failure (module, function, traceback head) is written to `reports/tmp/spike-04/result.md`.
+    - _Requirements: 04:1.1, 04:1.2, 04:1.7, 04:1.8, 04:1.9, 04:1.11_
+  - [ ] 1.3 Run all six and both picks, and measure
+    - Extend the spike to the other five demo commands and the two candidate picks; compare all eight with the oracle.
+    - Measure, in headless Chromium with no throttling: the engine payload transferred with gzip and with brotli (Pyodide runtime, standard library, each package, each wheel, the replay set, each listed), the time from worker start to ready, and each check time. Measure the first-screen size of the throwaway page for reference only.
+    - If the engine payload with `ssl` loaded is over 15,000,000 bytes compressed: replace `ssl` with the stub of the design, rerun all eight comparisons, and measure again (04:1.12). If it is still over, write `docs/decisions/0004-engine-payload-budget.md` with the measured bytes, the date, the build commit and the budget set from the measured number (04:16.8), and continue with no stop (answer 8). Stop for the user only if the record needs a choice the measured number cannot settle, for example a payload too large for the tests of 04:16.3, 04:16.4 and 04:16.10 to pass.
+    - Done: `reports/tmp/spike-04/result.md` holds eight pass or fail lines, the shims, the payload table and the timings.
+    - _Requirements: 04:1.9, 04:1.12, 04:1.13, 04:16.5, 04:16.8_
+  - [ ] 1.4 Record the result in design revision 3, and decide
+    - If all eight comparisons pass, add design revision 3, for requirements revision 4:
+      - the spike result: whether the replay check runs through `main`, each shim needed and each removed, the payload table, the time to ready and each check time (04:1.13);
+      - the placeholder budgets of "Budgets" replaced with values set from the measurement: first screen (04:16.1), per demo check (04:16.6) and engine load timeout (04:8.6), each with the measured number beside it, and the decision record of 1.3 named if one was written;
+      - answer 1: the sentence in "Design inspector" that says `.gitignore` already holds `.taste-skill/` corrected to say task 2.1 adds the entry (04:18.5);
+      - answer 5: a `lighthouse` row in the devDependencies table of "Dependencies, kept to the floor", with its one-line reason (it measures LCP and the performance score of 04:16.2 under its default mobile throttling; CI only, nothing from it ships);
+      - answer 7: the extractor named as `scripts/web/build_evidence.py`;
+      - requirements revision 4: the extractor reads `.kiro/EVIDENCE.md` and each spec file from HEAD, warns locally and fails only in CI (04:19.7, its row in "Not property tested" and the build failures list changed); the copy-source test of 04:7.11 added to "Not property tested".
+    - Mark revision 3 "Approved by the user in advance, Nov 26, 2026 (measured values)" and run `validate_spec_format` on `design.md`. No stop: continue with task 2 (answer 8).
+    - Stop rule: if the replay check cannot run through `main` under Pyodide even with the shims, write no fallback code. Report to the user what failed and draft a decision record in `docs/decisions/` that records the result (04:1.14). The build-time fallback of 04:1.14 to 04:1.17 and 04:11.5 ("Computed at build time by the same engine") is built only after the user approves that record and a requirements or design revision schedules its tasks, and it is never presented as running in the browser.
+    - Done: design revision 3 committed, validated and marked approved in advance, or the user has the failure report and the draft record.
+    - _Requirements: 04:1.12, 04:1.13, 04:1.14, 04:1.15, 04:1.16, 04:1.17, 04:11.5, 04:16.1, 04:16.2, 04:16.6, 04:8.6, 04:7.11, 04:18.5, 04:19.7_
+
+- [ ] 2. The plain page (Needed for Dec 4)
+  - Six cards, "Check the directory", verdicts and reasons with sources, and the parity test. Styling only as far as readable; task 6 does the visual style.
+  - [ ] 2.1 Scaffold `apps/web`
+    - `apps/web/package.json` with scripts `build`, `test` (`vitest --run`), `test:e2e` (`playwright test`) and `preview` (a static server in `apps/web/scripts/serve.mjs` on `node:http`, own files only, no dependency); `package-lock.json` with the devDependencies of the design, pinned exactly: `typescript`, `esbuild`, `vitest`, `fast-check`, `@playwright/test`, `@axe-core/playwright`. `tsconfig.json` (strict). `vitest.config.ts` with the junit reporter to `../../reports/junit/vitest.xml` and the include `properties/04-haunted-directory/**/*.test.ts`. `playwright.config.ts` with `webServer` on the preview script and the JUnit reporter to `reports/junit/playwright.xml`.
+    - `apps/web/build.config.json` exactly as the design's "The build config", with `repositoryUrl` `null`, `enginePayloadBudgetBytes` 15000000 (or the budget of the decision record of 1.3) and `enginePayloadDecision` `null` (or its path).
+    - `apps/web/scripts/build.mjs` writing `apps/web/dist/index.html` with the CSP meta element first in `<head>` (the design's policy), the referrer and `noindex` meta elements, one script and one stylesheet, and an `h1` from `content/haunted-directory/page.json`.
+    - `.gitignore`: `apps/web/node_modules/`, `apps/web/dist/`, `apps/web/vendor/` and `.taste-skill/`: add each entry that is missing and keep each that is present. On Nov 26, 2026 `.taste-skill/` was missing; design revision 3 (task 1.4) corrects the design sentence that says it was there (answer 1).
+    - Test first: a Vitest smoke test that reads `dist/index.html` and asserts the CSP meta element is the first child of `<head>` with the design's directives, and that the referrer and `noindex` elements exist. Run it red, then build.
+    - Done: in `apps/web`, `npm ci`, `npm run build` and `npx vitest --run` pass, and `reports/junit/vitest.xml` is written.
+    - _Requirements: 04:12.7, 04:13.1, 04:13.2, 04:15.4, 04:18.5_
+  - [ ] 2.2 Build the engine payload into the site
+    - Test first: `apps/web/test/build-output.test.ts` asserting that after a build: `dist/replay/` holds every replay set file under its committed name with bytes equal to `fixtures/check-demo/`; `dist/replay-hashes.json` maps each path relative to `fixtures/check-demo/` to its SHA-256; `dist/build-info.json` has the fields of the design with a 40-character commit; the wheel set is exactly `unghost`, `rfc8785` and `defusedxml`, with no `boto3`, `botocore` or `pyarrow`; the `unghost` wheel holds `unghost/common/http_safe.py` with `class SafeTransport`; Pyodide's version is the pinned 0.27.x and ships Python 3.12; every vendored file's SHA-256 equals `apps/web/engine-lock.json`. Run it red.
+    - Implement in `build.mjs`: vendor the pinned Pyodide release into `apps/web/vendor/pyodide/` after checking its SHA-256 against `engine-lock.json` (only the runtime, standard library and the `openpyxl`, `et_xmlfile`, `ssl`, `urllib3` and `micropip` packages, or the `ssl` stub if 1.3 chose it); run `uv build --wheel` for `services/pipeline` and record its SHA-256; copy the two pure Python wheels from `engine-lock.json`; copy the replay set unchanged; write `replay-hashes.json` and `build-info.json`. Nothing is fetched from a CDN at page time.
+    - Done: the test passes; `npm audit --audit-level=high` reports no high or critical finding.
+    - _Requirements: 04:1.1, 04:1.6, 04:1.7, 04:1.8, 04:1.11, 04:17.4, 04:17.7, 04:17.10_
+  - [ ] 2.3 Build gates
+    - Test first: `apps/web/test/build-gates.test.ts`, one example per gate, each over a temporary copy of `dist/` with one bad file planted: an inline `<script>` with content, an inline event handler attribute, a `javascript:` URL (04:13.5); a file under a `nucc` path or holding a NUCC-format taxonomy code (04:17.8); an NPI field value starting with 1 or 2 (04:17.9); a repository URL in any file under `apps/web/` other than `build.config.json` (04:19.16); a missing `noindex` element (04:12.7). Each gate fails with the file named; the clean build passes. Also an example that the design's list of headers GitHub Pages cannot send is present in `design.md` "Security and privacy" (04:13.3). Run it red.
+    - Implement `apps/web/scripts/gates.mjs`, run at the end of `npm run build`, failing the build on any finding.
+    - Done: the test passes and `npm run build` runs the gates.
+    - _Requirements: 04:12.2, 04:12.7, 04:13.3, 04:13.5, 04:17.8, 04:17.9, 04:19.16_
+  - [ ] 2.4 Write the failing check engine tests
+    - `apps/web/test/argv.test.ts` (Vitest): `buildArgv(entry)` for each of the six demo entries equals the demo command's arguments with `uv run unghost` dropped, paths remapped to the MEMFS copies and `--json` added; for a pasted listing it adds `--deactivation-file` with the MEMFS `deactivation-synthetic.zip`; it always holds `--replay` and never a transport keyword (04:1.2 to 04:1.4, 04:17.5).
+    - `apps/web/e2e/engine.spec.ts` (Playwright): the engine reaches `ready` in a worker; the loaded Pyodide version and the installed package set are those of `engine-lock.json`, with no `boto3`, `botocore` or `pyarrow`; a build with one replay file's bytes changed puts the engine in `failed` naming that file (04:1.6); each check gets a fresh empty MEMFS `--out` that no longer exists after the result is read (04:1.5); with `unghost.common.http_safe.SafeTransport` patched to raise on construction, the six demo checks and one pasted check all return results (04:17.6).
+    - Stubs in `apps/web/src/engine/argv.ts` and `apps/web/src/engine/worker.ts` throw `NotImplemented`. Run both suites and see them fail.
+    - _Requirements: 04:1.2, 04:1.3, 04:1.4, 04:1.5, 04:1.6, 04:1.7, 04:1.8, 04:17.5, 04:17.6_
+  - [ ] 2.5 Implement the check engine worker
+    - `src/engine/argv.ts`; `src/engine/worker.ts` with the message protocol of the design (`init`, `check`; `progress`, `ready`, `failed`, `result`, `checkError`); load Pyodide and the packages from the own origin, install the wheels with `deps=False`, apply only the shims the spike recorded, place the replay set in MEMFS, run the SHA-256 gate of 04:1.6 against the manifest values and `replay-hashes.json`, run each check through `unghost.cli.main.main` with a fresh `--out`, capture stdout and stderr, read the exit code, post `result` or `checkError`, remove `--out`.
+    - `src/engine/client.ts` on the main thread wrapping the worker, one check at a time.
+    - Done: the tests of 2.4 pass.
+    - _Requirements: 04:1.1, 04:1.2, 04:1.3, 04:1.4, 04:1.5, 04:1.6, 04:1.9, 04:1.10, 04:1.11, 04:17.5, 04:17.6_
+  - [ ] 2.6 Write the failing parity test
+    - `apps/web/e2e/parity.spec.ts`: a `globalSetup` runs each demo command with `--json` and the two candidate picks through `uv run unghost check` into a temporary `--out` and keeps the canonical JSON (RFC 8785). In the built page, `page.addInitScript` wraps the `Worker` constructor in the test only, to tap each `result` message. The product code holds no test hook: no global, flag, message type or build switch exists for the test (answer 4). For each of the six demo listings, after "Check the directory": the tapped result is byte-identical in canonical JSON to the command line result (04:3.1); the label, score and, for every reason, `signal`, `status`, `points`, `source`, `detail` and every evidence hash shown in the card and reason panel equal the command line result (04:3.2); label and score equal the demo manifest's expected values (04:3.3). Every evidence hash shown is a `fixtures/check-demo/` file, the stored listing, or a built file shown with its source file's SHA-256, and none is unnamed (04:2.9). The replay note shows (04:2.10). `page.route` fails the test on any request to another origin (04:3.4).
+    - Run it and see it fail because the page has no cards or "Check the directory" yet.
+    - _Requirements: 04:2.9, 04:2.10, 04:3.1, 04:3.2, 04:3.3, 04:3.4_
+  - [ ] 2.7 Write the property test P4.13
+    - `properties/04-haunted-directory/classify-ref.test.ts`: `P4.13 | Validates: 04:2.13, 04:2.14 | ...`, with the generators the design lists (uppercase hex, 63 or 65 hex characters, a `version=` segment with no matching `source_versions` entry, a matching entry whose `url` is not `file:`, a `file:` name not in the replay set or with a different hash, a stored listing key with another `check_id`, `detail` sentences naming a replay set file), plus the three real references of the `ghost-deactivated` result from the design's table as fixed `examples`.
+    - Stub `apps/web/src/evidence/classify-ref.ts` throws `NotImplemented`. Run it and see it fail.
+    - _Requirements: 04:2.13, 04:2.14_
+    - _Properties: P4.13_
+  - [ ] 2.8 Implement `classifyRef`
+    - The pure function of the design ("Where an evidence hash comes from"), reading only `key`, `sha256`, `check_id`, `source_versions` and `replay-hashes.json`.
+    - Done: P4.13 passes.
+    - _Requirements: 04:2.8, 04:2.13, 04:2.14_
+    - _Properties: P4.13_
+  - [ ] 2.9 Write the property tests P4.1 (basic), P4.2, P4.3 and P4.11
+    - `properties/04-haunted-directory/strategies.ts`: spec 02 results from the result schema (every label, every status, 0 to 10 candidates, 0 to 3 notes, reasons with 0 to 3 record references of every `classifyRef` case, text with markup characters, non-ASCII letters and up to 2,000 characters), identifiers as digit strings.
+    - `render.test.ts`, rendering into a jsdom document:
+      - `P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2 |`, basic form: the accessible text of the card and open reason panel holds every reason's plain name, status word, source name, date when it cites a record, each full 64-character hash with its origin, the label, score and fired count. The test name carries the design's full Validates line from the start. The one assertion it lacks here, the live region announcement of 04:14.3, is added in task 9.1 together with the live region; nothing is skipped or marked `xfail` in between.
+      - `P4.2 | Validates: 04:6.7, 04:15.3 |`: every generated string with markup characters appears as text and creates no element, attribute or style.
+      - `P4.3 | Validates: 04:2.1, 04:2.2, 04:2.3, 04:4.2, 04:4.4, 04:4.5, 04:4.6, 04:4.16 |`: label, score and reasons shown equal the input; the card's state attribute follows the label (translucent ghost, tombstone for `GHOST` with `npi_deactivated` fired, likely ghost, still records match, unknown).
+      - `P4.11 | Validates: 04:2.7, 04:4.13 |`: any ISO 8601 date renders as "Mon D, YYYY" with fixed English months, and the card, panel, epitaph and report use only `formatUiDate`.
+    - Stubs in `src/ui/card.ts`, `src/ui/reason-panel.ts` and `src/ui/date.ts` throw `NotImplemented`. Run and see them fail.
+    - _Requirements: 04:2.1 to 04:2.8, 04:2.14, 04:4.2, 04:4.4, 04:4.5, 04:4.6, 04:4.16, 04:6.7, 04:14.4, 04:15.2, 04:15.3_
+    - _Properties: P4.1 (basic form; completed in 9.1), P4.2, P4.3, P4.11_
+  - [ ] 2.10 Build the cards, the reason panel and "Check the directory"
+    - `content/haunted-directory/signals.json`, `statuses.json`, `sources.json` (one entry per spec 02 `signal`, `status` and `source` value, with the plain words of 04:2.5 and 04:2.6), `labels.json` and `page.json`; a loader that fails the build on a missing entry.
+    - `src/ui/date.ts`, `src/ui/card.ts` (the listing as shown, "No NPI shown", "Not checked yet", "Checking this listing", plain label with the exact spec 02 value, "Ghost Score {score}", every value inserted with `textContent`), `src/ui/reason-panel.ts` (every reason in order, status words, points, `detail`, source, date or the no-record reason, each hash and its origin, notes), "Show the reasons" and "Hide the reasons", and `src/main.ts` with "Check the directory" checking the six in the demo manifest's order and "Checked {n} of 6 listings".
+    - Example test first (Vitest): the six cards show each listing field (04:4.1), the toggle opens and closes the panel (04:4.9), an example over `content/` that one entry exists per spec 02 value (04:2.11).
+    - Done: P4.1 (basic), P4.2, P4.3, P4.11, the examples and the six demo cases of the parity test pass.
+    - _Requirements: 04:2.1 to 04:2.11, 04:3.1 to 04:3.4, 04:4.1, 04:4.9, 04:8.3, 04:8.5, 04:8.11_
+    - _Properties: P4.1, P4.2, P4.3, P4.11_
+  - [ ] 2.11 Two candidates, pick or skip
+    - Test first: Vitest examples over the `unknown-two-candidates` result: "{total} candidates, pick or skip", each candidate's name and NPI, one "Check with this NPI" per candidate and one "Skip" (04:5.1); no score, label or reason from a candidate before a pick (04:5.2); a pick of an unrecorded lookup shows the 04:5.4 sentence (04:5.4, 04:5.7); "Skip" keeps the `UNKNOWN` result (04:5.5); "Go back to the candidates" restores the `ambiguous` result with no new check (04:5.6). Add both picks to the parity test: byte-identical canonical JSON with the command line (04:3.6, pre-change). Run red.
+    - Implement in `src/ui/candidates.ts` and the engine client (a pick reruns the same listing with `npi` set). The 04:5.5 guide line arrives with task 5.2; here "Skip" leaves the card unchanged.
+    - Done: the examples and the eight parity cases pass.
+    - _Requirements: 04:3.6, 04:5.1, 04:5.2, 04:5.4, 04:5.5, 04:5.6, 04:5.7_
+  - [ ] 2.12 Run the web tests in CI
+    - Add a `web` job to `.github/workflows/ci.yml` on every push and pull request: set up Node 20 and uv, `npm ci`, `npm run build` (with gates), `npx vitest --run`, `npx playwright install --with-deps chromium`, `npx playwright test` (engine and parity), upload `reports/junit/`. A parity failure fails the job (04:3.5).
+    - Done: the workflow file parses (`actionlint` if present, else a YAML load in a one-line Python command), and the job's commands pass locally, each run as its own shell command.
+    - _Requirements: 04:3.4, 04:3.5, 04:15.4, 04:15.5_
+
+- [ ] 3. Every state and the paste box (Needed for Dec 4)
+  - [ ] 3.1 Write the property test P4.5 and the paste examples
+    - `properties/04-haunted-directory/paste.test.ts`: `P4.5 | Validates: 04:6.2, 04:6.3, 04:6.4, 04:6.10 |`. Generators: texts around 16,384 UTF-8 bytes with multibyte characters at the edge, truncated JSON, arrays and scalars at the top level, unknown keys, nested objects and arrays as values, `npi` as strings and numbers starting with each digit and with leading zeros, BOM and CRLF. The reader accepts exactly the valid ones and otherwise reports the first failing rule with its location (byte count and limit, line and column, the key).
+    - Stub `src/paste/reader.ts` throws `NotImplemented`. Run red.
+    - _Requirements: 04:6.2, 04:6.3, 04:6.4, 04:6.10_
+    - _Properties: P4.5_
+  - [ ] 3.2 Implement the Paste_Reader and the paste box
+    - `src/paste/reader.ts` in the design's order; the field "Paste a listing as JSON" with the listing form shown beside it built from a demo listing, "Check this listing", "Clear the pasted listing"; one pasted card at most; the "paste refused" sentence of 04:6.10; the sentences of 04:6.5 and 04:6.6 for an unrecorded NPI and an unrecorded name search.
+    - Example tests first (Vitest and one Playwright case): the field and its example (04:6.1); a pasted listing with a valid unrecorded NPI gives `UNKNOWN` `NOT_RECORDED` and the 04:6.5 sentence, and one with no NPI and an unrecorded name search gives the 04:6.6 sentence (04:6.5, 04:6.6); a pasted value holding markup shows as text (04:6.7); a second paste replaces the first card (04:6.8); clearing empties the field and removes the card and its result (04:6.9).
+    - Done: P4.5 and the examples pass.
+    - _Requirements: 04:6.1 to 04:6.10_
+    - _Properties: P4.5_
+  - [ ] 3.3 Write the failing state and privacy tests
+    - `apps/web/test/states.test.ts` (Vitest, the state machine as a pure reducer): each page state of 04:8.1 has its heading or status sentence (04:8.1); "Loading the checker: {loaded} of {total} MB" while loading (04:8.2); "Not checked yet" until checked (04:8.3); no check before "Check the directory", a pick or "Check this listing" (04:8.10); "Check the directory" while loading queues the six and shows "checks queued", which start on `ready` (04:8.12); failure while queued keeps the cards unchecked and the retry runs them (04:8.13); the failed state names the step or file, says the listings are still the demo listings and offers "Try loading the checker again", including after the load timeout set in design revision 3 on an injected clock (04:8.6); a check error shows "The check could not finish for this listing." with the exit code or error class and "Run this check again" (04:8.7); controls needing the engine other than "Check the directory" are shown unavailable with a reason while loading or failed (04:8.9).
+    - `apps/web/e2e/states.spec.ts`: other controls stay usable while a check runs (04:8.5); no blank region taller than one viewport in any state (04:8.8); the progress sentence updates at least every 2 seconds under a throttled route (04:8.2).
+    - `properties/04-haunted-directory/privacy.test.ts`: `P4.8 | Validates: 04:12.3, 04:12.5, 04:12.6, 04:15.6 |` over generated action sequences (check demo listings, paste, clear, toggle theme and view) against instrumented storage, cookie, Cache API, IndexedDB and history objects.
+    - `apps/web/e2e/privacy.spec.ts`: over page load, the six checks and one pasted check, no storage write beyond the two choices and no URL change (04:15.6); no request to another origin and only GET requests for own files (04:12.4, 04:12.9, 04:15.7); no console message holds a listing or result value (04:12.8).
+    - Stubs throw `NotImplemented`. Run and see them fail.
+    - _Requirements: 04:8.1, 04:8.2, 04:8.3, 04:8.5 to 04:8.13, 04:12.3 to 04:12.6, 04:12.8, 04:12.9, 04:15.6, 04:15.7_
+    - _Properties: P4.8_
+  - [ ] 3.4 Implement every state
+    - `src/state/machine.ts` (the design's state diagram and `PageState`), progress from the worker's `progress` messages, the queue, the timeout from design revision 3, the retry, per-card errors, unavailable controls with their sentences; storage limited to the theme and view choices in `src/state/prefs.ts`. All copy in `content/haunted-directory/states.json`.
+    - Done: the tests of 3.3 pass, with the parity and engine tests still green.
+    - _Requirements: 04:8.1, 04:8.2, 04:8.3, 04:8.5 to 04:8.13, 04:12.3 to 04:12.6, 04:12.8, 04:12.9_
+    - _Properties: P4.8_
+  - [ ] 3.5 The Simple and Technical view
+    - Test first (Vitest examples): with Technical on, the panel shows each reason's `signal`, `status` and `source` values, the `source_record_ref` keys, the result's `versions` and `source_versions`, and the sentence that `SafeTransport` is present in the wheel and never constructed on the page; with it off, none of these (04:2.12, 04:17.10). The choice is stored by `prefs.ts` (04:12.6). Run red, then implement the toggle in the header and the extra panel rows, copy in `content/`.
+    - Done: the examples and P4.8 pass.
+    - _Requirements: 04:2.12, 04:12.6, 04:17.10_
+
+- [ ] 4. Report this listing (Needed for Dec 4)
+  - [ ] 4.1 Write the property tests P4.6, P4.7 and P4.9 and the report examples
+    - `properties/04-haunted-directory/report.test.ts`:
+      - `P4.6 | Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7 |`: for any `GHOST` or `LIKELY_GHOST` result, the report holds the listing as shown, plain label and score, each fired reason's plain name, `detail`, source, date and hash; the legal sentence and the short disclaimer of `legal.md` verbatim; begins with the sample marker; holds no licensed clinical role word and no claim of intent or remedy.
+      - `P4.7 | Validates: 04:10.2, 04:10.9, 04:10.10 |`: building and copying sends no request, submits no form and creates no `mailto:` link; with the clipboard unavailable or rejecting, the full report is in a read-only selectable text area.
+      - `P4.9 | Validates: 04:7.8, 04:10.11 |`: a `RECORDS_MATCH` card and its report slot hold none of "verified", "confirmed", "real", "legitimate" or the other words of the list in `content/haunted-directory/forbidden-words.json`.
+    - Examples: the report control appears only for `GHOST` and `LIKELY_GHOST` (04:10.1); the copied sentence (04:10.8); the no-report sentences for `RECORDS_MATCH` and `UNKNOWN` (04:10.11, 04:10.12); a person is never the subject (04:12.1, a word list check).
+    - Stub `src/report/builder.ts` throws `NotImplemented`. Run red.
+    - _Requirements: 04:7.8, 04:10.1 to 04:10.12, 04:12.1_
+    - _Properties: P4.6, P4.7, P4.9_
+  - [ ] 4.2 Implement the Report_Builder
+    - `src/report/builder.ts` building plain text from the result alone; "Copy the report for this listing" on ghost and likely ghost cards; clipboard write with the fallback text area and "Select the text below and copy it."; the no-report sentences; the legal sentence and disclaimer in `content/haunted-directory/report.json`, copied verbatim from `legal.md`.
+    - Done: P4.6, P4.7, P4.9 and the examples pass. The 04:10.12 next step joins with task 5.2.
+    - _Requirements: 04:10.1 to 04:10.12, 04:12.1_
+    - _Properties: P4.6, P4.7, P4.9_
+
+- [ ] 5. The ghost guide and all copy (Needed for Dec 4)
+  - [ ] 5.1 Write the property test P4.10 and the copy tests
+    - `properties/04-haunted-directory/guide.test.ts`: `P4.10 | Validates: 04:7.1, 04:7.2, 04:7.3 |` over every page state and card state: exactly one next step; two lines for error and empty states with the plain line present whenever the playful line is.
+    - Vitest examples: each state's two lines equal `content/haunted-directory/guide.json` and keep the meaning of 04:7.5, with the `{loaded}`, `{total}` and location placeholders filled (04:7.5); no guide line names a clinician, provider, patient, health or insurance in a joke (04:7.4, a word list check).
+    - `properties/04-haunted-directory/test_copy_scope.py` (pytest examples): the new matcher of the design matches `apps/web/src/x.tsx`, `apps/web/content.json` and `content/a.md`, matches `services/letters/templates/a.md`, and matches no path under `apps/web/node_modules/` or `apps/web/dist/`; the old matcher matches no `apps/web/` path (04:7.9). `copy_lint.in_scope` with no path includes `apps/web/` files and excludes `node_modules/` and `dist/` (04:7.10).
+    - The copy-source test of 04:7.11 (answer 3), test first:
+      - `apps/web/e2e/copy-source.spec.ts` (Playwright): reach every page state of 04:8.1 in the Simple and the Technical view (through the engine, a throttled route for engine loading and checks queued, a tampered build for engine failed, as 3.3 does), collect every visible text node and every text alternative and accessible name (`alt`, `aria-label`, `title`, the live region), and assert that each one is an entry of a file under `content/` with its placeholders filled, a value of the result the test tapped through its `Worker` wrap (the listing as shown included) or the exit code or error class of 04:8.7, or a value of `build-info.json`, `build-evidence.json` or `replay-hashes.json`. A text that matches none fails the test with the state and the text named.
+      - `apps/web/test/no-copy-in-source.test.ts` (Vitest): reads every `apps/web/src/**/*.ts` file with the TypeScript compiler API and fails on any string or template literal that holds a word of two or more letters followed by a space and another word, outside a short list in the test of non-visitor strings (message types, MIME types, CSS selectors), each listed with its file and why.
+      - `.ts` is not added to `copy_lint.py` or the copy-rules matcher (04:7.9 and 04:7.10 unchanged).
+      - The test helper `apps/web/e2e/support/content-index.ts` throws `NotImplemented` until it is written. Run both red.
+    - Stub `src/ui/guide.ts` throws `NotImplemented`. Run red.
+    - _Requirements: 04:7.1 to 04:7.5, 04:7.9, 04:7.10, 04:7.11_
+    - _Properties: P4.10_
+  - [ ] 5.2 Implement the Ghost_Guide
+    - `src/ui/guide.ts` with the lines of 04:7.5 from `content/haunted-directory/guide.json`, joined to the state machine and the card states; the "Skip" next step (04:5.5) and the `UNKNOWN` no-report next step (04:10.12).
+    - Done: P4.10 and the 5.1 Vitest examples pass.
+    - _Requirements: 04:5.5, 04:7.1 to 04:7.5, 04:10.12_
+    - _Properties: P4.10_
+  - [ ] 5.3 Point the copy-rules hook and `copy_lint.py` at `apps/web/`
+    - Change the matcher in `.kiro/hooks/copy-rules.json` to the one in the design ("The copy-rules hook and lint scope change"), and add `apps/web/` to `SCOPES` in `scripts/kiro/copy_lint.py`, skipping `node_modules/` and `dist/`, with its docstring updated.
+    - Run `uv run python scripts/kiro/copy_lint.py` with no path and fix every finding in `content/` and `apps/web/` by changing the copy.
+    - Done: the pytest examples of 5.1 pass and `copy_lint.py` exits 0.
+    - _Requirements: 04:2.11, 04:7.6, 04:7.7, 04:7.8, 04:7.9, 04:7.10_
+  - [ ] 5.4 The first screen, the glossary and the stitched strip
+    - Test first (Vitest examples over the built HTML and Playwright at 390, 768 and 1440 px): one `h1` of at most 32 characters on the first screen (04:9.1); the two-sentence statement (04:9.2); the synthetic-data sentence (04:9.3); exactly the two world numbers "18 percent" and "33 percent" with their meaning (04:9.4) and the Senate Finance citation with the link from `docs/sources/senate-finance-2023-secret-shopper.md` (04:9.5); "Check the directory" starts the checks and moves focus and view to the cards (04:9.6); no other world number in `content/` unless its source is under `docs/sources/` or verified in `legal.md` (04:9.7, a list of allowed numbers with their source paths); InfoDots with ids in `content/glossary.json` for ghost network, NPI, federal provider registry (NPPES) and in-network (04:9.8); the opening line absent from every state (04:9.9); the stitched strip with exactly four items, each real or synthetic, the Pyodide version and `unghost` commit from `build-info.json`, and the NUCC sentence (04:11.1 to 04:11.4). Run red.
+    - Implement `content/glossary.json` entries `{ id, term, plain, why, technical, sources[] }` for every term the page uses, before the components reference them; `content/haunted-directory/first-screen.json` and `stitched.json`; the InfoDot component; the first screen and strip.
+    - Write `apps/web/e2e/support/content-index.ts` (every `content/` entry, with each placeholder as a pattern) and move any visitor-facing text still in `apps/web/src/` into `content/`.
+    - Done: the examples pass, both copy-source tests of 5.1 pass, and `copy_lint.py` exits 0 (it also checks glossary integrity). The copy-source tests stay in the suite, so the text tasks 6, 8, 7 and 12 add is held to 04:7.11.
+    - _Requirements: 04:7.11, 04:9.1 to 04:9.9, 04:11.1 to 04:11.4_
+
+- [ ] 6. The visual style and the signature moment (Needed for Dec 4)
+  - [ ] 6.1 Vendor Source Sans 3
+    - Add `fontTools` as a pinned development dependency of this build step with its one-line reason (it reads and subsets the font; nothing from it ships). Script `apps/web/scripts/font.py`: from the pinned upstream Source Sans 3 release, read the variable upright `.woff2`'s GSUB features and stop if `tnum` is missing; subset to Latin keeping `tnum` and the weight axis if that is smaller; confirm `tnum` again on the subset; copy `OFL.txt` from the same release.
+    - Test first: `build-output.test.ts` gains examples that `dist/fonts/` holds one `.woff2` and `OFL.txt`, their SHA-256 equal the values in `engine-lock.json` and `build-info.json`, the font is served from the own origin with `font-display: swap`, and the build fails when either hash differs. Run red, then vendor.
+    - Record both SHA-256 values in the next design revision (the design asks for it "in the revision that follows the build task"), marked "Approved by the user in advance, Nov 26, 2026 (measured values)", and run `validate_spec_format` on `design.md`. No separate approval stop (answer 8).
+    - Done: the examples pass; the design revision holds both values and validates.
+    - _Requirements: 04:17.4_
+  - [ ] 6.2 Write the failing style, motion and epitaph tests
+    - `properties/04-haunted-directory/epitaph.test.ts`: `P4.4 | Validates: 04:4.12, 04:4.13, 04:4.14, 04:14.8 |`: for any `npi_deactivated` reason, the epitaph is the 04:4.12 text with no `deactivated_on` and the 04:4.13 text with the date in the UI form when present, and holds no other text from the result.
+    - `apps/web/test/style-lint.test.ts`: the stylesheet uses only design-system tokens; `--accent` only as the fill of "Check the directory"; `--radius: 0`; no gradient, `backdrop-filter`, resting `box-shadow`, hairline box, pill navigation or eyebrow label; motion only on `transform` and `opacity` (04:4.10).
+    - `apps/web/e2e/visual.spec.ts` (Playwright, both themes, 390, 768 and 1440 px): unchecked cards opaque and still (04:4.15); each verdict state as P4.3 names it, and the tombstone for `ghost-deactivated` with its epitaph (04:4.2 to 04:4.6, 04:4.16); every card carries its label as a word (04:4.7); text contrast at least 7:1 for body and 4.5:1 for notes on the translucent surfaces, measured from computed colors (04:4.8, 04:14.7); the signature fade runs 400 ms with `--ease-in-out`, opacity and a 2 px blur, one card at a time in verdict order (04:4.11); under `prefers-reduced-motion: reduce` each card shows its end state at once with the same text (04:4.17, 04:14.6); targets at least 44 by 44 px and a 2 px focus ring at a 2 px offset (04:14.2, 04:14.5); no horizontal overflow at 360, 390, 768 and 1440 px (04:14.10); headlines fit two lines; visual regression snapshots of each card state in both themes (testing.md).
+    - Stub `src/ui/epitaph.ts` throws `NotImplemented`. Run red.
+    - _Requirements: 04:4.2 to 04:4.8, 04:4.10 to 04:4.12, 04:4.14 to 04:4.17, 04:14.2, 04:14.5, 04:14.6, 04:14.7, 04:14.8, 04:14.10_
+    - _Properties: P4.4_
+  - [ ] 6.3 Tokens, themes and layout
+    - `src/styles/tokens.css` with the design-system tokens and the spec 04 values of `--surface`, `--surface-2`, `--ink-muted`, `--ok`, `--warn`, `--bad` and `--focus` for light and dark; `prefers-color-scheme` default, a header theme toggle stored by `prefs.ts`, `data-theme` on `html`; the type scale (at most five sizes), `tabular-nums` on scores, counts, dates and hashes; the layout at the three widths.
+    - Done: the style lint, overflow, target size and focus ring parts of 6.2 pass.
+    - _Requirements: 04:4.10, 04:12.6, 04:14.2, 04:14.5, 04:14.10_
+  - [ ] 6.4 Card states, the tombstone and the signature moment
+    - `src/ui/epitaph.ts`; card state styles (ghost, likely ghost, tombstone, unknown, records match, unchecked) on the card surface only; the tombstone and ghost figure with text alternatives holding the verdict and epitaph, decoration marked decorative (04:14.8); the signature fade queued one card at a time as verdicts land; the reduced motion path.
+    - Done: P4.4 and every part of 6.2 pass, with P4.3 and parity still green.
+    - _Requirements: 04:4.2 to 04:4.8, 04:4.11, 04:4.12, 04:4.14 to 04:4.17, 04:14.6, 04:14.7, 04:14.8_
+    - _Properties: P4.4, P4.3_
+
+- [ ] 7. The spec 02 change for answers 3 and 4 (Needed for Dec 4)
+  - Runs after task 11, before task 12.
+  - This task touches spec 02 files (`.kiro/specs/02-ghost-check/`, `services/pipeline/src/unghost/check/`, `scripts/check_demo_synthetic.py`, `fixtures/check-demo/`, `properties/02-ghost-check/`) and runs spec 02's suites as well as spec 04's.
+  - [ ] 7.1 Write spec 02 requirements revision 8 and design revision 7
+    - In `.kiro/specs/02-ghost-check/requirements.md` and `design.md`: a structured deactivation date on the `npi_deactivated` reason (its real name fixed there; this spec calls it `deactivated_on`), ISO 8601 `YYYY-MM-DD`, set only when the reason fires; two recorded lookups by number for 3000000067 and 3000000075 in the demo set, one giving `RECORDS_MATCH` and the other not, with their expected labels and scores in the demo manifest; the property and example tests that move with them (P2.18 and the demo set tests). Revision rows added; `validate_spec_format` run on both.
+    - Done: both files validate with no errors.
+    - _Requirements: 04:4.13, 04:5.8_
+  - [ ] 7.2 Stop for the user's approval of the spec 02 change
+    - Ask the user to approve spec 02 requirements revision 8 and design revision 7. Write no code until both are approved, and record the approval date in their revision rows.
+    - Done: both rows say approved, with the date.
+    - _Requirements: 04:4.13, 04:5.8_
+  - [ ] 7.3 Add the change as a task in spec 02's task list
+    - Only after 7.2 (answer 6). In `.kiro/specs/02-ghost-check/tasks.md`: add task 12, "The spec 04 change: the structured deactivation date and the two candidate lookups", following requirements revision 8 and design revision 7, with "Before starting: requirements revision 8 and design revision 7 are approved", and the date the user gave. Its subtasks name the work of 7.4 and 7.5 below (the failing spec 02 tests, then the change and the one regeneration of the demo set), and its last subtask holds spec 02's own traceability rows: each spec 02 criterion revision 8 adds or changes, and each property it moves (P2.18 and any added), mapped to the spec 02 subtasks and the passing tests. Extend that file's "Generated from" sentence with task 12 and its revisions, and add the new subtasks to its dependency graph.
+    - Done: `validate_spec_format` on that `tasks.md` reports no errors, and the task's traceability has no gap.
+    - _Requirements: 04:4.13, 04:5.8_
+  - [ ] 7.4 Write the failing spec 02 tests
+    - In `properties/02-ghost-check/`: the reason field is present with the Deactivation File date exactly when `npi_deactivated` fires, and absent otherwise (in the property revision 8 names); `test_demo_set.py` expects seven recorded replies, the two new lookups in the replay manifest, the demo manifest's expected label and score for each pick, and the synthetic rules of 02:13.15 and 02:13.16 for the new files; P2.18 expectations updated to the new result bytes.
+    - Run with `HYPOTHESIS_PROFILE=ci` and see them fail.
+    - _Requirements: 04:4.13, 04:5.8_
+  - [ ] 7.5 Implement the spec 02 change and regenerate the demo set once
+    - Add the field in `check/signals.py`; add the two replies to `scripts/check_demo_synthetic.py`; run the Demo_Generator once and commit its output; keep the README demo commands equal to the manifest.
+    - Run each as its own shell command from the repository root: `HYPOTHESIS_PROFILE=ci uv run pytest -n 6`, `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6 --junitxml=reports/junit/pytest-slow.xml`, `uv run lint-imports`, `uv run python scripts/kiro/pii_lint.py --all`, `uv run python scripts/kiro/copy_lint.py`, `uv run python scripts/kiro/fixture_check.py`.
+    - Done: all pass; spec 02's suites are green; spec 02 task 12 of 7.3 is ticked with its traceability filled from the JUnit reports.
+    - _Requirements: 04:4.13, 04:5.8_
+  - [ ] 7.6 Write the failing spec 04 tests for the change
+    - Vitest: the `ghost-deactivated` tombstone reads "Deactivated Mar 14, 2025, per the CMS Deactivation File. Still listed." (04:4.13); a pick of either candidate shows "Checked with the NPI you picked, {npi}." and the new result, one `RECORDS_MATCH` and one otherwise, each equal to the demo manifest (04:5.3, 04:5.8). Parity: both picks byte-identical with the command line after the change (04:3.6). Build output test: seven replies in `dist/replay/`.
+    - Run red.
+    - _Requirements: 04:3.6, 04:4.13, 04:5.3, 04:5.8_
+  - [ ] 7.7 Use the date and the resolved pick in spec 04
+    - Add the field, by its spec 02 name, to the `Reason` type; the epitaph uses it through `formatUiDate`; the candidate card shows the resolved result and the 04:5.3 sentence; the parity `globalSetup` covers the new picks.
+    - Done: 7.6 passes, with P4.4, P4.3 and the whole spec 04 suite green.
+    - _Requirements: 04:3.6, 04:4.3, 04:4.13, 04:5.3, 04:5.8_
+    - _Properties: P4.4_
+
+- [ ] 8. How this was built (Needed for Dec 4)
+  - Runs after task 10, before task 11. The extractor is `scripts/web/build_evidence.py`, the path design revision 3 names (answer 7).
+  - [ ] 8.1 Write the property test P4.12
+    - `properties/04-haunted-directory/test_build_evidence.py`: `test_p4_12_build_panel_counts_match_the_files`, docstring `P4.12 | Validates: 04:19.3, 04:19.4, 04:19.5, 04:19.11, 04:19.12 | ...`. Generated `.kiro/EVIDENCE.md` tables (pipes inside cells escaped, CRLF, trailing whitespace, kinds near `pbt-failure` such as `pbt-failures`), revision tables with whole and non-whole first cells, and planted `pii_lint` matches, user-home paths (`C:\Users\`, `/home/`, `/Users/`) and NUCC-form codes. Hypothesis `ci` profile.
+    - Example tests for 04:19.7 as changed in requirements revision 4 (answer 2), each in a temporary git repository built by the test (no network): the extractor reads `.kiro/EVIDENCE.md` and each spec file with `git show HEAD:<path>`, so an uncommitted row in the working copy changes no count and no shipped row; with a working copy that differs from HEAD in two files and `CI` unset, the run prints one warning naming both files, exits 0 and writes the output from the committed copies; with `CI=true` and the same difference, the run exits non-zero naming both files and writes no output file; with no difference, no warning in either mode.
+    - Example tests: output is one static file with counts, source paths and the commit (04:19.8); only the counts and ten rows ship (04:19.10).
+    - Stub `scripts/web/build_evidence.py` raises `NotImplementedError`. Run red.
+    - _Requirements: 04:19.2, 04:19.3, 04:19.4, 04:19.5, 04:19.7, 04:19.8, 04:19.10, 04:19.11, 04:19.12_
+    - _Properties: P4.12_
+  - [ ] 8.2 Implement the extractor and its gates
+    - `scripts/web/build_evidence.py`, reusing `scripts/kiro/_common.py`, the row parsing of `evidence.py` and `pii_lint.scan_text`; called by `build.mjs` to write `dist/build-evidence.json`; the build fails, naming the row and the kind of finding, and publishes nothing on any gate.
+    - Reads every input file from HEAD (`git show HEAD:<path>`, with the file list from `git ls-tree` at HEAD), compares each with its working copy, and on a difference prints one warning to stderr naming each differing file when `CI` is not `true`, or fails naming each file and writes nothing when `CI` is `true` (04:19.7). `build.mjs` passes the exit status through, so a CI build with a difference publishes nothing.
+    - Done: P4.12 and the 8.1 examples pass.
+    - _Requirements: 04:19.2, 04:19.3, 04:19.4, 04:19.5, 04:19.7, 04:19.8, 04:19.10, 04:19.11, 04:19.12_
+    - _Properties: P4.12_
+  - [ ] 8.3 The Build_Panel
+    - Test first (Vitest examples): the section sits below the cards and the stitched strip (04:19.1); the last ten rows with the date in the UI form and the time in UTC, inserted as text (04:19.5); each count with its file paths and the 40-character commit (04:19.6); every sentence is a row or a `content/` label and no label calls a failure a bug (04:19.9); with `repositoryUrl` set, three links `{repositoryUrl}/tree/{commit}/{path}` (04:19.13); with it `null`, paths as text and the 04:19.14 sentence. Run red, then implement `src/ui/build-panel.ts`, labels in `content/haunted-directory/build-panel.json`.
+    - Done: the examples pass and `copy_lint.py` exits 0.
+    - _Requirements: 04:19.1, 04:19.5, 04:19.6, 04:19.9, 04:19.13, 04:19.14_
+
+- [ ] 9. Accessibility proved in CI (Needed for Dec 4)
+  - [ ] 9.1 Complete P4.1 and the live region
+    - Extend `render.test.ts` P4.1 to its full statement: a polite live region announces the listing's name, plain label, score and fired count when a verdict appears or changes (04:14.3), and the open panel exposes every reason, status, source, date and hash in the accessibility tree (04:14.4), with the full generator ranges of 04:15.2. Run it and see the live region part fail.
+    - Implement the live region in `src/ui/announce.ts` and join it to verdict landing and candidate picks.
+    - Done: P4.1 passes in its full form.
+    - _Requirements: 04:2.4 to 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2_
+    - _Properties: P4.1_
+  - [ ] 9.2 Write the axe and keyboard tests
+    - `apps/web/e2e/a11y.spec.ts`: `@axe-core/playwright` on every page state of 04:8.1 (reached through the engine, a throttled route for loading and queued, a tampered build for failed) in light and dark, failing on any violation of any impact (04:15.1, 04:14.1); keyboard-only path through every control in a logical order with the skip link to the cards (04:14.2); text alternatives on the tombstone and ghost figure (04:14.8); 200 percent zoom at 1280 px with no horizontal scroll and no lost content (04:14.9).
+    - Run it and record each failure.
+    - _Requirements: 04:4.7, 04:4.8, 04:14.1, 04:14.2, 04:14.7, 04:14.8, 04:14.9, 04:15.1_
+  - [ ] 9.3 Fix the findings and add the check to CI
+    - Fix each axe and keyboard failure in `apps/web/` or `content/`; add `a11y.spec.ts` to the `web` job.
+    - Done: `npx playwright test` passes with zero axe violations in both themes.
+    - _Requirements: 04:14.1, 04:14.2, 04:14.5, 04:14.9, 04:14.10, 04:15.1, 04:15.5_
+
+- [ ] 10. Deploy and the performance budget (Needed for Dec 4)
+  - [ ] 10.1 Write the failing gate tests
+    - `apps/web/test/gates-deploy.test.ts` on pure functions in `scripts/deploy-gates.mjs`: `checkRepositoryUrl(config, serverUrl, repository)` fails on `null`, fails on another repository, passes on `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY` (04:19.15); `checkEngineBudget(config, decisionsDir, sslStubInPlace)` over its truth table: 15,000,000 with no record passes; above it with an existing record holding the measured bytes, date, commit and new budget and the stub in place passes; above it with no record, a missing record file or no stub fails (04:16.8, 04:16.9).
+    - Stubs throw `NotImplemented`. Run red.
+    - _Requirements: 04:16.8, 04:16.9, 04:19.15_
+  - [ ] 10.2 Implement the gates and the Pages workflow
+    - The two gate functions; `.github/workflows/pages.yml` on push to the default branch: permissions `contents: read`, `pages: write`, `id-token: write` only, no stored secret; first step the repository URL gate; then `npm ci`, `npm audit --audit-level=high` (failing unless a dated exception is in `docs/decisions/`), build with every gate, Vitest, Playwright (parity, a11y, privacy), the budget gate; `actions/upload-pages-artifact` and `actions/deploy-pages` only when all pass. No AWS step or credential.
+    - Done: the 10.1 tests pass and the workflow file parses.
+    - _Requirements: 04:3.5, 04:16.8, 04:16.9, 04:17.1, 04:17.2, 04:17.7, 04:19.15_
+  - [ ] 10.3 Write the performance tests
+    - `apps/web/e2e/perf.spec.ts`: first-screen files (HTML, CSS, JS, the font) transferred compressed at most the budget of design revision 3 (04:16.1); with every engine payload request blocked, the first screen renders completely (04:16.3); the first engine payload request starts after the first screen has rendered (04:16.4); the engine payload transferred compressed at most `enginePayloadBudgetBytes` (04:16.5); each demo check within the per-check budget of design revision 3 once ready (04:16.6); the progress sentence appears and updates while the payload loads (04:8.2, 04:16.10). LCP within 2.5 seconds and Lighthouse performance at least 90 under default mobile throttling (04:16.2), with `lighthouse` (answer 5): add it as a devDependency pinned exactly in `package.json` and `package-lock.json`, as recorded with its one-line reason in design revision 3's dependency table (task 1.4), and run `npm audit --audit-level=high` again. `apps/web/scripts/lighthouse.mjs` starts `scripts/serve.mjs` in process on a free port, runs `lighthouse` against it with Playwright's Chromium, its default mobile throttling and only the performance category, asserts the score and LCP, and closes the server. It runs in CI only, in the `web` job and `pages.yml` (10.4); a local run is not required.
+    - Run it and record each result.
+    - _Requirements: 04:8.2, 04:16.1 to 04:16.6, 04:16.10_
+  - [ ] 10.4 Wire the budgets into CI and the job summary
+    - Add `perf.spec.ts`, `scripts/lighthouse.mjs` and the budget gate to both the `web` job and `pages.yml`, run on every build under the budget in force; write the first-screen size, engine payload size, time to ready and slowest demo check to `$GITHUB_STEP_SUMMARY` and to `build-info.json` (04:16.7). Fix any budget failure in the page, not in the budget.
+    - Done: `npx playwright test` passes locally with the budgets.
+    - _Requirements: 04:16.1 to 04:16.7, 04:16.10_
+  - [ ] 10.5 Checkpoint for the needed tasks
+    - Before starting: tasks 1 to 6, 9 and 10.1 to 10.4 are done. Tasks 8, 11 and 7 follow this checkpoint, then task 12.
+    - Run each as its own shell command, so the property-failure hook reads every report:
+      - from the repository root: `HYPOTHESIS_PROFILE=ci uv run pytest -n 6`
+      - `HYPOTHESIS_PROFILE=ci uv run pytest -m slow -n 6 --junitxml=reports/junit/pytest-slow.xml`
+      - `uv run lint-imports`
+      - `uv run python scripts/kiro/pii_lint.py --all`
+      - `uv run python scripts/kiro/copy_lint.py` (no arguments)
+      - `uv run python scripts/kiro/fixture_check.py`
+      - in `apps/web`: `npm ci`
+      - `npm audit --audit-level=high`
+      - `npm run build` (with every gate)
+      - `npx vitest --run`
+      - `npx playwright test`
+    - If a command's output does not come back, check its effects (the JUnit report's timestamp and counts) before calling it failed, and say which you checked.
+    - All pass. If one fails, fix the code, not a property, and report what changed.
+    - Record the results under this task as spec 02 task 10 does (counts, durations, JUnit timestamps), and add a table naming the passing tests for each criterion and property of tasks 1 to 6, 9 and 10, from the test names and the JUnit reports in `reports/junit/`. A row with no passing test is a gap: list it and do not mark this task done.
+    - Then stop and ask the user to review before task 8.
+    - _Requirements: every active criterion built in tasks 1 to 6, 9 and 10_
+    - _Properties: P4.1 to P4.11, P4.13_
+
+- [ ] 11. The haunter design inspection (Needed for Dec 4)
+  - Runs after task 8, before task 7.
+  - [ ] 11.1 Write the design inspector hook file
+    - `.kiro/hooks/design-inspector.kiro.hook` with the `userTriggered` trigger and an agent prompt carrying 04:18.3 to 04:18.8: the haunter agent, Playwright MCP captures at 1440, 768 and 390 px in light and dark plus reduced motion at 390 and 1440 px in both themes, in the listed states; axe on the same captures with every violation listed; files at `.taste-skill/haunted-directory/<state>/<width>-<theme>.png` with `-reduced-motion` before `.png`; ask the user to start `npm run preview` when the page is unreachable and never start it; one `scripts/kiro/evidence.py` line at the end; no change outside `apps/web/**` and `content/**`. Confirm `.taste-skill/` is in `.gitignore` (added in 2.1).
+    - Done: the file parses as JSON and its prompt names each item of 04:18.3 to 04:18.8.
+    - _Requirements: 04:18.3 to 04:18.8_
+  - [ ] 11.2 The firing attempt
+    - Ask the user to fire the hook once by hand in this Kiro install and say whether the agent run was seen to start. Record one line with `python scripts/kiro/evidence.py --kind hook --ref ".kiro/hooks/design-inspector.kiro.hook" --sentence "<seen to start or not>"`.
+    - Branch A, seen to start: keep the file. Branch B, not seen: delete the file and add a "Design inspector" section to `.kiro/README.md` with the command that runs the haunter agent by hand with the same prompt.
+    - Done: the evidence line exists, and `.kiro/hooks/` holds no hook file that was not seen to fire.
+    - _Requirements: 04:18.9, 04:18.10, 04:18.11, 04:18.12_
+  - [ ] 11.3 Run the design inspection once
+    - Ask the user to run `npm run preview` in `apps/web`. Start one Design_Inspector_Run (the hook in branch A, the documented command in branch B). It captures, runs axe, and appends its line through `evidence.py` (`--kind hook` in A, `--kind surface` in B).
+    - Done: the captures exist under `.taste-skill/haunted-directory/`, none is staged, and the evidence line names captures taken, axe violations by impact and the top three problems.
+    - _Requirements: 04:18.3 to 04:18.8_
+  - [ ] 11.4 Fix what the inspection found
+    - For each problem the run named, write or extend a failing test in `visual.spec.ts` or `a11y.spec.ts` where a test can express it, then fix it in `apps/web/` or `content/`.
+    - Done: `npx vitest --run`, `npx playwright test` and `uv run python scripts/kiro/copy_lint.py` pass, each run as its own shell command.
+    - _Requirements: 04:18.3, 04:18.4, 04:18.8_
+
+- [ ] 12. This check's evidence lines in the Technical view (After Dec 4 if time runs out; the first part cut)
+  - If it does not ship: 04:20.1, 04:20.2, 04:20.3 and 04:20.5 stay open; the Technical view shows no evidence lines.
+  - [ ] 12.1 Write the failing evidence line tests
+    - Playwright and Vitest examples: after a check, the engine returns the evidence lines from the check's MEMFS `--out` before removing it (04:20.1); with Technical on, the panel shows them as text in order under "This check's evidence lines" with the 04:20.3 sentence (04:20.2, 04:20.3); with it off, none (04:20.4); the lines are in memory only and removed with their result, including on "Clear the pasted listing" (04:20.5, P4.8 still holding).
+    - Run red.
+    - _Requirements: 04:20.1 to 04:20.5_
+  - [ ] 12.2 Implement the evidence lines
+    - The worker reads `evidence/chain/*.json` from the `--out` directory and posts `evidenceLines` with the result; the card state keeps them; the panel shows them in the Technical view; copy in `content/`.
+    - Done: 12.1 passes, with P4.8 and parity green.
+    - _Requirements: 04:20.1 to 04:20.5_
+    - _Properties: P4.8_
+  - [ ] 12.3 Final checkpoint
+    - Run every command of 10.5, each as its own shell command, and record the results under this task. Extend the 10.5 table with the criteria and properties of tasks 8, 11 and 7, and of task 12 if it shipped. If task 12 did not ship, list 04:20.1, 04:20.2, 04:20.3 and 04:20.5 as open, with what the page shows in their place (see "The cut line"). A row of tasks 8, 11 or 7 with no passing test is a gap: list it and do not mark this task done.
+    - Then stop and ask the user to review. Do not commit.
+    - _Requirements: every active criterion of requirements revision 4_
+    - _Properties: P4.1 to P4.13_
+
+## Traceability
+
+Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
+
+| Criteria | Subtasks |
+|---|---|
+| 04:1.1 | 1.2, 2.2, 2.5, 2.6 |
+| 04:1.2 | 1.2, 2.4, 2.5 |
+| 04:1.3, 04:1.4, 04:1.5 | 2.4, 2.5 |
+| 04:1.6 | 2.2, 2.4, 2.5 |
+| 04:1.7, 04:1.8 | 1.2, 2.2, 2.4 |
+| 04:1.9 | 1.2, 1.3, 2.5 |
+| 04:1.10 | 2.5 |
+| 04:1.11 | 1.2, 2.2, 2.5 |
+| 04:1.12 | 1.3, 1.4 |
+| 04:1.13 | 1.1, 1.3, 1.4 |
+| 04:1.14, 04:1.15, 04:1.16, 04:1.17 | 1.4 (stop rule; built only after an approved decision record and a revision that schedules them) |
+| 04:2.1, 04:2.2, 04:2.3 | 2.9, 2.10 |
+| 04:2.4, 04:2.5, 04:2.6, 04:2.7 | 2.9, 2.10, 9.1 |
+| 04:2.8 | 2.8, 2.9, 2.10, 9.1 |
+| 04:2.9, 04:2.10 | 2.6, 2.10 |
+| 04:2.11 | 2.10, 5.3 |
+| 04:2.12 | 3.5 |
+| 04:2.13 | 2.7, 2.8 |
+| 04:2.14 | 2.7, 2.8, 2.9, 9.1 |
+| 04:3.1, 04:3.2, 04:3.3, 04:3.4 | 1.1, 2.6, 2.10, 2.12 |
+| 04:3.5 | 2.12, 10.2 |
+| 04:3.6 | 1.1, 2.11 (before the spec 02 change), 7.6, 7.7 (after) |
+| 04:4.1 | 2.10 |
+| 04:4.2, 04:4.4, 04:4.5, 04:4.6, 04:4.16 | 2.9, 2.10, 6.2, 6.4 |
+| 04:4.3 | 6.2, 6.4, 7.7 |
+| 04:4.7, 04:4.8 | 6.2, 6.4, 9.2 |
+| 04:4.9 | 2.10 |
+| 04:4.10 | 6.2, 6.3 |
+| 04:4.11, 04:4.15, 04:4.17 | 6.2, 6.4 |
+| 04:4.12, 04:4.14 | 6.2, 6.4 |
+| 04:4.13 | 2.9 (P4.11), 6.2 (P4.4), 7.1 to 7.7 |
+| 04:5.1, 04:5.2, 04:5.4, 04:5.6, 04:5.7 | 2.11 |
+| 04:5.3, 04:5.8 | 7.1 to 7.7 |
+| 04:5.5 | 2.11, 5.2 |
+| 04:6.1 to 04:6.6, 04:6.8, 04:6.9, 04:6.10 | 3.1, 3.2 |
+| 04:6.7 | 2.9, 3.2 |
+| 04:7.1, 04:7.2, 04:7.3, 04:7.4, 04:7.5 | 5.1, 5.2 |
+| 04:7.6, 04:7.7 | 5.3, 10.5 |
+| 04:7.8 | 4.1, 4.2, 5.3 |
+| 04:7.9, 04:7.10 | 5.1, 5.3 |
+| 04:7.11 (added in requirements revision 4) | 1.4 (design revision 3), 5.1 (copy-source tests, red), 5.4 (made to pass), held by the same tests through tasks 6, 8, 7 and 12 |
+| 04:8.1, 04:8.6, 04:8.7, 04:8.8, 04:8.9, 04:8.10, 04:8.12, 04:8.13 | 3.3, 3.4 |
+| 04:8.2 | 3.3, 3.4, 10.3 |
+| 04:8.3, 04:8.5, 04:8.11 | 2.10, 3.3, 3.4 |
+| 04:9.1 to 04:9.9 | 5.4 |
+| 04:10.1 to 04:10.11 | 4.1, 4.2 |
+| 04:10.12 | 4.1, 4.2, 5.2 |
+| 04:11.1, 04:11.2, 04:11.3, 04:11.4 | 5.4 |
+| 04:11.5 | 1.4 (stop rule, as 04:1.14 to 04:1.17) |
+| 04:12.1 | 4.1, 4.2 |
+| 04:12.2 | 2.3 |
+| 04:12.3, 04:12.4, 04:12.5, 04:12.8, 04:12.9 | 3.3, 3.4 |
+| 04:12.6 | 3.3, 3.4, 3.5, 6.3 |
+| 04:12.7 | 2.1, 2.3 |
+| 04:13.1, 04:13.2 | 2.1 |
+| 04:13.3, 04:13.5 | 2.3 |
+| 04:14.1 | 9.2, 9.3 |
+| 04:14.2, 04:14.5, 04:14.10 | 6.2, 6.3, 9.2, 9.3 |
+| 04:14.3, 04:14.4 | 2.9, 9.1 |
+| 04:14.6 | 6.2, 6.4 |
+| 04:14.7, 04:14.8 | 6.2, 6.4, 9.2 |
+| 04:14.9 | 9.2, 9.3 |
+| 04:15.1 | 9.2, 9.3 |
+| 04:15.2, 04:15.3 | 2.9, 9.1 |
+| 04:15.4 | 2.1, 2.12 |
+| 04:15.5 | 2.12, 9.3 |
+| 04:15.6, 04:15.7 | 3.3, 3.4 |
+| 04:16.1, 04:16.6 | 1.4, 10.3, 10.4 |
+| 04:16.2, 04:16.3, 04:16.4, 04:16.7, 04:16.10 | 10.3, 10.4 |
+| 04:16.5 | 1.3, 10.3, 10.4 |
+| 04:16.8, 04:16.9 | 1.3, 10.1, 10.2 |
+| 04:17.1, 04:17.2 | 10.2 |
+| 04:17.4 | 2.2, 6.1 |
+| 04:17.5, 04:17.6 | 2.4, 2.5 |
+| 04:17.7 | 2.2, 10.2 |
+| 04:17.8, 04:17.9 | 2.3 |
+| 04:17.10 | 2.2, 3.5 |
+| 04:18.3, 04:18.4, 04:18.6, 04:18.7, 04:18.8 | 11.1, 11.3, 11.4 |
+| 04:18.5 | 2.1 (the `.gitignore` entry), 11.1, 11.3 |
+| 04:18.9, 04:18.10, 04:18.11, 04:18.12 | 11.2 |
+| 04:19.1, 04:19.6, 04:19.9, 04:19.13, 04:19.14 | 8.3 |
+| 04:19.2, 04:19.3, 04:19.4, 04:19.8, 04:19.10, 04:19.11, 04:19.12 | 8.1, 8.2 |
+| 04:19.7 (changed in requirements revision 4: HEAD copy and a warning locally, failure only in CI) | 1.4 (design revision 3), 8.1 (both modes tested), 8.2 |
+| 04:19.5 | 8.1, 8.2, 8.3 |
+| 04:19.15 | 10.1, 10.2 |
+| 04:19.16 | 2.3 |
+| 04:20.1 to 04:20.5 | 12.1, 12.2 |
+
+| Property | Test written | Made to pass |
+|---|---|---|
+| P4.1 | 2.9 (basic form), 9.1 (full form, the live region of 04:14.3) | 2.10, 9.1 |
+| P4.2 | 2.9 | 2.10 |
+| P4.3 | 2.9 | 2.10, rechecked in 6.4 |
+| P4.4 | 6.2 | 6.4, date branch in use after 7.7 |
+| P4.5 | 3.1 | 3.2 |
+| P4.6, P4.7, P4.9 | 4.1 | 4.2 |
+| P4.8 | 3.3 | 3.4, rechecked in 3.5 and 12.2 |
+| P4.10 | 5.1 | 5.2 |
+| P4.11 | 2.9 | 2.10 |
+| P4.12 | 8.1 | 8.2 |
+| P4.13 | 2.7 | 2.8 |
+
+Gaps: none. Every active criterion and every property maps to at least one subtask. 04:1.14 to 04:1.17 and 04:11.5 map only to the stop rule of 1.4, because the user's rule is that no fallback code is written before an approved decision record.
+
+## Answers from the user, Nov 26, 2026
+
+1. `.taste-skill/`: task 2.1 adds it to `.gitignore` (or keeps it), and design revision 3 (task 1.4) corrects the design sentence that says it is already there.
+2. 04:19.7: a local build reads the committed (HEAD) copy and warns about each differing file; only CI fails (requirements revision 4, built and tested in 8.1 and 8.2).
+3. No `.ts` in the copy lint or the matcher; instead 04:7.11 (requirements revision 4) requires all visitor text to come from `content/` or the result, proved by the copy-source tests of 5.1.
+4. The parity test wraps the `Worker` constructor in the test only (`page.addInitScript`); the product holds no test hook (2.6).
+5. Lighthouse approved as a pinned devDependency, CI only: `lighthouse` is chosen, added in 10.3 and recorded with its one-line reason in design revision 3 (1.4).
+6. Task 7 adds its own task to `.kiro/specs/02-ghost-check/tasks.md` with spec 02's traceability rows (7.3), after the approval stop of 7.2, which stays.
+7. `scripts/web/build_evidence.py` is confirmed, and design revision 3 names it.
+8. No approval stop for design revision 3 or the font values: both are marked "Approved by the user in advance, Nov 26, 2026 (measured values)"; only a failed spike stops the work (1.4).
+
+## Task Dependency Graph
+
+The waves follow the execution order 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12 (change A), one subtask per wave, because nearly every subtask edits shared files (`apps/web/src/main.ts`, `content/haunted-directory/`, `build.mjs`, the Playwright specs) and each builds on the one before. Task numbers are kept, so the wave order differs from the numeric order after task 6.
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2"] },
+    { "id": 2, "tasks": ["1.3"] },
+    { "id": 3, "tasks": ["1.4"] },
+    { "id": 4, "tasks": ["2.1"] },
+    { "id": 5, "tasks": ["2.2"] },
+    { "id": 6, "tasks": ["2.3"] },
+    { "id": 7, "tasks": ["2.4"] },
+    { "id": 8, "tasks": ["2.5"] },
+    { "id": 9, "tasks": ["2.6"] },
+    { "id": 10, "tasks": ["2.7"] },
+    { "id": 11, "tasks": ["2.8"] },
+    { "id": 12, "tasks": ["2.9"] },
+    { "id": 13, "tasks": ["2.10"] },
+    { "id": 14, "tasks": ["2.11"] },
+    { "id": 15, "tasks": ["2.12"] },
+    { "id": 16, "tasks": ["3.1"] },
+    { "id": 17, "tasks": ["3.2"] },
+    { "id": 18, "tasks": ["3.3"] },
+    { "id": 19, "tasks": ["3.4"] },
+    { "id": 20, "tasks": ["3.5"] },
+    { "id": 21, "tasks": ["4.1"] },
+    { "id": 22, "tasks": ["4.2"] },
+    { "id": 23, "tasks": ["5.1"] },
+    { "id": 24, "tasks": ["5.2"] },
+    { "id": 25, "tasks": ["5.3"] },
+    { "id": 26, "tasks": ["5.4"] },
+    { "id": 27, "tasks": ["6.1"] },
+    { "id": 28, "tasks": ["6.2"] },
+    { "id": 29, "tasks": ["6.3"] },
+    { "id": 30, "tasks": ["6.4"] },
+    { "id": 31, "tasks": ["9.1"] },
+    { "id": 32, "tasks": ["9.2"] },
+    { "id": 33, "tasks": ["9.3"] },
+    { "id": 34, "tasks": ["10.1"] },
+    { "id": 35, "tasks": ["10.2"] },
+    { "id": 36, "tasks": ["10.3"] },
+    { "id": 37, "tasks": ["10.4"] },
+    { "id": 38, "tasks": ["10.5"] },
+    { "id": 39, "tasks": ["8.1"] },
+    { "id": 40, "tasks": ["8.2"] },
+    { "id": 41, "tasks": ["8.3"] },
+    { "id": 42, "tasks": ["11.1"] },
+    { "id": 43, "tasks": ["11.2"] },
+    { "id": 44, "tasks": ["11.3"] },
+    { "id": 45, "tasks": ["11.4"] },
+    { "id": 46, "tasks": ["7.1"] },
+    { "id": 47, "tasks": ["7.2"] },
+    { "id": 48, "tasks": ["7.3"] },
+    { "id": 49, "tasks": ["7.4"] },
+    { "id": 50, "tasks": ["7.5"] },
+    { "id": 51, "tasks": ["7.6"] },
+    { "id": 52, "tasks": ["7.7"] },
+    { "id": 53, "tasks": ["12.1"] },
+    { "id": 54, "tasks": ["12.2"] },
+    { "id": 55, "tasks": ["12.3"] }
+  ]
+}
+```

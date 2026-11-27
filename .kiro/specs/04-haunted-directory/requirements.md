@@ -8,7 +8,8 @@ Spec 04, haunted-directory.
 |---|---|---|---|
 | 1 | Nov 26, 2026 | First draft. One static page in `apps/web` that runs the spec 02 check in the browser on the six synthetic demo listings of `fixtures/check-demo/`, in replay mode, plus one pasted listing. Source record `docs/sources/senate-finance-2023-secret-shopper.md` written for the two first-screen figures | Superseded by revision 2 |
 | 2 | Nov 26, 2026 | The 11 open questions of revision 1 closed (GitHub Pages only, a Pyodide spike first with shims and a build-time fallback, a spec 02 change for candidate replies and a structured deactivation date, measured budgets, a design inspector hook only if it fires, haunter viewports, no opening line, Medicare Advantage and the hearing date, refusal of real NPIs, in-memory evidence lines last). Added: no check before "Check the directory", the tombstone epitaph, the "How this was built" panel, no third-party request, the copy-rules hook pointed at `apps/web/` | Approved Nov 26, 2026 by the user. Superseded by revision 3 |
-| 3 | Nov 26, 2026 | The three open questions of revision 2 closed and the six design open questions answered. A third origin for an evidence hash, a file built in the browser from a replay set file, shown with its source file's SHA-256 and found from the structured result (04:2.8, 04:2.9 changed; 04:2.13, 04:2.14 added). The repository URL is one value in the `apps/web` build config, and the deploy fails without it (04:19.13, 04:19.14 changed; 04:19.15, 04:19.16 added). The engine payload budget is 15 MB, the `ssl` shim is tried first, and only a decision record with the measured number raises it (04:1.12, 04:16.5 changed; 04:16.8 to 04:16.10 added). Paste stays unavailable under the build-time fallback (04:1.16) and the 200 percent zoom check stays at 1280 px (04:14.9), both unchanged | Approved Nov 26, 2026 by the user |
+| 3 | Nov 26, 2026 | The three open questions of revision 2 closed and the six design open questions answered. A third origin for an evidence hash, a file built in the browser from a replay set file, shown with its source file's SHA-256 and found from the structured result (04:2.8, 04:2.9 changed; 04:2.13, 04:2.14 added). The repository URL is one value in the `apps/web` build config, and the deploy fails without it (04:19.13, 04:19.14 changed; 04:19.15, 04:19.16 added). The engine payload budget is 15 MB, the `ssl` shim is tried first, and only a decision record with the measured number raises it (04:1.12, 04:16.5 changed; 04:16.8 to 04:16.10 added). Paste stays unavailable under the build-time fallback (04:1.16) and the 200 percent zoom check stays at 1280 px (04:14.9), both unchanged | Approved Nov 26, 2026 by the user. Superseded by revision 4 |
+| 4 | Nov 26, 2026 | From the user's answers to the questions of tasks revision 1. A local build reads the committed (HEAD) copy of `.kiro/EVIDENCE.md` and of each spec file, prints a warning naming each file whose working copy differs, and only the CI build fails on a difference (04:19.7 changed). Every text a visitor can read comes from an entry under `content/` or from a value of the result, and a test proves it; the copy lint scope stays as it is, with no `.ts` file (04:7.11 added, 04:7.9 and 04:7.10 unchanged) | Approved Nov 26, 2026 by the user |
 
 Numbering rule, as in spec 02: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired.
 
@@ -240,6 +241,10 @@ Plain word first, the technical term second, as `copy.md` asks.
 8. THE page copy SHALL never describe a `RECORDS_MATCH` result with "verified", "confirmed", "real", "legitimate" or any word that says someone confirmed the listing (decision 0003).
 9. THE `copy-rules` hook SHALL match every saved file under `apps/web/` or `content/` whose name ends in `.md`, `.tsx` or `.json`, outside `node_modules/` and the build output, and SHALL keep matching `services/letters/templates/`; its matcher in revision 1 of this spec, `(^|[\\/])(content|services[\\/]letters[\\/]templates)[\\/].*\.(md|tsx|json)$`, does not match `apps/web/`. (Added in revision 2.)
 10. WHEN `scripts/kiro/copy_lint.py` runs with no path, THE script SHALL check `apps/web/` (outside `node_modules/` and the build output) as well as `content/` and `services/letters/templates/`. (Added in revision 2.)
+11. THE Haunted_Directory SHALL take every text a visitor can read in every page state of 04:8.1, text alternatives and accessible names included, from one of the sources below, and its TypeScript source SHALL hold no visitor-facing text; THE Web_Build SHALL run a test that proves both. The matcher of 04:7.9 and the scope of 04:7.10 stay unchanged and include no `.ts` file. The sources are: (Added in revision 4.)
+    - an entry in a file under `content/`, with its placeholders filled;
+    - a value of the Check_Engine's result, the listing as shown included, or the exit code or error class of 04:8.7;
+    - a value of a file the Web_Build writes from repository files, where 04:2.8, 04:11.3 or 04:19.5 shows one.
 
 ### Requirement 8: Every state says what to do
 
@@ -436,7 +441,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 4. THE Build_Panel SHALL show the count of spec revisions, computed as the number of spec revision rows (glossary) summed over every file of 04:19.2, with the count for each file listed beside it.
 5. THE Build_Panel SHALL show the last ten table rows of `.kiro/EVIDENCE.md` in file order, each with its timestamp (the date in the UI date form and the time in UTC), kind, reference and sentence, inserted as text by 04:6.7.
 6. FOR EACH count, THE Build_Panel SHALL show the path of every file it was computed from and the full 40-character commit hash of the build.
-7. IF a file of 04:19.2 differs from its content at the build commit when the Web_Build runs, THEN THE Web_Build SHALL fail and SHALL publish nothing.
+7. THE Web_Build SHALL read `.kiro/EVIDENCE.md` and each spec file of 04:19.2 as committed at the build commit (HEAD), never from the working copy, and IF the working copy of any of those files differs from its committed copy, THEN a local build SHALL print a warning naming each such file and continue, and a build in CI SHALL fail and publish nothing. (Changed in revision 4: a local build reads the committed copy and warns; only the CI build fails on a difference. Revision 3 failed every build on a difference.)
 8. THE Web_Build SHALL compute the counts of 04:19.3 and 04:19.4 at build time into one static file holding each count, its source paths and the commit, and THE Haunted_Directory SHALL compute no count in the browser.
 9. THE Build_Panel SHALL state only what the files of 04:19.2 say: every sentence it shows is a row of `.kiro/EVIDENCE.md` or a fixed label from `content/`, and no label calls a logged failure a bug.
 10. THE Web_Build SHALL ship from `.kiro/EVIDENCE.md` only the counts and the ten rows of 04:19.5, and SHALL ship no other row and no copy of the whole file.
@@ -566,5 +571,16 @@ From the answers to the design open questions of design revision 1:
 - The font, Source Sans 3, is a design choice; no criterion names a font, so 04:17.4 is unchanged.
 
 ## Open questions after revision 3
+
+None.
+
+## Changes in revision 4
+
+From the user's answers of Nov 26, 2026 to the questions of tasks revision 1:
+
+- Answer 2: a local build reads the committed copy of `.kiro/EVIDENCE.md` and of each spec file and warns about each file whose working copy differs; only the CI build fails (04:19.7 changed).
+- Answer 3: every text a visitor can read comes from `content/` or from a value of the result, and a test proves it; `.ts` is not added to the copy lint or the copy-rules matcher (04:7.11 added; 04:7.9 and 04:7.10 unchanged).
+
+## Open questions after revision 4
 
 None.
