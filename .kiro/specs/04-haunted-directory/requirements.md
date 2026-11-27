@@ -7,7 +7,8 @@ Spec 04, haunted-directory.
 | Revision | Date | Change | Status |
 |---|---|---|---|
 | 1 | Nov 26, 2026 | First draft. One static page in `apps/web` that runs the spec 02 check in the browser on the six synthetic demo listings of `fixtures/check-demo/`, in replay mode, plus one pasted listing. Source record `docs/sources/senate-finance-2023-secret-shopper.md` written for the two first-screen figures | Superseded by revision 2 |
-| 2 | Nov 26, 2026 | The 11 open questions of revision 1 closed (GitHub Pages only, a Pyodide spike first with shims and a build-time fallback, a spec 02 change for candidate replies and a structured deactivation date, measured budgets, a design inspector hook only if it fires, haunter viewports, no opening line, Medicare Advantage and the hearing date, refusal of real NPIs, in-memory evidence lines last). Added: no check before "Check the directory", the tombstone epitaph, the "How this was built" panel, no third-party request, the copy-rules hook pointed at `apps/web/` | Approved Nov 26, 2026 by the user |
+| 2 | Nov 26, 2026 | The 11 open questions of revision 1 closed (GitHub Pages only, a Pyodide spike first with shims and a build-time fallback, a spec 02 change for candidate replies and a structured deactivation date, measured budgets, a design inspector hook only if it fires, haunter viewports, no opening line, Medicare Advantage and the hearing date, refusal of real NPIs, in-memory evidence lines last). Added: no check before "Check the directory", the tombstone epitaph, the "How this was built" panel, no third-party request, the copy-rules hook pointed at `apps/web/` | Approved Nov 26, 2026 by the user. Superseded by revision 3 |
+| 3 | Nov 26, 2026 | The three open questions of revision 2 closed and the six design open questions answered. A third origin for an evidence hash, a file built in the browser from a replay set file, shown with its source file's SHA-256 and found from the structured result (04:2.8, 04:2.9 changed; 04:2.13, 04:2.14 added). The repository URL is one value in the `apps/web` build config, and the deploy fails without it (04:19.13, 04:19.14 changed; 04:19.15, 04:19.16 added). The engine payload budget is 15 MB, the `ssl` shim is tried first, and only a decision record with the measured number raises it (04:1.12, 04:16.5 changed; 04:16.8 to 04:16.10 added). Paste stays unavailable under the build-time fallback (04:1.16) and the 200 percent zoom check stays at 1280 px (04:14.9), both unchanged | Approved Nov 26, 2026 by the user |
 
 Numbering rule, as in spec 02: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired.
 
@@ -25,7 +26,9 @@ What the page claims and what it does not. Labels are spec 02's labels, exactly:
 
 Two phases. Two criteria groups depend on the spec 02 change (glossary): picking a candidate (requirement 5) and the tombstone date (requirement 4). Until the spec 02 change lands, picking a candidate shows the refusal of 04:5.4 and the tombstone shows no date (04:4.12). After it lands, picking shows a resolved check (04:5.8) and the tombstone shows the date (04:4.13). Both phases have their own criteria, so each is testable when it applies.
 
-Inputs read for revision 1: every steering file; decisions 0001, 0002 and 0003; `docs/methodology.md`; `README.md`; `.kiro/agents/haunter.md`; the hooks in `.kiro/hooks/`; `scripts/kiro/evidence.py`; spec 02's requirements, design and tasks (requirement 13, "Replay mode and the demo set", "Demo listings and expected outcomes", task 11); the demo set under `fixtures/check-demo/`; and the import lines of every module under `services/pipeline/src/unghost/`. Added for revision 2: `.kiro/EVIDENCE.md` (its row format and kinds), `scripts/kiro/copy_lint.py`, `scripts/kiro/pii_lint.py`, `.kiro/hooks/copy-rules.json`, the "Revision history" tables of every spec document, `.gitignore`, and `git remote -v` (no remote).
+Inputs read for revision 1: every steering file; decisions 0001, 0002 and 0003; `docs/methodology.md`; `README.md`; `.kiro/agents/haunter.md`; the hooks in `.kiro/hooks/`; `scripts/kiro/evidence.py`; spec 02's requirements, design and tasks (requirement 13, "Replay mode and the demo set", "Demo listings and expected outcomes", task 11); the demo set under `fixtures/check-demo/`; and the import lines of every module under `services/pipeline/src/unghost/`. Added for revision 2: `.kiro/EVIDENCE.md` (its row format and kinds), `scripts/kiro/copy_lint.py`, `scripts/kiro/pii_lint.py`, `.kiro/hooks/copy-rules.json`, the "Revision history" tables of every spec document, `.gitignore`, and `git remote -v` (no remote). Added for revision 3: the JSON result of the `ghost-deactivated` demo command run with `--json` on Nov 26, 2026, the files its `--out` folder held, and the line of `unghost.cli.main` that sets the Deactivation File's source URL (`file:` plus the file name given to `--deactivation-file`).
+
+Facts from that result this spec relies on (04:2.13). The `npi_deactivated` and `no_such_provider` reasons cite the key `sources/nppes/deactivation/version=f0b2f19d30e3f091eb343831d8307bedc0ce518cb5b095b0b0851f04b344ccd1/index.json` with SHA-256 `b2ac22a6c41a193a2f7e90fd0292ed604773f891f414152dcef2c7b9be4cfd7f`, a file the check builds from the Deactivation File and that no fixture holds. The `version=` segment equals the SHA-256 of `fixtures/check-demo/deactivation-synthetic.zip`, and the result's `source_versions` has an entry with that `sha256` and the `url` `file:deactivation-synthetic.zip`. The `listing_stale` reason cites `checks/6695e6a0b6877af2/listing.json`, the stored listing, whose bytes are the canonical JSON of the normalized listing and differ from the fixture listing file. The `npi_deactivated` reason also cites the recorded empty reply, whose SHA-256 equals `fixtures/check-demo/replies/reply-empty-synthetic.json`.
 
 Facts from the demo set this spec relies on, as committed on Nov 26, 2026 (before the spec 02 change):
 
@@ -74,7 +77,11 @@ Plain word first, the technical term second, as `copy.md` asks.
 - **recorded request**: a request URL listed in the replay manifest (02:13.1).
 - **pasted listing**: a listing the visitor pastes into the page as JSON text.
 - **candidate**: one entry of `resolution.candidates` in a result whose resolution status is `ambiguous`, with `npi` and `name` (02:5.6).
-- **evidence hash**: the SHA-256 in a reason's `source_record_ref` entry (02:9.2), the hash of the exact stored bytes the reason was based on. In the browser those bytes are files of the replay set or the stored listing.
+- **evidence hash**: the SHA-256 in a reason's `source_record_ref` entry (02:9.2), the hash of the exact stored bytes the reason was based on. In the browser those bytes are a file of the replay set, the stored listing, or a built file. (Changed in revision 3: the built file is added.)
+- **stored listing**: the canonical JSON of the normalized listing that the spec 02 Check_Coordinator stores at `checks/<check_id>/listing.json` for each check. (Added in revision 3.)
+- **built file**: a file the Check_Engine builds in the browser from a replay set file while it checks, and cites as evidence. With the demo set as committed there is one: the Deactivation File index at `sources/nppes/deactivation/version=<sha>/index.json`, built from `deactivation-synthetic.zip`. (Added in revision 3.)
+- **source file**: for a built file, the replay set file it was built from, found by 04:2.13. (Added in revision 3.)
+- **build config**: the one configuration file of the Web_Build under `apps/web/`, named in the spec 04 design, which holds the repository URL of 04:19.16. (Added in revision 3.)
 - **evidence chain**: the append-only, hash-linked product record (data-rules.md). The Check_Engine writes one in memory for each check, as the spec 02 code does, and the page discards it; it is never the product evidence chain in S3.
 - **Kiro evidence log**: `.kiro/EVIDENCE.md`, written only by hooks through `scripts/kiro/evidence.py`. Each entry is one table row `| timestamp (UTC) | kind | reference | one sentence |`, with kind one of `spec`, `property`, `hook`, `crew`, `pbt-failure`, `surface` and `task`.
 - **spec revision row**: one row of the table under the heading "Revision history" in a `.kiro/specs/*/requirements.md`, `design.md` or `tasks.md` file, whose first cell is a whole number.
@@ -107,7 +114,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 9. IF a module that the replay check path imports cannot be imported under Pyodide, or a function it calls is missing in Pyodide's in-memory file system (for example `os.link`, used by `LocalBlobStore.put_if_absent`), THEN THE Web_Build SHALL provide it through an import shim that is listed by module and function name in the spec 04 design, and THE parity test of requirement 3 SHALL pass with every shim in place. (Changed in revision 2: missing functions such as `os.link` are shimmed too, so the check stays on the demo command path of 04:1.2.)
 10. THE Check_Engine SHALL run in a Web Worker, so that the page's controls keep responding to input while a check runs.
 11. THE Check_Engine SHALL load `ssl` and `urllib3` as Pyodide packages, because `unghost.common.http_safe` imports them at module level on the replay check path. (Added in revision 2.)
-12. IF the engine payload measured in the spike exceeds the budget of 04:16.5, THEN THE Web_Build SHALL replace the `ssl` package with an import shim listed in the spec 04 design, and SHALL keep loading it as a Pyodide package otherwise. (Added in revision 2.)
+12. IF the engine payload measured in the spike with `ssl` loaded as a Pyodide package exceeds 15 MB transferred with compression, THEN THE Web_Build SHALL replace the `ssl` package with an import shim listed in the spec 04 design and SHALL measure the engine payload again before any change to the budget of 04:16.5, and SHALL keep loading `ssl` as a Pyodide package otherwise. (Added in revision 2. Changed in revision 3: the threshold is 15 MB, and the shim is tried before the budget can be raised by 04:16.8.)
 13. THE spec 04 design SHALL record the result of the spike: whether the replay check runs through `unghost.cli.main.main` under Pyodide, the shims it needed, the engine payload size transferred with compression, the time to engine `ready` and the time of each demo check. (Added in revision 2.)
 14. IF the spike shows that the replay check cannot run through `unghost.cli.main.main` under Pyodide even with the shims of 04:1.9, and a decision record in `docs/decisions/` records that result, THEN THE Web_Build SHALL compute every result the page shows (the six demo checks and each candidate pick of requirement 5) by running the real CLI at build time on the same commands, and SHALL ship those results as static files in place of the Check_Engine. (Added in revision 2.)
 15. WHILE the page shows results from the build-time fallback, THE Haunted_Directory SHALL label each result "Computed at build time by the same engine", and SHALL show no text, progress sentence or control that says a check runs in the browser. (Added in revision 2.)
@@ -127,11 +134,16 @@ Plain word first, the technical term second, as `copy.md` asks.
 5. FOR EACH reason, THE Reason_Panel SHALL show a plain name for its `signal` (for example "The NPI was deactivated" for `npi_deactivated`), the status in words ("Found" for `fired`, "Clear" for `clear`, "Not checked" for `not_checked`, "Does not apply" for `not_applicable`), the points it added, and its `detail` sentence as spec 02 wrote it.
 6. FOR EACH reason, THE Reason_Panel SHALL show its public source in plain words with the technical name second: "the federal provider registry (NPPES API)" for `nppes-api`, "the federal list of deactivated NPIs (NPPES Deactivation File)" for `nppes-deactivation`, "the taxonomy classes (synthetic codes in place of the NUCC code set)" for `nucc-taxonomy`, and "the listing as shown" for `listing`.
 7. FOR EACH reason that cites a record, THE Reason_Panel SHALL show the date of the source version it cites in the UI date form, and FOR EACH reason that cites no record, THE Reason_Panel SHALL say in words that no record was used and why, taken from the reason's `detail`.
-8. FOR EACH entry of a reason's `source_record_ref`, THE Reason_Panel SHALL show the evidence hash, with the full 64 hexadecimal characters in the text available to assistive technology and to copy, and the name of the replay set file whose bytes have that SHA-256, or "the listing as shown" for the stored listing.
-9. FOR EACH evidence hash a demo listing's result shows, THE Haunted_Directory SHALL show only a SHA-256 that equals the SHA-256 of a file in `fixtures/check-demo/` or of the stored listing, so that a visitor can recompute it from the repository.
+8. FOR EACH entry of a reason's `source_record_ref`, THE Reason_Panel SHALL show the evidence hash, with the full 64 hexadecimal characters in the text available to assistive technology and to copy, and its origin by the case 04:2.13 finds: the name of the replay set file for a replay set file, "the listing as shown" for the stored listing, or "built in your browser from {file}" for a built file, with {file} the name of its source file and, beside it, the full SHA-256 of that source file. (Changed in revision 3: the built file case is added.)
+9. FOR EACH evidence hash a demo listing's result shows, THE Haunted_Directory SHALL show only a SHA-256 that is one of these, so that a visitor can recompute every hash from the repository: the SHA-256 of a file in `fixtures/check-demo/`, the SHA-256 of the stored listing, or the SHA-256 of a built file shown together with the SHA-256 of its source file, which equals the SHA-256 of that file in `fixtures/check-demo/`. (Changed in revision 3: the built file case is added.)
 10. WHEN a result carries `notes`, THE Reason_Panel SHALL show every note, including the replay note of 02:13.8 ("These NPPES replies are recorded synthetic data, checked as of Nov 20, 2026; no network was used.").
 11. THE Haunted_Directory SHALL show the signal names, status words and source names of 04:2.5 and 04:2.6 from copy files under `content/`, one entry per `signal`, `status` and `source` value spec 02 defines.
 12. WHERE the Technical view of design-system.md ("Simple and Technical") is on, THE Reason_Panel SHALL also show each reason's `signal`, `status` and `source` values, the `source_record_ref` keys, and the result's `versions` and `source_versions`.
+13. THE Haunted_Directory SHALL find the case of each `source_record_ref` entry from the structured result and the SHA-256 values the Web_Build recorded for the replay set (04:1.6), parsing no `detail` sentence, in this order: (Added in revision 3.)
+    - a replay set file, WHEN the entry's `sha256` equals the recorded SHA-256 of a replay set file;
+    - the stored listing, WHEN the entry's `key` is `checks/{check_id}/listing.json` with {check_id} the result's `check_id`;
+    - a built file, WHEN the entry's `key` has the form `sources/nppes/deactivation/version={sha}/index.json` with {sha} 64 lowercase hexadecimal characters, the result's `source_versions` holds an entry whose `sha256` is {sha} and whose `url` is `file:{file}`, and {file} names a replay set file whose recorded SHA-256 is {sha}; {file} is then the built file's source file.
+14. IF a `source_record_ref` entry fits none of the cases of 04:2.13, THEN THE Reason_Panel SHALL show its evidence hash with the sentence "This page cannot name the file this hash came from." and SHALL name no file for it. (Added in revision 3.)
 
 ### Requirement 3: Same answer as the command line
 
@@ -369,9 +381,12 @@ Plain word first, the technical term second, as `copy.md` asks.
 2. THE Haunted_Directory SHALL reach Largest Contentful Paint within 2.5 seconds and a Lighthouse performance score of at least 90 under Lighthouse's default mobile throttling (simulated slow 4G, 4 times CPU slowdown), as house rule 11 of design-system.md requires.
 3. THE Haunted_Directory SHALL render the first screen with no dependency on any engine payload request: WHEN every engine payload request is blocked, THE first screen SHALL still render completely and reach Largest Contentful Paint within the budget of 04:16.2.
 4. THE Haunted_Directory SHALL start the first engine payload request only after the first screen has rendered.
-5. THE Web_Build SHALL keep the engine payload at most the engine payload budget set from the spike measurement in design.md, transferred with compression, and SHALL fail when a build exceeds it. (Changed in revision 2: revision 1 proposed 15 MB.)
+5. THE Web_Build SHALL keep the engine payload, transferred with compression, at most 15 MB, or at most the budget a decision record sets by 04:16.8, and SHALL fail when a build exceeds it. (Changed in revision 2: revision 1 proposed 15 MB. Changed in revision 3: the budget is 15 MB, and only a decision record of 04:16.8 raises it.)
 6. WHEN the engine state is `ready`, THE Check_Engine SHALL return the result of one demo check within the per-check budget set from the spike measurement in design.md, in the CI headless Chromium with no throttling. (Changed in revision 2: revision 1 proposed 3 seconds.)
 7. THE Web_Build SHALL record, for each build, the first-screen size, the engine payload size, the time from navigation to engine `ready` and the slowest demo check time in CI headless Chromium, in the CI job summary.
+8. IF the engine payload, measured with the `ssl` shim of 04:1.12 in place, still exceeds 15 MB transferred with compression, THEN a decision record in `docs/decisions/` SHALL record the measured engine payload size in bytes, the date and build commit of the measurement, and the new budget, and THE Web_Build SHALL use that budget for 04:16.5. (Added in revision 3.)
+9. THE Web_Build SHALL fail when its engine payload budget is above 15 MB and either no decision record of 04:16.8 sets that budget or the `ssl` shim of 04:1.12 is not in place. (Added in revision 3.)
+10. THE Web_Build SHALL run the tests of 04:16.3 and 04:16.4 and a test that the progress sentence of 04:8.2 appears and updates while the engine payload loads, on every build and under whichever engine payload budget is in force, so that a raised budget never makes the first screen wait for the engine or leaves the loading state without progress. (Added in revision 3.)
 
 ### Requirement 17: Static hosting, replay only
 
@@ -427,8 +442,10 @@ Plain word first, the technical term second, as `copy.md` asks.
 10. THE Web_Build SHALL ship from `.kiro/EVIDENCE.md` only the counts and the ten rows of 04:19.5, and SHALL ship no other row and no copy of the whole file.
 11. IF `scripts/kiro/pii_lint.py` (its `scan_text` patterns with the allowlist) finds anything in the text the Build_Panel ships, THEN THE Web_Build SHALL fail, name the row and the kind of finding, and publish nothing.
 12. IF the text the Build_Panel ships contains an absolute path inside a user home directory (`C:\Users\`, `/home/` or `/Users/`) or a NUCC taxonomy code, THEN THE Web_Build SHALL fail, name the row, and publish nothing.
-13. WHERE a repository URL is recorded for the Web_Build, THE Build_Panel SHALL link to the specs (`.kiro/specs/`), the hooks (`.kiro/hooks/`) and the steering files (`.kiro/steering/`) at the build commit.
-14. WHILE no repository URL is recorded, THE Build_Panel SHALL show the paths of 04:19.13 as text with no link, and the sentence "Links to the repository appear here once it is published."
+13. WHERE the repository URL is set in the build config, THE Build_Panel SHALL link to the specs (`.kiro/specs/`), the hooks (`.kiro/hooks/`) and the steering files (`.kiro/steering/`) in that repository at the build commit. (Changed in revision 3: the URL is the one value of 04:19.16.)
+14. WHILE the repository URL is unset in the build config, which only a local build allows by 04:19.15, THE Build_Panel SHALL show the paths of 04:19.13 as text with no link, and the sentence "Links to the repository appear here once it is published." (Changed in revision 3: an unset URL is allowed only in a local build.)
+15. IF the deploy workflow runs while the repository URL is unset in the build config, or set to a URL other than the repository the workflow runs in (`$GITHUB_SERVER_URL/$GITHUB_REPOSITORY`), THEN THE Web_Build SHALL fail and SHALL deploy nothing. (Added in revision 3.)
+16. THE repository URL SHALL be one value in the build config, the URL of the one repository that holds this code and that GitHub Pages deploys from, and no other file under `apps/web/` SHALL hold a repository URL. The value stays unset until the repository is published; this spec records no URL. (Added in revision 3.)
 
 ### Requirement 20: This check's evidence lines in the Technical view
 
@@ -523,8 +540,31 @@ Each question keeps its revision 1 text, followed by its answer.
 - No third-party request, fonts and Pyodide from the own origin: 04:12.9, 04:17.4.
 - The copy-rules hook pointed at `apps/web/` and `content/`: 04:7.6, 04:7.9, 04:7.10.
 
-## Open questions after revision 2
+## Open questions after revision 2, all closed in revision 3
+
+Each question keeps its revision 2 text, followed by its answer.
 
 1. **Repository URL.** `git remote -v` shows no remote on Nov 26, 2026, so the Build_Panel shows paths without links (04:19.14). Where should the URL be recorded once the repository is published (for example a field in the `apps/web` build config), and is it the same repository GitHub Pages deploys from?
+
+   **Closed in revision 3.** One repository, and GitHub Pages deploys from it. The URL is one value in the `apps/web` build config (04:19.16). A local build may leave it unset and shows the paths as text (04:19.14); the deploy workflow fails if it is unset or names another repository (04:19.15). No URL is recorded here. Changed: 04:19.13, 04:19.14. Added: 04:19.15, 04:19.16.
+
 2. **Paste in the build-time fallback.** 04:1.16 makes the paste control unavailable if the fallback is used, because no checker runs in the browser. Confirm, or name another behavior.
+
+   **Closed in revision 3.** Confirmed: unavailable, with the sentence of 04:1.16, unchanged.
+
 3. **Zoom width.** 04:14.9 keeps the WCAG zoom check at 1280 px wide, because it is a reflow test, not a capture width. Confirm that "drop 1280" applies only to captures and the overflow list.
+
+   **Closed in revision 3.** Confirmed in part: only the captures at 1280 px were dropped (04:18.3). The 200 percent zoom check at 1280 px stays (04:14.9), unchanged. 04:14.10 keeps the overflow widths of revision 2.
+
+## Additions in revision 3
+
+From the answers to the design open questions of design revision 1:
+
+- Evidence hashes of built files: 04:2.8 and 04:2.9 changed, 04:2.13 and 04:2.14 added, with the glossary entries stored listing, built file and source file. The rule fits the real `ghost-deactivated` result (Introduction, "Facts from that result").
+- The repository URL: 04:19.13 and 04:19.14 changed, 04:19.15 and 04:19.16 added, with the glossary entry build config.
+- The engine payload budget: 04:1.12 and 04:16.5 changed, 04:16.8 to 04:16.10 added.
+- The font, Source Sans 3, is a design choice; no criterion names a font, so 04:17.4 is unchanged.
+
+## Open questions after revision 3
+
+None.
