@@ -204,11 +204,16 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Fixed `examples`: the three real references of the `ghost-deactivated` result of the design's table (the deactivation key, built from `deactivation-synthetic.zip`; the NPPES API key, `replies/reply-empty-synthetic.json`; `checks/6695e6a0b6877af2/listing.json`, the stored listing), each with the real `check_id`, the real two `source_versions` entries, the real replay hashes and the real three reasons with their real `detail` sentences, and an edit to a detail that names another replay set file and to another locator.
       - Red: `npx vitest --run ../../properties/04-haunted-directory/classify-ref.test.ts` in `apps/web`: 1 file, 1 of 1 test failed, "Property failed after 1 tests" on the first fixed example, caused by `Error: NotImplemented` from the stub. Dev profile: 50 runs, seed -1413096491, path "0". With `FAST_CHECK_PROFILE=ci`: 200 runs, seed -1659712074, path "0".
       - Kept green, one suite per command: `smoke.test.ts` 4 of 4, `build-output.test.ts` 10 of 10, `build-gates.test.ts` 11 of 11, `argv.test.ts` 19 of 19, `client.test.ts` 2 of 2; `npx tsc -p tsconfig.json` passes with the stub; `npm run build` passes every gate. The Playwright suites were not rerun, because no file they load changed.
-  - [~] 2.8 Implement `classifyRef`
+  - [x] 2.8 Implement `classifyRef`
     - The pure function of the design ("Where an evidence hash comes from"), reading only `key`, `sha256`, `check_id`, `source_versions` and `replay-hashes.json`.
     - Done: P4.13 passes.
     - _Requirements: 04:2.8, 04:2.13, 04:2.14_
     - _Properties: P4.13_
+    - Notes, Nov 26, 2026
+      - `apps/web/src/evidence/classify-ref.ts` tries the three cases of the design in order, first match wins, otherwise `unnamed`: a replay set file whose recorded SHA-256 equals `ref.sha256` (in `Object.keys` order), the key `checks/{check_id}/listing.json`, then a key matching `^sources/nppes/deactivation/version=([0-9a-f]{64})/index\.json$` with a `source_versions` entry whose `sha256` equals the segment and whose `url` is `file:{file}`, and a recorded hash for `{file}` equal to the segment. It reads only `key`, `sha256`, `check_id`, `source_versions` and the replay hashes; never `detail`, `locator` or a file.
+      - Replay hashes are read through `Object.prototype.hasOwnProperty.call`, so names such as `toString`, `constructor` and `__proto__` count only when the build wrote them.
+      - Green, P4.13 unchanged: dev profile 1 of 1, 50 runs, seed 322039119 (set through `FC_SEED`); with `FAST_CHECK_PROFILE=ci` 1 of 1, 200 runs, seed 1231934118. Both runs also pass the three fixed examples from the design's table. No counterexample was found.
+      - Kept green, one suite per command: `smoke.test.ts` 4 of 4, `build-output.test.ts` 10 of 10, `build-gates.test.ts` 11 of 11, `argv.test.ts` 19 of 19, `client.test.ts` 2 of 2; `npx tsc -p tsconfig.json` passes. The Playwright suites were not rerun, because no file they load changed.
   - [~] 2.9 Write the property tests P4.1 (basic), P4.2, P4.3 and P4.11
     - `properties/04-haunted-directory/strategies.ts`: spec 02 results from the result schema (every label, every status, 0 to 10 candidates, 0 to 3 notes, reasons with 0 to 3 record references of every `classifyRef` case, text with markup characters, non-ASCII letters and up to 2,000 characters), identifiers as digit strings.
     - `render.test.ts`, rendering into a jsdom document:

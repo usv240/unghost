@@ -89,3 +89,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T03:13:05Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.6` | Task 2.6 done: Write the failing parity test |
 | 2026-11-27T03:17:20Z | pbt-failure | `P4.13 P4.13 / Validates: 04:2.13, 04:2.14 / The origin of a hash comes from the structured result only (dev profile, 50 runs)` | P4.13 failed at 0c5c5f3+dirty with counterexample Counterexample: [{"replayHashes":{"deactivation-synthetic.zip":"f0b2f19d30e3f091eb343831d8307bedc0ce518cb5b095b0b0851f04b344ccd1","replay-synthetic.json":"fd1980ad593ced0204a13ca364a4240a17481872bca319d698305f147d5aca2c"; no issue opened (no GitHub remote yet). |
 | 2026-11-27T03:21:05Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.7` | Task 2.7 done: Write the property test P4.13 |
+| 2026-11-27T03:23:59Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.8` | Task 2.8 done: Implement `classifyRef` |
