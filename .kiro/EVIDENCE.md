@@ -104,3 +104,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T03:52:14Z | pbt-failure | `P4.1 P4.1 / Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2 / Every reason, its source and the origin of each hash appe...` | P4.1 failed at e656f2f+dirty with counterexample Counterexample: [{"listingId":"ghost-deactivated","replayHashes":{"a-synthetic.json":"0000000000000000000000000000000000000000000000000000000000000000"},"content":{"labels":{"GHOST":"aaaaa","LIKELY_GHOST":"aaaaT","RECORD; no issue opened (no GitHub remote yet). |
 | 2026-11-27T03:57:25Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.10` | Task 2.10 done: Build the cards, the reason panel and "Check the directory" |
 | 2026-11-27T04:16:29Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.11` | Task 2.11 done: Two candidates, pick or skip |
+| 2026-11-27T04:22:26Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2` | Task 2 done: The plain page (Needed for Dec 4) |
+| 2026-11-27T04:22:26Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.12` | Task 2.12 done: Run the web tests in CI |

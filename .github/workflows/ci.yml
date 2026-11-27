@@ -75,3 +75,65 @@ jobs:
         with:
           name: junit-slow
           path: reports/junit/
+
+  # Spec 04, task 2.12: the web build with its gates, the Vitest suites at the ci fast-check
+  # profile and the Playwright engine and parity suites (04:3.4, 04:3.5, 04:15.4, 04:15.5).
+  # A parity failure fails this job. No AWS access, no secrets.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      # The build runs `uv build --wheel` for services/pipeline, and the parity setup runs `uv run unghost`.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.14"
+
+      - name: Install the locked Python dependencies
+        working-directory: .
+        run: uv sync --locked --python 3.12
+
+      # The pinned Pyodide tarball (389 MB). The build checks its SHA-256 and size against
+      # engine-lock.json and every extracted file against the lock, so a cached copy cannot
+      # change the shipped bytes.
+      - name: Cache the pinned downloads
+        uses: actions/cache@v4
+        with:
+          path: apps/web/vendor/downloads/
+          key: web-downloads-${{ hashFiles('apps/web/engine-lock.json') }}
+
+      - name: Install the locked Node dependencies
+        run: npm ci
+
+      - name: Build the page and run the build gates
+        run: npm run build
+
+      - name: Property and example tests
+        env:
+          FAST_CHECK_PROFILE: ci
+        run: npx vitest --run
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Engine and parity tests
+        run: npx playwright test --project=chromium
+
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-web
+          path: reports/junit/
