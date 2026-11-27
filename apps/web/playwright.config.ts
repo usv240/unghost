@@ -7,6 +7,8 @@ const junitFile = fileURLToPath(new URL("../../reports/junit/playwright.xml", im
 
 export default defineConfig({
   testDir: "e2e",
+  // The parity test's command line oracle (task 2.6): six demo checks and two picks through uv.
+  globalSetup: "./e2e/parity.global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: 0,
   workers: 1,

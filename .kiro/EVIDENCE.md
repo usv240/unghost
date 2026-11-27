@@ -86,3 +86,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T02:41:28Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.3` | Task 2.3 done: Build gates |
 | 2026-11-27T02:54:18Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.4` | Task 2.4 done: Write the failing check engine tests |
 | 2026-11-27T03:02:47Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.5` | Task 2.5 done: Implement the check engine worker |
+| 2026-11-27T03:13:05Z | task | `.kiro/specs/04-haunted-directory/tasks.md#2.6` | Task 2.6 done: Write the failing parity test |
