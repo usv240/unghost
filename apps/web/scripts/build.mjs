@@ -8,6 +8,7 @@
 // under apps/web/vendor/ (gitignored). The page fetches nothing from another origin.
 // Task 2.3: scripts/gates.mjs runs last and fails the build on any finding.
 // Task 2.4: src/engine/worker.ts bundled into dist/worker.js.
+// Task 2.5: the worker's package list, wheel files and payload sizes defined at build time.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
@@ -367,9 +368,25 @@ async function main() {
     logLevel: "warning",
   });
   // The check engine worker, a classic worker script (it loads pyodide.js with importScripts).
+  // Task 2.5: the worker gets the package names, the wheel files and the payload sizes from
+  // engine-lock.json and this build, so its install list and progress totals have one source.
+  const sizeOf = async (path) => (await stat(path)).size;
+  let replayBytes = 0;
+  for (const name of Object.keys(replay.hashes)) replayBytes += await sizeOf(join(demoDir, name));
+  const enginePayload = {
+    packages: lock.pyodide.files.filter((f) => f.kind === "package").map((f) => f.package),
+    wheels: [...lock.wheels.map((w) => w.file), unghost.file],
+    bytes: {
+      runtime: lock.pyodide.files.filter((f) => f.kind !== "package").reduce((n, f) => n + f.bytes, 0),
+      packages: lock.pyodide.files.filter((f) => f.kind === "package").reduce((n, f) => n + f.bytes, 0),
+      wheels: lock.wheels.reduce((n, w) => n + w.bytes, 0) + (await sizeOf(unghost.path)),
+      replay: replayBytes,
+    },
+  };
   await build({
     entryPoints: [`${webRoot}src/engine/worker.ts`],
     outfile: `${distDir}worker.js`,
+    define: { __ENGINE_PAYLOAD__: JSON.stringify(enginePayload) },
     bundle: true,
     format: "iife",
     target: "es2022",
