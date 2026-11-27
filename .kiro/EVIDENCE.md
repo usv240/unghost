@@ -78,3 +78,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-27T01:39:17Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 4 compared with design revision 2: 1 added (04:7.11 has no property and no Not property tested row), 0 removed, 1 changed (04:19.7 row still says the build fails on any changed file); design.md left unchanged, both go into design revision 3 in task 1.4. |
 | 2026-11-27T01:46:12Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.1` | Task 1.1 done: Write the command line oracle |
 | 2026-11-27T01:55:50Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.2` | Task 1.2 done: Run one demo command under Pyodide in a headless browser |
+| 2026-11-27T02:03:49Z | task | `.kiro/specs/04-haunted-directory/tasks.md#1.3` | Task 1.3 done: Run all six and both picks, and measure |

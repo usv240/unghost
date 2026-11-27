@@ -59,12 +59,19 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Shims: `os.link` needed, because `os` has no `link` in Pyodide; without it `LocalBlobStore.put_if_absent` raises `AttributeError` from `write_run_kind`, outside `main`'s catch. The `ssl` stub was not tried; the real `ssl` package imports, and the stub is task 1.3's payload call.
       - Pyodide's `urllib3` is 2.2.3 where `uv.lock` pins 2.8.0; only imported on the replay path. `micropip` goes in the `loadPackage` list. From JavaScript, `micropip.install.callKwargs(urls, {deps: false})` is needed; a plain second argument is taken as `keep_going` and micropip then tries PyPI.
       - Rough timing, headless Chromium, no throttling: ready in about 3.3 seconds from worker start, the check call about 1.2 seconds.
-  - [~] 1.3 Run all six and both picks, and measure
+  - [x] 1.3 Run all six and both picks, and measure
     - Extend the spike to the other five demo commands and the two candidate picks; compare all eight with the oracle.
     - Measure, in headless Chromium with no throttling: the engine payload transferred with gzip and with brotli (Pyodide runtime, standard library, each package, each wheel, the replay set, each listed), the time from worker start to ready, and each check time. Measure the first-screen size of the throwaway page for reference only.
     - If the engine payload with `ssl` loaded is over 15,000,000 bytes compressed: replace `ssl` with the stub of the design, rerun all eight comparisons, and measure again (04:1.12). If it is still over, write `docs/decisions/0004-engine-payload-budget.md` with the measured bytes, the date, the build commit and the budget set from the measured number (04:16.8), and continue with no stop (answer 8). Stop for the user only if the record needs a choice the measured number cannot settle, for example a payload too large for the tests of 04:16.3, 04:16.4 and 04:16.10 to pass.
     - Done: `reports/tmp/spike-04/result.md` holds eight pass or fail lines, the shims, the payload table and the timings.
     - _Requirements: 04:1.9, 04:1.12, 04:1.13, 04:16.5, 04:16.8_
+    - Notes, Nov 26, 2026:
+      - All eight pass: the six demo commands and both picks, run through `unghost.cli.main.main` in one Pyodide 0.27.8 instance, equal the oracle byte for byte (`compare.py` exit 0 and raw SHA-256 equal), in three runs with a fresh browser each. A fourth browser with a new instance per check gave the same eight results, so one instance versus fresh instances changes nothing.
+      - MEMFS held only the replay set (the manifest, the five replies it names, the classes file, the deactivation zip) plus the one listing being checked; each check had a new `--out`, removed afterwards with the listing. No request left the origin.
+      - Shims: `os.link` used. The `ssl` stub was not tried, because the payload with the real `ssl` package is under budget. No decision record written.
+      - Engine payload, 24 files from the network log (worker script, Pyodide runtime, standard library, `ssl`, `openssl`, `urllib3`, `micropip`, `packaging`, five wheels, replay set): 16,677,064 bytes raw, 7,383,163 gzip (Node default level, the governing "as GitHub Pages serves" number), 7,367,614 gzip level 9, 6,186,714 brotli 11. Under 15,000,000 by 7,616,837. If Pages served the `.wasm` uncompressed it would be 14,245,404, still under.
+      - Timings, headless Chromium, no throttling, dev laptop, 3 runs: worker start to ready median 5,266 ms, max 12,352 ms. The first check in an instance (imports) median 1,275.5 ms, max 2,268.1 ms; each later check median 16.8 to 102.3 ms, max 416.3 ms. Throwaway first screen 594 bytes gzip (reference only).
+      - Per file table and per run timings in `reports/tmp/spike-04/result.md`, section "Task 1.3".
   - [~] 1.4 Record the result in design revision 3, and decide
     - If all eight comparisons pass, add design revision 3, for requirements revision 4:
       - the spike result: whether the replay check runs through `main`, each shim needed and each removed, the payload table, the time to ready and each check time (04:1.13);
