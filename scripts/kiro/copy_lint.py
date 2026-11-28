@@ -11,13 +11,15 @@ Where it looks:
   .tsx  JSX text between tags and string props named label, title, alt, aria-label,
         placeholder, description or children
 
-Run on save with the saved path, or with no arguments to check content/ and
-services/letters/templates/. Exit 1 with one line per problem.
+Run on save with the saved path, or with no arguments to check content/,
+services/letters/templates/ and apps/web/ (skipping apps/web/node_modules/ and
+apps/web/dist/, the dependencies and the build output). Exit 1 with one line per problem.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -25,7 +27,8 @@ from pathlib import Path
 from _common import ROOT, path_from_args_or_input, read_hook_input, relative
 
 GLOSSARY = ROOT / "content" / "glossary.json"
-SCOPES = (ROOT / "content", ROOT / "services" / "letters" / "templates")
+SCOPES = (ROOT / "content", ROOT / "services" / "letters" / "templates", ROOT / "apps" / "web")
+SKIP_UNDER = (ROOT / "apps" / "web" / "node_modules", ROOT / "apps" / "web" / "dist")
 DASH = re.compile("[\u2013\u2014]")
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF\u2B50\u2B55\u203C\u2049\uFE0F]"
@@ -128,7 +131,16 @@ def check_file(path: Path, ids: set[str]) -> list[str]:
 
 
 def in_scope(path: Path) -> list[Path]:
-    return [p for scope in SCOPES if scope.exists() for p in scope.rglob("*") if p.suffix in (".md", ".json", ".tsx")]
+    """Every .md, .json and .tsx file under SCOPES, never descending into SKIP_UNDER."""
+    found: list[Path] = []
+    for scope in SCOPES:
+        if not scope.exists():
+            continue
+        for folder, dirs, files in os.walk(scope):
+            here = Path(folder)
+            dirs[:] = sorted(d for d in dirs if here / d not in SKIP_UNDER)
+            found += [here / f for f in sorted(files) if Path(f).suffix in (".md", ".json", ".tsx")]
+    return found
 
 
 def main(argv: list[str]) -> int:
