@@ -47,6 +47,27 @@ main {
   margin-bottom: 12px;
 }
 
+/* Task 3.5: the Technical view rows. Raw values (keys, hashes, URLs) wrap anywhere so a long one
+   never scrolls the page sideways. */
+.page-controls {
+  margin: 8px 0 16px;
+}
+
+.technical {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.technical p,
+.technical dl {
+  margin: 0 0 4px;
+}
+
+.technical dd {
+  margin-left: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
 button {
   min-height: 44px;
   font: inherit;

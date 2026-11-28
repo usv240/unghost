@@ -19,7 +19,26 @@ export interface ListingWords {
   readonly accepting: string;    // "{accepting}"
 }
 
+// content/haunted-directory/technical.json: the words of the Simple and Technical view
+// (design-system.md "Simple and Technical", 04:2.12, 04:17.10). Named by task 3.5; the build
+// loader requires every entry (task 3.5, implementation). Each label stands beside a value that
+// is shown as it is in the result, so no label holds a placeholder.
+export interface TechnicalWords {
+  readonly toggle: string;         // the header button, pressed when the Technical view is on
+  readonly reasonHeading: string;  // above a reason's technical rows
+  readonly signal: string;         // beside the raw `signal` value
+  readonly status: string;         // beside the raw `status` value
+  readonly source: string;         // beside the raw `source` value
+  readonly refKey: string;         // beside each `source_record_ref` key
+  readonly versions: string;       // the heading of the result's `versions`
+  readonly sourceVersions: string; // the heading of the result's `source_versions`
+  readonly safeTransport: string;  // 04:17.10: SafeTransport is in the wheel, never constructed
+}
+
 export interface UiContent {
+  // technical.json. Optional in the type because the render properties generate only the copy
+  // they assert; the build loader requires it. Without it no Technical row can be drawn.
+  readonly technical?: TechnicalWords;
   // labels.json: the plain label of each spec 02 label (04:2.1).
   readonly labels: Readonly<Record<Label, string>>;
   // signals.json: the plain name of each spec 02 signal (04:2.5).

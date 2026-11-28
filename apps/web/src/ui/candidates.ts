@@ -18,9 +18,11 @@ import type { CheckOutcome } from "../engine/client.js";
 import type { CheckResult } from "../engine/protocol.js";
 import { isRecordedLookup, type ReplayManifest } from "../engine/recorded-lookup.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
+import type { View } from "../state/prefs.js";
 import { renderCard, renderPendingCard } from "./card.js";
 import { fill, type CandidateWords, type UiContent } from "./content.js";
 import { el } from "./reason-panel.js";
+import { applyView } from "./technical-view.js";
 
 export interface CandidateCardOptions {
   readonly listingId: string;
@@ -35,6 +37,9 @@ export interface CandidateCardOptions {
   readonly doc: Document;
   readonly runPick: (npi: string) => Promise<CheckOutcome>;
   readonly onSkip?: () => void;
+  // The page's current Simple or Technical view (task 3.5), read each time a card is drawn or
+  // shown again; Simple when not given.
+  readonly view?: () => View;
 }
 
 export function isAmbiguous(result: CheckResult): boolean {
@@ -57,12 +62,13 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
   const { listingId, result, listing, ui, words, doc } = options;
   const candidates = result.resolution?.candidates ?? [];
   const total = String(result.resolution?.total ?? candidates.length);
+  const view = (): View => options.view?.() ?? "simple";
 
   const slot = el(doc, "div");
   slot.className = "card-slot";
 
   // The ambiguous card: the result as spec 02 returned it, plus the candidates.
-  const ambiguousCard = renderCard(listingId, result, listing, ui, options.replayHashes, doc);
+  const ambiguousCard = renderCard(listingId, result, listing, ui, options.replayHashes, doc, view());
   const block = el(doc, "div");
   block.className = "candidates";
   const prompt = el(doc, "p", fill(words.prompt, { total }));
@@ -106,8 +112,10 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
   const backButton = (pickedNpi: string): HTMLButtonElement => {
     const back = button(doc, words.back, "back-to-candidates");
     back.addEventListener("click", () => {
-      // The ambiguous card as it was: no new check (04:5.6).
+      // The ambiguous card as it was: no new check (04:5.6). Its panel follows a view change
+      // made while it was off the page.
       show(ambiguousCard);
+      applyView(ambiguousCard, view());
       pickButtons.get(pickedNpi)?.focus();
     });
     return back;
@@ -128,7 +136,7 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
     running = false;
     let card: HTMLElement;
     if (outcome !== null && outcome.type === "result") {
-      card = renderCard(listingId, outcome.result, picked, ui, options.replayHashes, doc);
+      card = renderCard(listingId, outcome.result, picked, ui, options.replayHashes, doc, view());
       const sentence = isRecordedLookup(npi, options.replayManifest) ? words.picked : words.notRecorded;
       const said = el(doc, "p", fill(sentence, { npi }));
       said.setAttribute("data-field", "pick-outcome");

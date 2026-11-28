@@ -8,12 +8,15 @@
 // data-listing-id="<listingId>" and data-card-state (CardStateName, or PendingStateName before a
 // verdict); inside a verdict card [data-field="label"], [data-field="score"] and one
 // [data-action="toggle-reasons"] button with aria-expanded and aria-controls naming the panel of
-// renderReasonPanel.
+// renderReasonPanel. Task 3.5: the panel is drawn by renderReasonPanelInView in the given view
+// (Simple when not given, which is renderReasonPanel's panel node for node).
 import type { CheckResult } from "../engine/protocol.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
+import type { View } from "../state/prefs.js";
 import { fill, type UiContent } from "./content.js";
 import { formatUiDate } from "./date.js";
-import { el, renderReasonPanel } from "./reason-panel.js";
+import { el } from "./reason-panel.js";
+import { renderReasonPanelInView } from "./technical-view.js";
 
 // The verdict states of 04:4.16: translucent ghost, tombstone (GHOST with npi_deactivated fired),
 // likely ghost, records match (opaque and still), unknown.
@@ -107,6 +110,8 @@ export function renderCard(
   content: UiContent,
   replayHashes: ReplayHashes,
   doc: Document,
+  // The Simple or Technical view of the reason panel (task 3.5); Simple when not given.
+  view: View = "simple",
 ): HTMLElement {
   const card = cardElement(doc, listingId, cardState(result));
   const verdict = el(doc, "div");
@@ -136,20 +141,22 @@ export function renderCard(
   }
 
   const panelId = `reasons-${listingId}`;
-  const panel = renderReasonPanel(result, content, replayHashes, doc, panelId);
-  panel.hidden = true;
+  const drawnPanel = renderReasonPanelInView(result, content, replayHashes, doc, panelId, view);
+  drawnPanel.hidden = true;
   const toggle = el(doc, "button", content.card.showReasons);
   toggle.type = "button";
   toggle.setAttribute("data-action", "toggle-reasons");
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", panelId);
   toggle.addEventListener("click", () => {
+    // applyView may have redrawn the panel in another view: use the one the card holds now.
+    const panel = [...card.children].find((c): c is HTMLElement => c.classList.contains("reason-panel")) ?? drawnPanel;
     const open = panel.hidden;
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.textContent = open ? content.card.hideReasons : content.card.showReasons;
   });
 
-  card.append(listingBlock(doc, listing, content), "\n", verdict, "\n", toggle, "\n", panel);
+  card.append(listingBlock(doc, listing, content), "\n", verdict, "\n", toggle, "\n", drawnPanel);
   return card;
 }

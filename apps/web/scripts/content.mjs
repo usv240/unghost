@@ -3,6 +3,8 @@
 // returns the SiteContent object of src/ui/content.ts. The build defines it for main.ts, so a
 // missing entry fails the build and the page never shows a raw code in place of words.
 // Task 3.4 added states.json, the words of the page states, returned as `states`.
+// Task 3.5 added technical.json, the words of the Simple and Technical view, returned as
+// `ui.technical`.
 //
 // The spec 02 value sets are read from the engine's own source, so a new signal, status, source
 // or label in spec 02 fails this build until content/ has words for it:
@@ -154,6 +156,27 @@ function loadStates(data) {
   };
 }
 
+// technical.json (task 3.5): the words of the Simple and Technical view, the TechnicalWords of
+// src/ui/content.ts. Every key required non-empty, no other key; no entry holds a placeholder.
+// The SafeTransport sentence must say the class is present in the wheel and never constructed on
+// the page (04:17.10).
+const TECHNICAL_KEYS = ["toggle", "reasonHeading", "signal", "status", "source", "refKey", "versions", "sourceVersions", "safeTransport"];
+
+function loadTechnical(data) {
+  const problems = [];
+  for (const k of TECHNICAL_KEYS) {
+    if (!nonEmpty(data[k])) problems.push(`no entry for "${k}"`);
+    else if (/\{[a-z]+\}/.test(data[k])) problems.push(`"${k}" must hold no placeholder`);
+  }
+  for (const k of Object.keys(data)) if (!TECHNICAL_KEYS.includes(k)) problems.push(`"${k}" is not a Technical view entry`);
+  const safe = data.safeTransport;
+  if (nonEmpty(safe) && !(safe.includes("SafeTransport") && /present in the .*wheel/.test(safe) && /never constructed on (this|the) page/.test(safe))) {
+    problems.push('"safeTransport" must say that SafeTransport is present in the wheel and never constructed on the page (04:17.10)');
+  }
+  if (problems.length) throw new Error(`content/haunted-directory/technical.json: ${problems.join("; ")}`);
+  return Object.fromEntries(TECHNICAL_KEYS.map((k) => [k, data[k]]));
+}
+
 export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
   const spec02 = await spec02Values(repoRoot);
   const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);
@@ -168,6 +191,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
 
   const page = await readObject(contentDir, "page.json");
   const states = loadStates(await readObject(contentDir, "states.json"));
+  const technical = loadTechnical(await readObject(contentDir, "technical.json"));
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -179,6 +203,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   return {
     ui: {
       labels, signals, statuses, sources,
+      technical,
       months: [...dates.months],
       listing: { npi: s("listing.npi"), lastUpdated: s("listing.lastUpdated"), accepting: s("listing.accepting") },
       card: {

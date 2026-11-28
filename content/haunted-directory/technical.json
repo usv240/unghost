@@ -1,0 +1,11 @@
+{
+  "toggle": "Technical details",
+  "reasonHeading": "This reason as the checker returned it",
+  "signal": "Check name (signal)",
+  "status": "Result code (status)",
+  "source": "Public source code (source)",
+  "refKey": "Record it cites (source_record_ref key)",
+  "versions": "Versions of the checker and its rules (versions)",
+  "sourceVersions": "Public files this check read (source_versions)",
+  "safeTransport": "The checker's internet fetcher (SafeTransport) is present in the checker's package, the unghost wheel, and is never constructed on this page, so every check here reads the recorded files only."
+}

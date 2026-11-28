@@ -22,6 +22,7 @@ import { recordGap } from "../engine/record-gap.js";
 import type { ReplayManifest } from "../engine/recorded-lookup.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
 import { readPaste, type PasteKey, type PasteOutcome } from "../paste/reader.js";
+import type { View } from "../state/prefs.js";
 import { isAmbiguous, renderCandidateCard } from "./candidates.js";
 import { renderCard, renderPendingCard } from "./card.js";
 import { fill, type CandidateWords, type PasteWords, type UiContent } from "./content.js";
@@ -42,6 +43,9 @@ export interface PasteBoxOptions {
   // Told of each refused paste and each clear, so the page state can follow (task 3.4).
   readonly onRefused?: (outcome: Exclude<PasteOutcome, { code: "accepted" }>) => void;
   readonly onCleared?: () => void;
+  // The page's current Simple or Technical view (task 3.5), read when a card is drawn; Simple
+  // when not given.
+  readonly view?: () => View;
 }
 
 export interface PasteBox {
@@ -183,11 +187,12 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
           replayManifest: options.replayManifest,
           doc,
           runPick: (npi) => options.runPick(listing, npi),
+          ...(options.view ? { view: options.view } : {}),
         }),
       );
       return;
     }
-    const card = renderCard(PASTED_ID, result, listing, ui, options.replayHashes, doc);
+    const card = renderCard(PASTED_ID, result, listing, ui, options.replayHashes, doc, options.view?.() ?? "simple");
     const gap = recordGap(result, options.replayManifest);
     if (gap !== null) addSentence(card, doc, gap.kind === "npi" ? fill(words.npiNotRecorded, { npi: gap.npi }) : words.nameNotRecorded);
     show(card);

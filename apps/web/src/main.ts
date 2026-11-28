@@ -13,7 +13,9 @@
 // [data-field="check-error-detail"] lines and a [data-action="retry-check"] button; the failed
 // state holds [data-field="engine-failure"] with a [data-action="retry-load"] button. A control
 // that needs the engine is never hidden while it cannot work: it carries aria-disabled="true"
-// and aria-describedby naming a visible sentence that says why (04:8.9).
+// and aria-describedby naming a visible sentence that says why (04:8.9). Once the demo files are
+// read, one [data-action="toggle-view"] button sits in a .page-controls block right after the h1
+// (task 3.5).
 //
 // The six demo cards are drawn here from the card states. The pasted card and the result of a
 // candidate pick are drawn by their components (paste-box.ts, candidates.ts) from the outcome
@@ -31,6 +33,7 @@ import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import { renderCard, renderPendingCard } from "./ui/card.js";
 import type { SiteContent } from "./ui/content.js";
 import { renderPasteBox } from "./ui/paste-box.js";
+import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
 const { ui, page, candidates, paste, states } = __SITE_CONTENT__;
@@ -235,6 +238,7 @@ function start(clock: Clock): void {
         owned.delete(PASTED_ID);
         send({ type: "pasteCleared" });
       },
+      view: () => state.view,
     }).element;
     const pasteCheck = pasteEl.querySelector<HTMLElement>('[data-action="check-paste"]');
     const pasteReason = paragraph("", "check-paste-reason");
@@ -262,6 +266,24 @@ function start(clock: Clock): void {
     );
     let state: PageState = first.state;
 
+    // The Simple and Technical toggle in the page header, right after the h1 (task 3.5). A click
+    // goes through the reducer's setView, so savePrefs stores the choice (04:12.6); render keeps
+    // aria-pressed and every reason panel in step with state.view.
+    const technicalWords = ui.technical;
+    const viewToggle = technicalWords
+      ? renderViewToggle(state.view, technicalWords, document, (view) => {
+          send({ type: "setView", view });
+        })
+      : null;
+    if (viewToggle) {
+      const controls = document.createElement("div");
+      controls.className = "page-controls";
+      controls.append(viewToggle);
+      const h1 = main!.querySelector("h1");
+      if (h1) h1.after(controls);
+      else main!.prepend(controls);
+    }
+
     function renderDemoCard(id: string, card: CardState, view: CardView): HTMLElement {
       const { listing } = byId.get(id)!;
       switch (card.kind) {
@@ -283,9 +305,10 @@ function start(clock: Clock): void {
               replayManifest,
               doc: document,
               runPick: (npi) => ownCheck(id, listing, { type: "pick", id, npi }),
+              view: () => state.view,
             });
           }
-          return renderCard(id, card.result, listing, ui, replayHashes, document);
+          return renderCard(id, card.result, listing, ui, replayHashes, document, state.view);
         case "error": {
           // 04:8.7: the sentence, the exit code or error class, and "Run this check again".
           const el = renderPendingCard(id, listing, ui, view.status ?? page.checkFailed, "unchecked", document);
@@ -345,6 +368,16 @@ function start(clock: Clock): void {
         // A pick in progress: the candidate card draws the pick and its result itself.
         if (owned.has(id)) continue;
         place(id, renderDemoCard(id, card, v.cards[id]!));
+      }
+
+      // The view: the toggle's pressed state, and every reason panel on the page, the pasted card
+      // and the candidate cards included, redrawn in it (task 3.5).
+      if (previous === null || previous.view !== state.view) {
+        if (viewToggle) {
+          const pressed = String(state.view === "technical");
+          if (viewToggle.getAttribute("aria-pressed") !== pressed) viewToggle.setAttribute("aria-pressed", pressed);
+        }
+        applyView(main!, state.view);
       }
 
       if (previous === null ? stored.theme !== null : previous.theme !== state.theme) {
