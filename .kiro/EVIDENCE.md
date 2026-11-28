@@ -125,3 +125,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-28T00:30:49Z | pbt-failure | `P4.7 P4.7 / Validates: 04:10.2, 04:10.9, 04:10.10 / The report leaves the browser nowhere (ci profile, 200 runs)` | P4.7 failed at 557f2c6+dirty with counterexample Counterexample: [{"listingId":"a","replayHashes":{"replies/reply-0000000000-synthetic.json":"0000000000000000000000000000000000000000000000000000000000000000"},"content":{"labels":{"GHOST":"aaaaa","LIKELY_GHOST":"aaaaG",; no issue opened (no GitHub remote yet). |
 | 2026-11-28T01:09:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#4` | Task 4 done: Report this listing (Needed for Dec 4) |
 | 2026-11-28T01:09:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#4.2` | Task 4.2 done: Implement the Report_Builder |
+| 2026-11-28T01:24:33Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.1` | Task 5.1 done: Write the property test P4.10 and the copy tests |

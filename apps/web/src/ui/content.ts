@@ -164,6 +164,26 @@ export interface ReportWords {
   readonly noReportUnknown: string;      // in place of the control for UNKNOWN (04:10.12)
 }
 
+// content/haunted-directory/guide.json: the Ghost_Guide lines of 04:7.5, one entry per page
+// state of 04:8.1 (a GHOST card with a tombstone uses `ghost`). Named by task 5.1; task 5.2 adds
+// the file. `playful` is the ghost's line; `plain` is the plain line as content holds it; `next`
+// is the next step sentence added after a plain line that comes from elsewhere (04:5.4, 04:6.5,
+// 04:6.6, 04:6.10, 04:8.6) or that names no action (checks queued).
+export interface GuideWords {
+  readonly engineLoading: { readonly playful: string; readonly plain: string };
+  readonly notChecked: { readonly playful: string; readonly plain: string };
+  readonly checksQueued: { readonly playful: string; readonly plain: string; readonly next: string }; // plain: "{loaded}", "{total}"
+  readonly checking: { readonly playful: string; readonly plain: string };
+  readonly ghost: { readonly playful: string; readonly plain: string };
+  readonly likelyGhost: { readonly playful: string; readonly plain: string };
+  readonly recordsMatch: { readonly playful: string; readonly plain: string };
+  readonly unknownCandidates: { readonly playful: string; readonly plain: string };
+  readonly unknownUnrecorded: { readonly playful: string; readonly next: string };
+  readonly invalidPaste: { readonly playful: string; readonly plain: string };
+  readonly pasteRefused: { readonly playful: string; readonly next: string };
+  readonly engineFailed: { readonly playful: string; readonly next: string };
+}
+
 export interface SiteContent {
   readonly ui: UiContent;
   readonly page: PageContent;
