@@ -148,12 +148,29 @@ export interface StateWords {
   readonly unavailableFailed: string;  // why a control is unavailable after a failure (04:8.9)
 }
 
+// content/haunted-directory/report.json: the words of requirement 10 (report this listing).
+// Named by task 4.1 (the tests of src/report/builder.ts read these keys); task 4.2 adds the file
+// and makes scripts/content.mjs require every entry. The legal sentence and the disclaimer are
+// copied verbatim (04:10.4, 04:10.5, .kiro/steering/legal.md); no entry holds a placeholder.
+export interface ReportWords {
+  readonly control: string;              // the card control (04:10.1)
+  readonly sampleMarker: string;         // the first line of every report (04:10.7)
+  readonly legalSentence: string;        // the one legal sentence (04:10.4)
+  readonly disclaimer: string;           // the short disclaimer of legal.md (04:10.5)
+  readonly copied: string;               // the clipboard write succeeded (04:10.8)
+  readonly fallback: string;             // above the read-only text area (04:10.9)
+  readonly noReportRecordsMatch: string; // in place of the control for RECORDS_MATCH (04:10.11)
+  readonly noReportUnknown: string;      // in place of the control for UNKNOWN (04:10.12)
+}
+
 export interface SiteContent {
   readonly ui: UiContent;
   readonly page: PageContent;
   readonly candidates: CandidateWords;
   readonly paste: PasteWords;
   readonly states: StateWords;
+  // report.json. Optional in the type until task 4.2 adds the file and the loader requires it.
+  readonly report?: ReportWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

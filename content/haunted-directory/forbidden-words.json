@@ -1,0 +1,40 @@
+{
+  "about": "Word lists for the spec 04 report and card tests (P4.6, P4.9, 04:12.1). Never shown on the page. Each list is matched case-insensitively as whole words against the text the page itself adds, after every value taken from the result is removed.",
+  "recordsMatchConfirmation": [
+    "verified", "verify", "verifies", "verifying", "verification",
+    "confirmed", "confirm", "confirms", "confirming", "confirmation",
+    "real", "legitimate", "legit", "genuine", "valid", "validated",
+    "authentic", "authenticated", "certified", "approved", "vetted", "guaranteed", "proven"
+  ],
+  "clinicalRoles": [
+    "doctor", "doctors", "physician", "physicians", "nurse", "nurses",
+    "therapist", "therapists", "psychotherapist", "psychotherapists",
+    "psychologist", "psychologists", "psychiatrist", "psychiatrists",
+    "counselor", "counselors", "counsellor", "counsellors",
+    "clinician", "clinicians", "social worker", "social workers"
+  ],
+  "personNouns": [
+    "provider", "providers", "practitioner", "practitioners", "person", "people",
+    "individual", "patient", "patients", "staff"
+  ],
+  "subjectDeterminers": ["the", "this", "that", "these", "those", "your", "their"],
+  "pronouns": ["he", "she", "him", "his", "her", "hers", "himself", "herself"],
+  "intent": [
+    "fake", "fraud", "fraudulent", "scam", "deliberate", "deliberately",
+    "intentional", "intentionally", "on purpose", "knowingly",
+    "lie", "lied", "lies", "lying", "deceive", "deceived", "deceptive", "mislead", "misleading"
+  ],
+  "personError": [
+    "mistake", "mistakes", "negligent", "negligence", "careless", "at fault", "to blame", "blame"
+  ],
+  "remedy": [
+    "refund", "refunds", "reimburse", "reimbursed", "reimbursement", "compensate", "compensation",
+    "damages", "penalty", "penalties", "sue", "lawsuit", "owe", "owes", "owed", "entitled",
+    "reprice", "repriced"
+  ],
+  "legalClaims": [
+    "U.S.C.", "C.F.R.", "statute", "statutes", "law", "laws", "legal", "illegal", "unlawful",
+    "violate", "violates", "violated", "violation", "regulation", "regulations",
+    "comply", "compliance", "No Surprises Act"
+  ]
+}
