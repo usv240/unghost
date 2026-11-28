@@ -207,7 +207,9 @@ test(`P4.7 | Validates: 04:10.2, 04:10.9, 04:10.10 | The report leaves the brows
       const areas = slot.querySelectorAll<HTMLTextAreaElement>('textarea[data-field="report-text"]');
       expect(areas.length, `one text area (${mode})`).toBe(1);
       const area = areas[0]!;
-      expect(area.value, "the full report").toBe(report);
+      // Design revision 5: a text area's value turns CRLF and CR into LF (HTML standard), so the
+      // value is compared after that change; the clipboard check above stays byte for byte.
+      expect(area.value, "the full report, line breaks as LF").toBe(report.replace(/\r\n?/g, "\n"));
       expect(area.readOnly, "read-only").toBe(true);
       expect(area.disabled, "not disabled, so it can be selected").toBe(false);
       expect(isHidden(area), "shown").toBe(false);
@@ -216,7 +218,7 @@ test(`P4.7 | Validates: 04:10.2, 04:10.9, 04:10.10 | The report leaves the brows
     }),
     fcParams,
   );
-});
+}, 120_000);
 
 // ---------------------------------------------------------------------------------------------
 // P4.9

@@ -19,7 +19,7 @@ import type { CheckResult } from "../engine/protocol.js";
 import { isRecordedLookup, type ReplayManifest } from "../engine/recorded-lookup.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
 import type { View } from "../state/prefs.js";
-import { renderCard, renderPendingCard } from "./card.js";
+import { renderCard, renderPendingCard, type CardReport } from "./card.js";
 import { fill, type CandidateWords, type UiContent } from "./content.js";
 import { el } from "./reason-panel.js";
 import { applyView } from "./technical-view.js";
@@ -40,6 +40,8 @@ export interface CandidateCardOptions {
   // The page's current Simple or Technical view (task 3.5), read each time a card is drawn or
   // shown again; Simple when not given.
   readonly view?: () => View;
+  // The report slot of each verdict card drawn here (task 4.2); no slot when not given.
+  readonly report?: CardReport;
 }
 
 export function isAmbiguous(result: CheckResult): boolean {
@@ -68,7 +70,7 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
   slot.className = "card-slot";
 
   // The ambiguous card: the result as spec 02 returned it, plus the candidates.
-  const ambiguousCard = renderCard(listingId, result, listing, ui, options.replayHashes, doc, view());
+  const ambiguousCard = renderCard(listingId, result, listing, ui, options.replayHashes, doc, view(), options.report);
   const block = el(doc, "div");
   block.className = "candidates";
   const prompt = el(doc, "p", fill(words.prompt, { total }));
@@ -136,7 +138,7 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
     running = false;
     let card: HTMLElement;
     if (outcome !== null && outcome.type === "result") {
-      card = renderCard(listingId, outcome.result, picked, ui, options.replayHashes, doc, view());
+      card = renderCard(listingId, outcome.result, picked, ui, options.replayHashes, doc, view(), options.report);
       const sentence = isRecordedLookup(npi, options.replayManifest) ? words.picked : words.notRecorded;
       const said = el(doc, "p", fill(sentence, { npi }));
       said.setAttribute("data-field", "pick-outcome");

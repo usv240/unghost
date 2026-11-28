@@ -1,0 +1,10 @@
+{
+  "control": "Copy the report for this listing",
+  "sampleMarker": "Sample report built from synthetic demonstration data. Do not send it.",
+  "legalSentence": "Federal law requires plans and issuers to verify and update provider directory information at least once every 90 days (42 U.S.C. 300gg-115(a)(2)(A)).",
+  "disclaimer": "This is a template, not legal advice. Unghost is not a law firm. Check the facts and the plan documents before you send it.",
+  "copied": "The report is copied. Paste it into an email or a complaint form.",
+  "fallback": "Select the text below and copy it.",
+  "noReportRecordsMatch": "No report: the records agree with this listing. Records cannot show that the office answers, so call before you rely on it.",
+  "noReportUnknown": "No report: the records could not settle this listing."
+}

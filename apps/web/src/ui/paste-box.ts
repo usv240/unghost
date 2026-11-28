@@ -24,7 +24,7 @@ import type { ReplayHashes } from "../evidence/classify-ref.js";
 import { readPaste, type PasteKey, type PasteOutcome } from "../paste/reader.js";
 import type { View } from "../state/prefs.js";
 import { isAmbiguous, renderCandidateCard } from "./candidates.js";
-import { renderCard, renderPendingCard } from "./card.js";
+import { renderCard, renderPendingCard, type CardReport } from "./card.js";
 import { fill, type CandidateWords, type PasteWords, type UiContent } from "./content.js";
 import { el } from "./reason-panel.js";
 
@@ -46,6 +46,9 @@ export interface PasteBoxOptions {
   // The page's current Simple or Technical view (task 3.5), read when a card is drawn; Simple
   // when not given.
   readonly view?: () => View;
+  // The report slot of the pasted verdict card and of its candidate cards (task 4.2); no slot
+  // when not given.
+  readonly report?: CardReport;
 }
 
 export interface PasteBox {
@@ -188,11 +191,12 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
           doc,
           runPick: (npi) => options.runPick(listing, npi),
           ...(options.view ? { view: options.view } : {}),
+          ...(options.report ? { report: options.report } : {}),
         }),
       );
       return;
     }
-    const card = renderCard(PASTED_ID, result, listing, ui, options.replayHashes, doc, options.view?.() ?? "simple");
+    const card = renderCard(PASTED_ID, result, listing, ui, options.replayHashes, doc, options.view?.() ?? "simple", options.report);
     const gap = recordGap(result, options.replayManifest);
     if (gap !== null) addSentence(card, doc, gap.kind === "npi" ? fill(words.npiNotRecorded, { npi: gap.npi }) : words.nameNotRecorded);
     show(card);

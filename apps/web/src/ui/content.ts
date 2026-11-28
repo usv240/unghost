@@ -149,9 +149,10 @@ export interface StateWords {
 }
 
 // content/haunted-directory/report.json: the words of requirement 10 (report this listing).
-// Named by task 4.1 (the tests of src/report/builder.ts read these keys); task 4.2 adds the file
-// and makes scripts/content.mjs require every entry. The legal sentence and the disclaimer are
-// copied verbatim (04:10.4, 04:10.5, .kiro/steering/legal.md); no entry holds a placeholder.
+// Named by task 4.1 (the tests of src/report/builder.ts read these keys); scripts/content.mjs
+// requires every entry (task 4.2). The legal sentence and the disclaimer are copied verbatim
+// (04:10.4, 04:10.5, .kiro/steering/legal.md), and the loader fails the build if either differs
+// from its source; no entry holds a placeholder.
 export interface ReportWords {
   readonly control: string;              // the card control (04:10.1)
   readonly sampleMarker: string;         // the first line of every report (04:10.7)
@@ -169,8 +170,8 @@ export interface SiteContent {
   readonly candidates: CandidateWords;
   readonly paste: PasteWords;
   readonly states: StateWords;
-  // report.json. Optional in the type until task 4.2 adds the file and the loader requires it.
-  readonly report?: ReportWords;
+  // report.json (task 4.2).
+  readonly report: ReportWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

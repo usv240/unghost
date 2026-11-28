@@ -20,7 +20,8 @@ export function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K,
 
 // The fetched_at of each source version a reason cites: an entry whose sha256 is a reference's
 // sha256, or, for a built file, the file: entry whose sha256 is the key's version= segment.
-function citedDates(reason: Reason, result: CheckResult, origins: readonly RefOrigin[]): string[] {
+// Shared with the Report_Builder, so the report and the panel give a reason the same dates.
+export function citedDates(reason: Reason, result: CheckResult, origins: readonly RefOrigin[]): string[] {
   const dates: string[] = [];
   reason.source_record_ref.forEach((ref, i) => {
     const origin = origins[i];
@@ -32,7 +33,7 @@ function citedDates(reason: Reason, result: CheckResult, origins: readonly RefOr
   return dates;
 }
 
-function uiDate(iso: string, content: UiContent): string {
+export function uiDate(iso: string, content: UiContent): string {
   try {
     return formatUiDate(iso, content.months);
   } catch {

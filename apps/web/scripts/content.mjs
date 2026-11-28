@@ -5,6 +5,7 @@
 // Task 3.4 added states.json, the words of the page states, returned as `states`.
 // Task 3.5 added technical.json, the words of the Simple and Technical view, returned as
 // `ui.technical`.
+// Task 4.2 added report.json, the words of the report of requirement 10, returned as `report`.
 //
 // The spec 02 value sets are read from the engine's own source, so a new signal, status, source
 // or label in spec 02 fails this build until content/ has words for it:
@@ -177,6 +178,68 @@ function loadTechnical(data) {
   return Object.fromEntries(TECHNICAL_KEYS.map((k) => [k, data[k]]));
 }
 
+// report.json (task 4.2): the words of requirement 10, the ReportWords of src/ui/content.ts.
+// Every key required non-empty, no other key, no placeholder. The legal sentence must equal the
+// quote of 04:10.4 in the spec 04 requirements and end with the citation of a row of
+// .kiro/steering/legal.md marked verified; the disclaimer must equal the short form of legal.md,
+// which must equal the quote of 04:10.5. These are the sources properties/04-haunted-directory/
+// report-words.ts reads, so a drift in either place fails the build.
+const REPORT_KEYS = ["control", "sampleMarker", "legalSentence", "disclaimer", "copied", "fallback", "noReportRecordsMatch", "noReportUnknown"];
+
+// Every "..." quote on the line of criterion <req>.<criterion> of the spec 04 requirements.
+function requirementQuotes(text, req, criterion) {
+  const lines = text.split(/\r?\n/);
+  const head = lines.findIndex((l) => l.startsWith(`### Requirement ${req}:`));
+  const line = head < 0 ? undefined : lines.slice(head + 1).find((l) => l.startsWith(`${criterion}. `) || l.startsWith("### "));
+  if (line === undefined || line.startsWith("### ")) return [];
+  return [...line.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
+
+async function legalSources(repoRoot) {
+  const requirements = await readFile(join(repoRoot, ".kiro", "specs", "04-haunted-directory", "requirements.md"), "utf8");
+  const legal = (await readFile(join(repoRoot, ".kiro", "steering", "legal.md"), "utf8")).split(/\r?\n/);
+  const short = legal.findIndex((l) => l.startsWith("Short form"));
+  const quote = short < 0 ? undefined : legal.slice(short + 1).find((l) => l.startsWith("> "));
+  const verified = legal
+    .filter((l) => /^\|\s*\d+ U\.S\.C\. /.test(l))
+    .map((l) => l.split("|").map((c) => c.trim()))
+    .filter((cells) => (cells[4] ?? "").startsWith("verified"))
+    .map((cells) => (cells[1] ?? "").replace(/\s*\(PHS Act[^)]*\)\s*$/, ""));
+  return {
+    sentence: requirementQuotes(requirements, 10, 4),
+    disclaimerRequired: requirementQuotes(requirements, 10, 5),
+    disclaimer: quote === undefined ? null : quote.slice(2).trim(),
+    verified,
+  };
+}
+
+async function loadReport(repoRoot, data) {
+  const file = "content/haunted-directory/report.json";
+  const problems = [];
+  for (const k of REPORT_KEYS) {
+    if (!nonEmpty(data[k])) problems.push(`no entry for "${k}"`);
+    else if (/\{[a-z]+\}/.test(data[k])) problems.push(`"${k}" must hold no placeholder`);
+  }
+  for (const k of Object.keys(data)) if (!REPORT_KEYS.includes(k)) problems.push(`"${k}" is not a report entry`);
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+
+  const src = await legalSources(repoRoot);
+  if (src.sentence.length !== 1 || data.legalSentence !== src.sentence[0]) {
+    problems.push('"legalSentence" must equal the quote of 04:10.4 in .kiro/specs/04-haunted-directory/requirements.md');
+  }
+  if (src.verified.filter((c) => data.legalSentence.endsWith(`(${c}).`)).length !== 1) {
+    problems.push('"legalSentence" must end with the citation of exactly one row of .kiro/steering/legal.md marked verified');
+  }
+  if (src.disclaimer === null || data.disclaimer !== src.disclaimer) {
+    problems.push('"disclaimer" must equal the short form disclaimer of .kiro/steering/legal.md');
+  }
+  if (src.disclaimerRequired.length !== 1 || data.disclaimer !== src.disclaimerRequired[0]) {
+    problems.push('"disclaimer" must equal the quote of 04:10.5 in .kiro/specs/04-haunted-directory/requirements.md');
+  }
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return Object.fromEntries(REPORT_KEYS.map((k) => [k, data[k]]));
+}
+
 export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
   const spec02 = await spec02Values(repoRoot);
   const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);
@@ -192,6 +255,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const page = await readObject(contentDir, "page.json");
   const states = loadStates(await readObject(contentDir, "states.json"));
   const technical = loadTechnical(await readObject(contentDir, "technical.json"));
+  const report = await loadReport(repoRoot, await readObject(contentDir, "report.json"));
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -238,6 +302,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       demoFailed: s("demoFailed"),
     },
     states,
+    report,
     candidates: {
       prompt: s("candidates.prompt"),
       pick: s("candidates.pick"),

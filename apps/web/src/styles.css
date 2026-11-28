@@ -126,3 +126,20 @@ button[aria-disabled="true"] {
 .pasted-slot {
   margin-top: 24px;
 }
+
+/* Task 4.2: the report slot of a verdict card. The fallback text area is read-only and stays
+   selectable, at the card's full width. */
+.report-slot {
+  margin-top: 8px;
+}
+
+.report-fallback span {
+  display: block;
+  margin: 8px 0 4px;
+}
+
+.report-fallback textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}

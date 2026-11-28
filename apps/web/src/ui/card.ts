@@ -9,11 +9,14 @@
 // verdict); inside a verdict card [data-field="label"], [data-field="score"] and one
 // [data-action="toggle-reasons"] button with aria-expanded and aria-controls naming the panel of
 // renderReasonPanel. Task 3.5: the panel is drawn by renderReasonPanelInView in the given view
-// (Simple when not given, which is renderReasonPanel's panel node for node).
+// (Simple when not given, which is renderReasonPanel's panel node for node). Task 4.2: when the
+// page passes `report`, the verdict card's last child is the [data-report-slot] element of
+// src/report/builder.ts; the report text is built only when its control is clicked.
 import type { CheckResult } from "../engine/protocol.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
+import { renderReportControl, type ReportEnv } from "../report/builder.js";
 import type { View } from "../state/prefs.js";
-import { fill, type UiContent } from "./content.js";
+import { fill, type ReportWords, type UiContent } from "./content.js";
 import { formatUiDate } from "./date.js";
 import { el } from "./reason-panel.js";
 import { renderReasonPanelInView } from "./technical-view.js";
@@ -23,6 +26,13 @@ import { renderReasonPanelInView } from "./technical-view.js";
 export type CardStateName = "ghost" | "tombstone" | "likely-ghost" | "records-match" | "unknown";
 // Before a verdict: an ordinary directory card (04:4.15).
 export type PendingStateName = "unchecked" | "checking";
+
+// What a verdict card needs for its report slot (requirement 10): the words of report.json and
+// the clipboard the page passes (navigator.clipboard, or null).
+export interface CardReport {
+  readonly words: ReportWords;
+  readonly env: ReportEnv;
+}
 
 export function cardState(result: CheckResult): CardStateName {
   switch (result.label) {
@@ -112,6 +122,9 @@ export function renderCard(
   doc: Document,
   // The Simple or Technical view of the reason panel (task 3.5); Simple when not given.
   view: View = "simple",
+  // The report slot's words and clipboard (task 4.2). When given, the card ends with the slot of
+  // renderReportControl; when not, the card is drawn without it.
+  report?: CardReport,
 ): HTMLElement {
   const card = cardElement(doc, listingId, cardState(result));
   const verdict = el(doc, "div");
@@ -158,5 +171,6 @@ export function renderCard(
   });
 
   card.append(listingBlock(doc, listing, content), "\n", verdict, "\n", toggle, "\n", drawnPanel);
+  if (report) card.append("\n", renderReportControl(result, { ui: content, report: report.words }, replayHashes, doc, report.env));
   return card;
 }

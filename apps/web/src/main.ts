@@ -15,7 +15,8 @@
 // that needs the engine is never hidden while it cannot work: it carries aria-disabled="true"
 // and aria-describedby naming a visible sentence that says why (04:8.9). Once the demo files are
 // read, one [data-action="toggle-view"] button sits in a .page-controls block right after the h1
-// (task 3.5).
+// (task 3.5). Every verdict card, the demo, pasted and candidate cards alike, ends with the
+// [data-report-slot] of src/report/builder.ts, given REPORT below (task 4.2).
 //
 // The six demo cards are drawn here from the card states. The pasted card and the result of a
 // candidate pick are drawn by their components (paste-box.ts, candidates.ts) from the outcome
@@ -30,14 +31,24 @@ import type { PasteKey, PastedListing } from "./paste/reader.js";
 import { initialState, PASTED_ID, reduce, visibleStatus, type CardState, type CardView, type Command, type PageEvent, type PageState, type StateCopy } from "./state/machine.js";
 import { readPrefs, savePrefs, type Theme } from "./state/prefs.js";
 import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
-import { renderCard, renderPendingCard } from "./ui/card.js";
+import type { ReportClipboard } from "./report/builder.js";
+import { renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
 import type { SiteContent } from "./ui/content.js";
 import { renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states };
+
+// The report slot of every verdict card (task 4.2): the words of report.json and the browser's
+// clipboard, or null where the page has none (an insecure context or an old browser), so the
+// slot shows the read-only text area instead (04:10.9).
+function clipboard(): ReportClipboard | null {
+  const c = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
+  return c && typeof c.writeText === "function" ? c : null;
+}
+const REPORT: CardReport = { words: report, env: { clipboard: clipboard() } };
 const PASTE_KEYS: readonly PasteKey[] = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"];
 
 // The clock source of the page. Only this file reads time, and only through a Clock; the reducer
@@ -239,6 +250,7 @@ function start(clock: Clock): void {
         send({ type: "pasteCleared" });
       },
       view: () => state.view,
+      report: REPORT,
     }).element;
     const pasteCheck = pasteEl.querySelector<HTMLElement>('[data-action="check-paste"]');
     const pasteReason = paragraph("", "check-paste-reason");
@@ -306,9 +318,10 @@ function start(clock: Clock): void {
               doc: document,
               runPick: (npi) => ownCheck(id, listing, { type: "pick", id, npi }),
               view: () => state.view,
+              report: REPORT,
             });
           }
-          return renderCard(id, card.result, listing, ui, replayHashes, document, state.view);
+          return renderCard(id, card.result, listing, ui, replayHashes, document, state.view, REPORT);
         case "error": {
           // 04:8.7: the sentence, the exit code or error class, and "Run this check again".
           const el = renderPendingCard(id, listing, ui, view.status ?? page.checkFailed, "unchecked", document);
