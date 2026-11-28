@@ -126,3 +126,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-28T01:09:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#4` | Task 4 done: Report this listing (Needed for Dec 4) |
 | 2026-11-28T01:09:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#4.2` | Task 4.2 done: Implement the Report_Builder |
 | 2026-11-28T01:24:33Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.1` | Task 5.1 done: Write the property test P4.10 and the copy tests |
+| 2026-11-28T01:34:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.2` | Task 5.2 done: Implement the Ghost_Guide |

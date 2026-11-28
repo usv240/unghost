@@ -25,21 +25,32 @@
 // Visitor-facing text never lives here: the build defines the copy from content/ (04:7.6,
 // 04:7.11). Every value enters the page with textContent or createElement, never as markup.
 import { EngineClient, type CheckOutcome } from "./engine/client";
-import type { ReplayManifest } from "./engine/recorded-lookup.js";
+import type { CheckResult } from "./engine/protocol.js";
+import { recordGap } from "./engine/record-gap.js";
+import { isRecordedLookup, type ReplayManifest } from "./engine/recorded-lookup.js";
 import type { ReplayHashes } from "./evidence/classify-ref.js";
 import type { PasteKey, PastedListing } from "./paste/reader.js";
-import { initialState, PASTED_ID, reduce, visibleStatus, type CardState, type CardView, type Command, type PageEvent, type PageState, type StateCopy } from "./state/machine.js";
+import { initialState, mb, PASTED_ID, reduce, visibleStatus, type CardState, type CardView, type Command, type PageEvent, type PageState, type StateCopy, type VisibleStatus } from "./state/machine.js";
 import { readPrefs, savePrefs, type Theme } from "./state/prefs.js";
 import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import type { ReportClipboard } from "./report/builder.js";
-import { renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
-import type { SiteContent } from "./ui/content.js";
-import { renderPasteBox } from "./ui/paste-box.js";
+import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
+import { fill, type SiteContent } from "./ui/content.js";
+import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
+import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states, report } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report, guide } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states };
+
+// The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
+// UNKNOWN card (04:10.12): the candidates line for an ambiguous result, else the unrecorded one.
+function unknownNext(result: CheckResult): string {
+  if (!isAmbiguous(result)) return guide.unknownUnrecorded.next;
+  const lines = guideFor({ state: "unknownCandidates" }, guide);
+  return lines.plain[lines.next]!;
+}
 
 // The report slot of every verdict card (task 4.2): the words of report.json and the browser's
 // clipboard, or null where the page has none (an insecure context or an old browser), so the
@@ -48,7 +59,7 @@ function clipboard(): ReportClipboard | null {
   const c = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   return c && typeof c.writeText === "function" ? c : null;
 }
-const REPORT: CardReport = { words: report, env: { clipboard: clipboard() } };
+const REPORT: CardReport = { words: report, env: { clipboard: clipboard() }, unknownNext };
 const PASTE_KEYS: readonly PasteKey[] = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"];
 
 // The clock source of the page. Only this file reads time, and only through a Clock; the reducer
@@ -186,9 +197,13 @@ function start(clock: Clock): void {
   retryLoad.setAttribute("data-action", "retry-load");
   failure.append(failureLines, retryLoad);
 
+  // The one Ghost_Guide of the page (task 5.2), filled once the demo files are read.
+  const guideSlot = document.createElement("div");
+  guideSlot.className = "guide-slot";
+
   const cardsList = document.createElement("div");
   cardsList.className = "cards";
-  section.append(heading, button, status, failure, cardsList);
+  section.append(heading, button, status, failure, guideSlot, cardsList);
   main.append(section);
 
   let dispatch: ((event: PageEvent) => readonly Command[]) | null = null;
@@ -218,6 +233,12 @@ function start(clock: Clock): void {
     let client: EngineClient | null = null;
     // Each engine load has its own generation; a message of an older load is ignored.
     let generation = 0;
+    // The Ghost_Guide (task 5.2): the card the visitor last met (its result landed, or focus
+    // moved into it, or "Skip" or "Go back to the candidates" was used on it), or the refused
+    // paste; and the NPI of each card's last candidate pick, for the 04:5.4 sentence.
+    let guideFocus: { readonly id: string; readonly candidates: boolean } | "paste" | null = null;
+    const picks = new Map<string, string>();
+    let guideShown = "";
 
     const place = (id: string, card: HTMLElement): void => {
       const old = cardEls.get(id);
@@ -345,6 +366,120 @@ function start(clock: Clock): void {
       }
     }
 
+    // The guide situation of one card, from the state's card and what the page shows on it; null
+    // when the card holds no verdict.
+    function cardSituation(id: string, candidatesShown: boolean): GuideSituation | null {
+      const card = id === PASTED_ID ? (state.pasted?.card ?? null) : (state.cards[id] ?? null);
+      if (card === null) return null;
+      if (card.kind === "checking") return { state: "checking" };
+      if (card.kind !== "verdict") return null;
+      // The ambiguous card is on the page: after "Skip" (04:5.5) or "Go back to the candidates".
+      if (candidatesShown || isAmbiguous(card.result)) return { state: "unknownCandidates" };
+      switch (cardState(card.result)) {
+        case "ghost":
+          return { state: "ghost" };
+        case "tombstone":
+          return { state: "ghostTombstone" };
+        case "likely-ghost":
+          return { state: "likelyGhost" };
+        case "records-match":
+          return { state: "recordsMatch" };
+        case "unknown": {
+          const npi = picks.get(id);
+          if (npi !== undefined && !isRecordedLookup(npi, replayManifest)) {
+            return { state: "unknownUnrecorded", sentence: fill(candidates.notRecorded, { npi }) };
+          }
+          const gap = recordGap(card.result, replayManifest);
+          if (gap !== null) {
+            return { state: "unknownUnrecorded", sentence: gap.kind === "npi" ? fill(paste.npiNotRecorded, { npi: gap.npi }) : paste.nameNotRecorded };
+          }
+          // No recorded request is missing, and still the records could not settle it.
+          return { state: "unknownUnrecorded", sentence: report.noReportUnknown };
+        }
+      }
+    }
+
+    // One guide for the page: the engine failure first, then a refused paste the visitor just
+    // made, the loading and checking states, the card the visitor last met, and else the first
+    // demo verdict or "not checked".
+    function guideSituation(v: VisibleStatus): GuideSituation {
+      if (v.name === "engine_failed") return { state: "engineFailed", message: [v.status, ...(v.failure ?? [])] };
+      const refusal = state.pasted?.refusal ?? null;
+      if (guideFocus === "paste" && refusal !== null) {
+        return refusal.code === "npiRefused"
+          ? { state: "pasteRefused", sentence: paste.npiRefused }
+          : { state: "invalidPaste", location: refusalText(refusal, paste) };
+      }
+      if (v.name === "checks_queued") return { state: "checksQueued", loaded: mb(state.loadedBytes), total: mb(state.totalBytes) };
+      if (v.name === "engine_loading") return { state: "engineLoading" };
+      if (v.name === "checking") return { state: "checking" };
+      if (guideFocus !== null && guideFocus !== "paste") {
+        const s = cardSituation(guideFocus.id, guideFocus.candidates);
+        if (s !== null) return s;
+      }
+      if (v.name === "verdicts") {
+        for (const id of state.order) {
+          const s = cardSituation(id, false);
+          if (s !== null) return s;
+        }
+      }
+      return { state: "notChecked" };
+    }
+
+    // Redrawn only when its lines change, so a clock tick rewrites nothing that stays the same.
+    function drawGuide(v: VisibleStatus): void {
+      const lines = guideFor(guideSituation(v), guide);
+      const key = JSON.stringify(lines);
+      if (key === guideShown) return;
+      guideShown = key;
+      guideSlot.replaceChildren(renderGuide(lines, document));
+    }
+
+    // What the guide follows from each event, before the page is drawn.
+    function followGuide(event: PageEvent): void {
+      switch (event.type) {
+        case "result":
+          guideFocus = { id: event.id, candidates: false };
+          break;
+        case "pick":
+          picks.set(event.id, event.npi);
+          break;
+        case "retryCheck":
+          picks.delete(event.id);
+          break;
+        case "checkPasted":
+          picks.delete(PASTED_ID);
+          guideFocus = event.outcome.code === "accepted" ? { id: PASTED_ID, candidates: false } : "paste";
+          break;
+        case "pasteCleared":
+          picks.delete(PASTED_ID);
+          if (guideFocus === "paste" || guideFocus?.id === PASTED_ID) guideFocus = null;
+          break;
+        default:
+          break;
+      }
+    }
+
+    // The card the visitor moves into, and "Skip" or "Go back to the candidates" on a card. The
+    // ambiguous card is the one that holds the candidates prompt.
+    const cardOf = (target: EventTarget | null): Element | null => (target instanceof Element ? target.closest("[data-listing-id]") : null);
+    main!.addEventListener("focusin", (event) => {
+      const card = cardOf(event.target);
+      const id = card?.getAttribute("data-listing-id");
+      if (!card || !id) return;
+      guideFocus = { id, candidates: card.querySelector('[data-field="candidates-prompt"]') !== null };
+      drawGuide(visibleStatus(state, COPY));
+    });
+    main!.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const action = target?.closest("[data-action]")?.getAttribute("data-action");
+      if (action !== "skip-candidates" && action !== "back-to-candidates") return;
+      const id = cardOf(target)?.getAttribute("data-listing-id");
+      if (!id) return;
+      guideFocus = { id, candidates: true };
+      drawGuide(visibleStatus(state, COPY));
+    });
+
     function render(previous: PageState | null): void {
       const v = visibleStatus(state, COPY);
       if (section.getAttribute("data-page-state") !== v.name) section.setAttribute("data-page-state", v.name);
@@ -396,12 +531,15 @@ function start(clock: Clock): void {
       if (previous === null ? stored.theme !== null : previous.theme !== state.theme) {
         document.documentElement.setAttribute("data-theme", state.theme);
       }
+
+      drawGuide(v);
     }
 
     function send(event: PageEvent): readonly Command[] {
       const previous = state;
       const t = reduce(previous, event);
       state = t.state;
+      followGuide(event);
       if (storage) savePrefs(previous, state, storage);
       if (previous.engine !== "failed" && state.engine === "failed") {
         // A failed or timed-out load: stop that worker; a retry starts a new one.

@@ -11,7 +11,9 @@
 // renderReasonPanel. Task 3.5: the panel is drawn by renderReasonPanelInView in the given view
 // (Simple when not given, which is renderReasonPanel's panel node for node). Task 4.2: when the
 // page passes `report`, the verdict card's last child is the [data-report-slot] element of
-// src/report/builder.ts; the report text is built only when its control is clicked.
+// src/report/builder.ts; the report text is built only when its control is clicked. Task 5.2:
+// for an UNKNOWN result, `report.unknownNext` gives the next step that follows the no-report
+// sentence (04:10.12).
 import type { CheckResult } from "../engine/protocol.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
 import { renderReportControl, type ReportEnv } from "../report/builder.js";
@@ -32,6 +34,9 @@ export type PendingStateName = "unchecked" | "checking";
 export interface CardReport {
   readonly words: ReportWords;
   readonly env: ReportEnv;
+  // The Ghost_Guide's next step for an UNKNOWN result, joined after the no-report sentence
+  // (04:10.12, task 5.2). Called only for an UNKNOWN result; without it the sentence stands alone.
+  readonly unknownNext?: (result: CheckResult) => string;
 }
 
 export function cardState(result: CheckResult): CardStateName {
@@ -171,6 +176,10 @@ export function renderCard(
   });
 
   card.append(listingBlock(doc, listing, content), "\n", verdict, "\n", toggle, "\n", drawnPanel);
-  if (report) card.append("\n", renderReportControl(result, { ui: content, report: report.words }, replayHashes, doc, report.env));
+  if (report) {
+    const next = result.label === "UNKNOWN" ? report.unknownNext?.(result) : undefined;
+    const words = next === undefined ? { ui: content, report: report.words } : { ui: content, report: report.words, unknownNext: next };
+    card.append("\n", renderReportControl(result, words, replayHashes, doc, report.env));
+  }
   return card;
 }

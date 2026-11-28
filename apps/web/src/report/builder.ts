@@ -20,7 +20,8 @@
 //   - RECORDS_MATCH: no control; one [data-field="no-report"] with `report.noReportRecordsMatch`
 //     (04:10.11);
 //   - UNKNOWN: no control; one [data-field="no-report"] whose text begins with
-//     `report.noReportUnknown`; the next step of 04:7.5 joins it in task 5.2 (04:10.12);
+//     `report.noReportUnknown`, followed by one space and `content.unknownNext`, the next step
+//     of 04:7.5, when the page gives it (04:10.12, task 5.2);
 //   - never a form, a link, a mailto: URL, a request or a new window (04:10.10).
 // The report is built only on a click, so before a click the slot holds the control or the
 // no-report sentence and nothing else. Every value enters as text (04:6.7).
@@ -32,6 +33,9 @@ import { citedDates, el, uiDate } from "../ui/reason-panel.js";
 export interface ReportContent {
   readonly ui: UiContent;
   readonly report: ReportWords;
+  // The Ghost_Guide's next step for this UNKNOWN result (04:7.5), which joins
+  // `report.noReportUnknown` after one space (04:10.12, task 5.2); the sentence alone when not given.
+  readonly unknownNext?: string;
 }
 
 // The part of the Clipboard API the slot uses; the page passes navigator.clipboard or null.
@@ -114,7 +118,8 @@ export function renderReportControl(
   slot.setAttribute("data-report-slot", "");
 
   if (result.label === "RECORDS_MATCH" || result.label === "UNKNOWN") {
-    const sentence = el(doc, "p", result.label === "RECORDS_MATCH" ? report.noReportRecordsMatch : report.noReportUnknown);
+    const unknown = content.unknownNext === undefined ? report.noReportUnknown : `${report.noReportUnknown} ${content.unknownNext}`;
+    const sentence = el(doc, "p", result.label === "RECORDS_MATCH" ? report.noReportRecordsMatch : unknown);
     sentence.setAttribute("data-field", "no-report");
     slot.append(sentence);
     return slot;

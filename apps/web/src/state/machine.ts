@@ -283,7 +283,8 @@ export function pageStateName(s: PageState): PageStateName {
 
 // MB in the progress sentence: bytes / 1,000,000 with one decimal place, as 15 MB is 15,000,000
 // bytes in the design's "Budgets".
-function mb(bytes: number): string {
+// Exported for the Ghost_Guide's checks queued line (task 5.2).
+export function mb(bytes: number): string {
   return (Math.max(0, bytes) / 1_000_000).toFixed(1);
 }
 

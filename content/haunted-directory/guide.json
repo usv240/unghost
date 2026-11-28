@@ -1,0 +1,51 @@
+{
+  "engineLoading": {
+    "playful": "Give me a moment, I am still waking up.",
+    "plain": "The checker is loading in your browser. Select Check the directory to queue the six checks."
+  },
+  "notChecked": {
+    "playful": "This directory has not been checked yet.",
+    "plain": "Select Check the directory to check the six listings against the public records, or paste your own below."
+  },
+  "checksQueued": {
+    "playful": "I will start as soon as the checker loads.",
+    "plain": "Your six checks are queued. Loading the checker: {loaded} of {total} MB.",
+    "next": "Stay on this page, and the checks start on their own."
+  },
+  "checking": {
+    "playful": "I am going through the records, one listing at a time.",
+    "plain": "The page checks the six listings one at a time. Read each card as its result appears."
+  },
+  "ghost": {
+    "playful": "The records say this listing is wrong.",
+    "plain": "Read the reasons, then copy the report for your insurer or state regulator."
+  },
+  "likelyGhost": {
+    "playful": "Several small things do not add up.",
+    "plain": "Read the reasons, then copy the report for your insurer or state regulator."
+  },
+  "recordsMatch": {
+    "playful": "The records agree with this listing.",
+    "plain": "Records cannot show that the office answers or takes new patients. Call the office and ask before you rely on it."
+  },
+  "unknownCandidates": {
+    "playful": "More than one registry record matches this name. I will not guess.",
+    "plain": "Pick the NPI that matches the listing, or skip it."
+  },
+  "unknownUnrecorded": {
+    "playful": "I have no record for this one.",
+    "next": "Check one of the six demo listings, or paste the example listing instead."
+  },
+  "invalidPaste": {
+    "playful": "That is not a listing I can read.",
+    "plain": "Paste the JSON form shown below."
+  },
+  "pasteRefused": {
+    "playful": "I only check synthetic listings.",
+    "next": "Paste a listing whose NPI starts with 3, like the example below."
+  },
+  "engineFailed": {
+    "playful": "I could not wake up the checker.",
+    "next": "Select Try loading the checker again."
+  }
+}

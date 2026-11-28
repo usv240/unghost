@@ -192,6 +192,8 @@ export interface SiteContent {
   readonly states: StateWords;
   // report.json (task 4.2).
   readonly report: ReportWords;
+  // guide.json (task 5.2).
+  readonly guide: GuideWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

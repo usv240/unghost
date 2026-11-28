@@ -66,8 +66,9 @@ function grouped(n: number): string {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-// The sentence for a refusal, its placeholders filled from the outcome's own data.
-function refusalText(outcome: Exclude<PasteOutcome, { code: "accepted" }>, words: PasteWords): string {
+// The sentence for a refusal, its placeholders filled from the outcome's own data. The page's
+// Ghost_Guide shows the same sentence as the location of 04:6.3 (task 5.2).
+export function refusalText(outcome: Exclude<PasteOutcome, { code: "accepted" }>, words: PasteWords): string {
   switch (outcome.code) {
     case "tooLarge":
       return fill(words.tooLarge, { bytes: grouped(outcome.bytes), limit: grouped(outcome.limit) });

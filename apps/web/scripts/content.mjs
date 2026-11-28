@@ -6,6 +6,7 @@
 // Task 3.5 added technical.json, the words of the Simple and Technical view, returned as
 // `ui.technical`.
 // Task 4.2 added report.json, the words of the report of requirement 10, returned as `report`.
+// Task 5.2 added guide.json, the Ghost_Guide lines of 04:7.5, returned as `guide`.
 //
 // The spec 02 value sets are read from the engine's own source, so a new signal, status, source
 // or label in spec 02 fails this build until content/ has words for it:
@@ -240,6 +241,60 @@ async function loadReport(repoRoot, data) {
   return Object.fromEntries(REPORT_KEYS.map((k) => [k, data[k]]));
 }
 
+// guide.json (task 5.2): the Ghost_Guide lines of 04:7.5, the GuideWords of src/ui/content.ts.
+// Every entry required with exactly its fields, each non-empty; checksQueued.plain holds {loaded}
+// and {total}, and no other line holds a placeholder; each `next` is exactly one sentence
+// (04:7.1), as is the last sentence of each content plain line, which the guide shows as the
+// next step.
+const GUIDE_FIELDS = {
+  engineLoading: ["playful", "plain"],
+  notChecked: ["playful", "plain"],
+  checksQueued: ["playful", "plain", "next"],
+  checking: ["playful", "plain"],
+  ghost: ["playful", "plain"],
+  likelyGhost: ["playful", "plain"],
+  recordsMatch: ["playful", "plain"],
+  unknownCandidates: ["playful", "plain"],
+  unknownUnrecorded: ["playful", "next"],
+  invalidPaste: ["playful", "plain"],
+  pasteRefused: ["playful", "next"],
+  engineFailed: ["playful", "next"],
+};
+
+const oneSentence = (s) => s.trim() === s && /[.?]$/.test(s) && !/[.?]\s/.test(s);
+
+function loadGuide(data) {
+  const problems = [];
+  for (const [state, fields] of Object.entries(GUIDE_FIELDS)) {
+    const entry = data[state];
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      problems.push(`no entry for "${state}"`);
+      continue;
+    }
+    for (const field of fields) {
+      const v = entry[field];
+      const path = `${state}.${field}`;
+      if (!nonEmpty(v)) {
+        problems.push(`no entry for "${path}"`);
+        continue;
+      }
+      const placeholders = [...v.matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).sort();
+      const wanted = path === "checksQueued.plain" ? ["loaded", "total"] : [];
+      if (placeholders.join(",") !== wanted.join(",")) {
+        problems.push(wanted.length ? `"${path}" must hold the placeholders {loaded} and {total}, once each` : `"${path}" must hold no placeholder`);
+      }
+      if (field === "next" && !oneSentence(v)) problems.push(`"${path}" must be exactly one sentence`);
+      if (field === "plain" && state !== "checksQueued" && !oneSentence(v.split(/(?<=[.?]) /).pop())) {
+        problems.push(`the last sentence of "${path}" must be exactly one sentence`);
+      }
+    }
+    for (const k of Object.keys(entry)) if (!fields.includes(k)) problems.push(`"${state}.${k}" is not a guide field`);
+  }
+  for (const k of Object.keys(data)) if (!Object.hasOwn(GUIDE_FIELDS, k)) problems.push(`"${k}" is not a guide entry`);
+  if (problems.length) throw new Error(`content/haunted-directory/guide.json: ${problems.join("; ")}`);
+  return Object.fromEntries(Object.entries(GUIDE_FIELDS).map(([state, fields]) => [state, Object.fromEntries(fields.map((f) => [f, data[state][f]]))]));
+}
+
 export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
   const spec02 = await spec02Values(repoRoot);
   const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);
@@ -256,6 +311,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const states = loadStates(await readObject(contentDir, "states.json"));
   const technical = loadTechnical(await readObject(contentDir, "technical.json"));
   const report = await loadReport(repoRoot, await readObject(contentDir, "report.json"));
+  const guide = loadGuide(await readObject(contentDir, "guide.json"));
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -303,6 +359,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
     },
     states,
     report,
+    guide,
     candidates: {
       prompt: s("candidates.prompt"),
       pick: s("candidates.pick"),

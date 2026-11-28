@@ -1,6 +1,7 @@
-// The Ghost_Guide (spec 04, design "Ghost guide", 04:7.1 to 04:7.5). Stub of task 5.1; task 5.2
-// implements it. Every line comes from content/haunted-directory/guide.json (GuideWords) or is a
-// sentence the page already shows, passed in by the caller; this file holds no visitor-facing text.
+// The Ghost_Guide (spec 04, design "Ghost guide", 04:7.1 to 04:7.5). Task 5.1 wrote the contract
+// and the tests; task 5.2 implements it. Every line comes from content/haunted-directory/guide.json
+// (GuideWords) or is a sentence the page already shows, passed in by the caller; this file holds
+// no visitor-facing text.
 //
 // Contract, fixed by properties/04-haunted-directory/guide.test.ts (P4.10) and
 // apps/web/test/guide.test.ts:
@@ -21,7 +22,11 @@
 //     when there is a playful line) and `[data-guide-line="plain"]`, neither hidden; the plain line
 //     holds exactly one `[data-guide-next]`, whose text is plain[next]. Text is set with
 //     textContent only.
-import type { GuideWords } from "./content.js";
+//
+// Where a content plain line holds more than one sentence, it is split at each sentence end (a
+// full stop or question mark and one space), so the join gives the line back exactly, and its
+// last sentence is the next step. Empty parts passed in by the caller are dropped.
+import { fill, type GuideWords } from "./content.js";
 
 export type GuideSituation =
   | { readonly state: "engineLoading" }
@@ -46,14 +51,79 @@ export interface GuideLines {
   readonly next: number;
 }
 
+// A content line split into its sentences; join(" ") gives it back.
+function sentences(line: string): string[] {
+  return line.split(/(?<=[.?]) /);
+}
+
+const present = (parts: readonly string[]): string[] => parts.filter((p) => p !== "");
+
+// The plain line is `before`, then the next step, then `after`.
+function withNext(playful: string, before: readonly string[], next: string, after: readonly string[] = []): GuideLines {
+  const head = present(before);
+  return { playful, plain: [...head, next, ...present(after)], next: head.length };
+}
+
+// A content-only plain line: its last sentence is the next step.
+function fromContent(entry: { readonly playful: string; readonly plain: string }, after: readonly string[] = []): GuideLines {
+  const parts = sentences(entry.plain);
+  const next = parts.pop() ?? entry.plain;
+  return withNext(entry.playful, parts, next, after);
+}
+
 export function guideFor(situation: GuideSituation, words: GuideWords): GuideLines {
-  void situation;
-  void words;
-  throw new Error("NotImplemented");
+  switch (situation.state) {
+    case "engineLoading":
+    case "notChecked":
+    case "checking":
+    case "ghost":
+    case "likelyGhost":
+    case "recordsMatch":
+    case "unknownCandidates":
+      return fromContent(words[situation.state]);
+    case "ghostTombstone":
+      return fromContent(words.ghost);
+    case "checksQueued": {
+      const entry = words.checksQueued;
+      return withNext(entry.playful, [fill(entry.plain, { loaded: situation.loaded, total: situation.total })], entry.next);
+    }
+    case "invalidPaste":
+      return fromContent(words.invalidPaste, [situation.location]);
+    case "unknownUnrecorded":
+      return withNext(words.unknownUnrecorded.playful, [situation.sentence], words.unknownUnrecorded.next);
+    case "pasteRefused":
+      return withNext(words.pasteRefused.playful, [situation.sentence], words.pasteRefused.next);
+    case "engineFailed":
+      return withNext(words.engineFailed.playful, situation.message, words.engineFailed.next);
+  }
 }
 
 export function renderGuide(lines: GuideLines, doc: Document): HTMLElement {
-  void lines;
-  void doc;
-  throw new Error("NotImplemented");
+  const root = doc.createElement("div");
+  root.className = "guide";
+  root.setAttribute("data-guide", "");
+  if (lines.playful !== null) {
+    const playful = doc.createElement("p");
+    playful.className = "guide-playful";
+    playful.setAttribute("data-guide-line", "playful");
+    playful.textContent = lines.playful;
+    root.append(playful);
+  }
+  const plain = doc.createElement("p");
+  plain.className = "guide-plain";
+  plain.setAttribute("data-guide-line", "plain");
+  lines.plain.forEach((part, i) => {
+    if (i > 0) plain.append(doc.createTextNode(" "));
+    if (i === lines.next) {
+      const next = doc.createElement("span");
+      next.className = "guide-next";
+      next.setAttribute("data-guide-next", "");
+      next.textContent = part;
+      plain.append(next);
+    } else {
+      plain.append(doc.createTextNode(part));
+    }
+  });
+  root.append(plain);
+  return root;
 }
