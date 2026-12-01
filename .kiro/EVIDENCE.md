@@ -139,3 +139,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-01T15:42:40Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.2` | Task 6.2 done: Write the failing style, motion and epitaph tests |
 | 2026-12-01T15:54:01Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.3` | Task 6.3 done: Tokens, themes and layout |
 | 2026-12-01T15:54:01Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.4` | Task 6.4 done: Card states, the tombstone and the signature moment |
+| 2026-12-01T16:03:28Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6` | Task 6 done: The visual style and the signature moment (Needed for Dec 4) |
