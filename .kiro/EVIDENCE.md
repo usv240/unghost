@@ -144,3 +144,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-01T16:55:12Z | pbt-failure | `P4.11 P4.11 / Validates: 04:2.7, 04:4.13 / A date renders in the UI date form (ci profile, 200 runs)` | P4.11 failed at 072faf9+dirty with counterexample Test timed out in 5000ms. If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".; no issue opened (no GitHub remote yet). |
 | 2026-12-01T16:58:31Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.5` | Task 6.5 done: Design review fixes |
 | 2026-12-01T16:59:01Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6` | Task 6 done: The visual style and the signature moment (Needed for Dec 4) |
+| 2026-12-01T17:01:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.1` | Task 10.1 done: Write the failing gate tests |

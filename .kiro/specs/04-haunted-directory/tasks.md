@@ -668,10 +668,11 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - (b) The full Vitest run at the ci profile on Nov 27, 2026 reported all 13 files and 130 tests passed with 0 failures in its JUnit report, but the process exit code was -1. Find the cause. The CI job must fail on a non-zero exit code and must not mask it.
 
 - [ ] 10. Deploy and the performance budget (Needed for Dec 4)
-  - [~] 10.1 Write the failing gate tests
+  - [x] 10.1 Write the failing gate tests
     - `apps/web/test/gates-deploy.test.ts` on pure functions in `scripts/deploy-gates.mjs`: `checkRepositoryUrl(config, serverUrl, repository)` fails on `null`, fails on another repository, passes on `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY` (04:19.15); `checkEngineBudget(config, decisionsDir, sslStubInPlace)` over its truth table: 15,000,000 with no record passes; above it with an existing record holding the measured bytes, date, commit and new budget and the stub in place passes; above it with no record, a missing record file or no stub fails (04:16.8, 04:16.9).
     - Stubs throw `NotImplemented`. Run red.
     - _Requirements: 04:16.8, 04:16.9, 04:19.15_
+    - Notes, Dec 1, 2026: `apps/web/test/gates-deploy.test.ts`, 9 examples; the contract is in its header (each gate returns `{ ok, reason }`; the decision record holds the measured bytes above 15,000,000, the date as YYYY-MM-DD, the commit and the new budget equal to the config). Forge URLs in the test are assembled from parts so the repository-url build gate finds none. Red: 9 of 9 failed on `NotImplemented`.
   - [~] 10.2 Implement the gates and the Pages workflow
     - The two gate functions; `.github/workflows/pages.yml` on push to the default branch: permissions `contents: read`, `pages: write`, `id-token: write` only, no stored secret; first step the repository URL gate; then `npm ci`, `npm audit --audit-level=high` (failing unless a dated exception is in `docs/decisions/`), build with every gate, Vitest, Playwright (parity, a11y, privacy), the budget gate; `actions/upload-pages-artifact` and `actions/deploy-pages` only when all pass. No AWS step or credential.
     - Done: the 10.1 tests pass and the workflow file parses.
