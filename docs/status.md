@@ -24,4 +24,4 @@ Live check (task 8, rerun in task 9): one real directory listing, checked by NPI
 1. Spec 03, screenshots or pasted text into a listing (the scope note in spec 02).
 2. Then 04 haunted directory with a live URL, 05 one-issuer audit, 06 letters, 07 one recorded call (decision 0002).
 
-Open items: whether to accept the AMA/NUCC permission form before a hosted demo; ruff is pinned (0.16.4) but not a required lint, with 8 older findings in `properties/02-ghost-check/`.
+Open items: whether to accept the AMA/NUCC permission form before a hosted demo; ruff is pinned (0.16.4) but not a required lint; `uv run ruff check properties/02-ghost-check` is clean (7 unused names prefixed with `_`, one condition returned directly).

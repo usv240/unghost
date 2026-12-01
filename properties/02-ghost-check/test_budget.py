@@ -91,7 +91,7 @@ def test_p2_15_a_retry_after_longer_than_the_time_left_ends_the_lookup_without_w
 
 def test_p2_15_a_retry_after_within_the_budget_is_honored():
     body = api_body([nppes_record(NPI, first="Ana", last="Lee")])
-    tmp, clock, transport, client = make([(0.0, status(URL, 429, {"retry-after": "4"})), (0.0, ok(URL, body))])
+    tmp, _clock, transport, client = make([(0.0, status(URL, 429, {"retry-after": "4"})), (0.0, ok(URL, body))])
     try:
         outcome = client.lookup(NPI)
         assert outcome.status == "active" and transport.starts[1] - transport.starts[0] >= 4.0
@@ -152,7 +152,7 @@ def test_p2_15_one_request_in_flight_across_threads():
 def test_the_lookup_request_url_is_the_documented_form():
     """02:2.1"""
     assert lookup_url(NPI) == URL
-    tmp, clock, transport, client = make(api=FakeApi([]))
+    tmp, _clock, transport, client = make(api=FakeApi([]))
     try:
         assert client.lookup(NPI).status == "empty" and transport.urls == [URL]
     finally:
@@ -162,7 +162,7 @@ def test_the_lookup_request_url_is_the_documented_form():
 def test_an_unexpected_body_is_a_failed_lookup_but_is_still_stored():
     """02:2.4, 02:2.5"""
     for body in (b"<html>busy</html>", json.dumps({"Errors": [{"description": "x"}]}).encode(), b'{"result_count": "1", "results": []}'):
-        tmp, clock, transport, client = make([(0.0, ok(URL, body))])
+        tmp, _clock, _transport, client = make([(0.0, ok(URL, body))])
         try:
             outcome = client.lookup(NPI)
             assert (outcome.status, outcome.error_class) == ("failed", "UNEXPECTED_RESPONSE")
@@ -174,7 +174,7 @@ def test_an_unexpected_body_is_a_failed_lookup_but_is_still_stored():
 def test_a_body_is_stored_content_addressed_and_listed_as_new():
     """02:2.5"""
     body = api_body([nppes_record(NPI, first="Ana", last="Lee")])
-    tmp, clock, transport, client = make([(0.0, ok(URL, body))])
+    tmp, _clock, _transport, client = make([(0.0, ok(URL, body))])
     try:
         outcome = client.lookup(NPI)
         assert outcome.ref["sha256"] in outcome.ref["key"] and client.store.get(outcome.ref["key"])[0] == body
@@ -187,7 +187,7 @@ def test_a_body_is_stored_content_addressed_and_listed_as_new():
 def test_p2_15_two_different_requests_start_at_least_a_second_apart():
     """P2.15 | Validates: 02:2.3 | The spacing holds between requests, not only between retries."""
     api = FakeApi([nppes_record(NPI, first="Ana", last="Lee"), nppes_record("1234567801", first="Bo", last="Park")])
-    tmp, clock, transport, client = make(api=api)
+    tmp, _clock, transport, client = make(api=api)
     try:
         client.lookup(NPI)
         client.lookup("1234567801")

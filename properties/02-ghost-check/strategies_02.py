@@ -184,9 +184,8 @@ class FakeApi:
             return False
         if "postal_code" in query and not any(a["postal_code"][:5] == query["postal_code"][:5] for a in locations):
             return False
-        if "taxonomy_description" in query and not any(query["taxonomy_description"].casefold() in t["desc"].casefold() for t in record["taxonomies"]):
-            return False
-        return True
+        return "taxonomy_description" not in query or any(
+            query["taxonomy_description"].casefold() in t["desc"].casefold() for t in record["taxonomies"])
 
 
 class FakeTransport:
