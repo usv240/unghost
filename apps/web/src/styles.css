@@ -1,4 +1,9 @@
-/* Haunted Directory styles (spec 04). Readable only: the tokens and the visual style arrive in task 6. */
+/* Haunted Directory styles (spec 04 tasks 6.3 and 6.4). Rules only: every colour, the radius and
+   every motion value come from src/styles/tokens.css, which the build puts first in
+   dist/styles.css. apps/web/test/style-lint.test.ts holds this file to design-system.md.
+   Type scale, five sizes per page: display (h1) 34px on a phone and 48px from 768px, section
+   heading (h2) 26px, card heading (h3) 20px, body 17px, small 14px. */
+
 /* Source Sans 3, the upstream variable upright file, served from the own origin (04:17.4). */
 @font-face {
   font-family: "Source Sans 3";
@@ -7,24 +12,367 @@
   font-style: normal;
   font-display: swap;
 }
+
 :root {
-  color-scheme: light dark;
-  font-family: "Source Sans 3", system-ui, sans-serif;
-  line-height: 1.5;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
 }
 
 body {
-  margin: 0 16px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  body {
+    padding: 0 24px;
+  }
+}
+
+@media (min-width: 1280px) {
+  body {
+    padding: 0 32px;
+  }
 }
 
 main {
-  max-width: 72ch;
+  max-width: 960px;
   margin: 0 auto;
+  padding-bottom: 96px;
 }
 
 [hidden] {
   display: none;
 }
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+@media (min-width: 768px) {
+  h1 {
+    font-size: 48px;
+  }
+}
+
+p {
+  margin: 0 0 8px;
+  max-width: 70ch;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Every control: a step in tone, square, at least 44 by 44 px (04:14.5). */
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+/* The one primary action, "Check the directory": the only fill of --accent (04:4.10). */
+.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover {
+    background: var(--surface);
+  }
+
+  .primary:hover {
+    background: var(--accent);
+  }
+}
+
+/* A control that needs the engine and cannot work yet stays visible, with its reason as text
+   beside it; the reason, not the look, says why (task 3.4). */
+button[aria-disabled="true"] {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+/* The focus ring: 2px at a 2px offset (design-system.md, 04:14.2). */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* Small text: notes, codes, hashes, sources and dates. */
+.label-code,
+.hash,
+.commit,
+.technical,
+.notes,
+.stitched-note,
+.stitched-kind,
+.citation,
+.check-paste-reason,
+.retry-check-reason,
+[data-field="source"],
+[data-field="source-date"],
+[data-field="no-record"],
+[data-field="fired-count"] {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.label-code,
+.notes,
+.stitched-note,
+.stitched-kind,
+.check-paste-reason,
+.retry-check-reason,
+[data-field="source"],
+[data-field="source-date"],
+[data-field="no-record"] {
+  color: var(--ink-muted);
+}
+
+.hash,
+.commit {
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- page controls and sections */
+
+.page-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 16px 0;
+}
+
+.first-screen {
+  padding-top: 32px;
+}
+
+.first-screen h1 {
+  margin: 0 0 16px;
+  max-width: 16ch;
+}
+
+.statement {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.first-screen .primary {
+  margin: 16px 0 32px;
+}
+
+.numbers {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.number-value {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.directory,
+.paste,
+.stitched {
+  margin-top: 64px;
+}
+
+@media (min-width: 768px) {
+  .directory,
+  .paste,
+  .stitched {
+    margin-top: 120px;
+  }
+
+  .numbers {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+.directory h2 {
+  margin-bottom: 16px;
+  scroll-margin-top: 16px;
+}
+
+.progress,
+.engine-progress {
+  margin: 8px 0;
+}
+
+.engine-failure {
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--surface-2);
+}
+
+.engine-failure p {
+  margin: 0 0 4px;
+}
+
+.guide-slot {
+  margin: 16px 0;
+}
+
+.guide {
+  padding: 16px;
+  background: var(--surface);
+}
+
+.guide p {
+  margin: 0;
+}
+
+.guide-playful {
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- InfoDots */
+
+.infodot-wrap {
+  position: relative;
+}
+
+/* The 16px circled "i" is an SVG drawn by the build (scripts/landing.mjs); the button around it is
+   the 44px target, pulled into the line by negative margins so the text does not move. */
+button.infodot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 44px;
+  height: 44px;
+  margin: -14px -12px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  cursor: help;
+}
+
+button.infodot svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.infodot:hover {
+    background: transparent;
+  }
+}
+
+.infodot-tip {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 32px));
+  padding: 8px 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.infodot-tip > span {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- the directory cards */
 
 .cards {
   display: grid;
@@ -32,33 +380,183 @@ main {
   margin-top: 24px;
 }
 
+/* The card surface is .card::before, so translucency, blur and drift apply to the surface only
+   and the text above it keeps its full contrast (04:4.8, 04:14.7). */
+.card {
+  position: relative;
+  isolation: isolate;
+  padding: 24px;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 .card p,
 .card h3 {
   margin: 0 0 4px;
 }
 
-.verdict,
-.card-status {
-  margin-top: 8px;
+.listing h3 {
+  margin-bottom: 8px;
 }
 
-.hash {
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
+.verdict,
+.card-status {
+  margin-top: 16px;
+}
+
+.verdict [data-field="label"] strong {
+  font-size: 20px;
+}
+
+.verdict [data-field="score"] {
+  font-weight: 600;
+}
+
+.fired {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.card [data-action="toggle-reasons"] {
+  margin-top: 16px;
+}
+
+/* On a card surface a control steps back to the ground tone, so it stands apart from the surface
+   in both themes. */
+.card button {
+  background: var(--ground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card button:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* The figure of a ghost or a tombstone: drawn in code, beside the card's heading. The drawing is
+   decorative; the figure's text alternative carries the verdict (04:14.8). */
+.card-figure {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 40px;
+  height: 48px;
+}
+
+.card-figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--surface-2);
+  stroke: var(--ink-muted);
+  stroke-width: 2;
+}
+
+.card[data-card-state="ghost"] .listing,
+.card[data-card-state="tombstone"] .listing {
+  padding-right: 56px;
+}
+
+.epitaph {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+/* The unknown state: one step in tone, opaque and still. */
+.card[data-card-state="unknown"]::before {
+  background: var(--surface-2);
+}
+
+/* Likely ghost: less translucent than a ghost, still. */
+.card[data-card-state="likely-ghost"]::before {
+  opacity: 0.7;
+}
+
+/* Ghost and tombstone: translucent with a 2px blur, the end state of the signature move. */
+.card[data-card-state="ghost"]::before,
+.card[data-card-state="tombstone"]::before {
+  opacity: 0.45;
+  filter: blur(2px);
+}
+
+/* The tombstone: square cut shoulders, no curve (--radius stays 0). */
+.card[data-card-state="tombstone"]::before {
+  clip-path: polygon(0 24px, 24px 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+}
+
+/* The signature move (design-system.md, 04:4.11): a ghost card stays solid while an earlier card
+   fades, then fades in 400ms from solid and sharp to its end state. */
+.card[data-fade="pending"]::before {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.card[data-fade="running"]::before {
+  animation: ghost-fade 400ms var(--ease-in-out) both;
+}
+
+/* Only the ghost drifts, a few pixels, once its fade is done. */
+.card[data-card-state="ghost"][data-fade="done"]::before,
+.card[data-card-state="ghost"]:not([data-fade])::before {
+  animation: ghost-drift 6s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes ghost-fade {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes ghost-drift {
+  from {
+    transform: translate(0, 0);
+  }
+
+  to {
+    transform: translate(4px, -3px);
+  }
+}
+
+/* ---------------------------------------------------------------- the reason panel */
+
+.reason-panel {
+  margin-top: 16px;
 }
 
 .reasons {
+  margin: 0;
   padding-left: 20px;
 }
 
 .reason {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
-/* Task 3.5: the Technical view rows. Raw values (keys, hashes, URLs) wrap anywhere so a long one
-   never scrolls the page sideways. */
-.page-controls {
-  margin: 8px 0 16px;
+.reason-head {
+  font-weight: 600;
+}
+
+.reason-head [data-field="status"],
+.reason-head [data-field="points"] {
+  font-weight: 400;
+}
+
+.evidence {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.notes {
+  margin: 8px 0 0;
+  padding-left: 20px;
 }
 
 .technical {
@@ -73,72 +571,29 @@ main {
 
 .technical dd {
   margin-left: 16px;
-  font-variant-numeric: tabular-nums;
 }
 
-button {
-  min-height: 44px;
-  font: inherit;
+/* ---------------------------------------------------------------- candidates and the report */
+
+.candidates {
+  margin-top: 16px;
 }
 
-/* Task 3.4: a control that needs the engine and cannot work yet stays visible, with its reason
-   as text beside it; the reason, not the look, says why. */
-button[aria-disabled="true"] {
-  cursor: not-allowed;
+.candidate-list {
+  margin: 8px 0;
+  padding-left: 20px;
 }
 
-.engine-failure {
-  margin-top: 8px;
+.candidate-list li {
+  margin-bottom: 8px;
 }
 
-.engine-failure p {
-  margin: 0 0 4px;
+.candidate-list button {
+  margin-top: 4px;
 }
 
-/* The paste box (task 3.2): the field and the example side by side where they fit. */
-.paste {
-  margin-top: 64px;
-}
-
-.paste-layout {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 24px;
-  align-items: start;
-}
-
-.paste-entry label {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.paste-entry textarea {
-  box-sizing: border-box;
-  width: 100%;
-  font: inherit;
-}
-
-.paste-example {
-  margin: 0;
-}
-
-.paste-example pre {
-  margin: 4px 0 0;
-  overflow-x: auto;
-}
-
-.paste-actions {
-  margin-top: 12px;
-}
-
-.pasted-slot {
-  margin-top: 24px;
-}
-
-/* Task 4.2: the report slot of a verdict card. The fallback text area is read-only and stays
-   selectable, at the card's full width. */
 .report-slot {
-  margin-top: 8px;
+  margin-top: 16px;
 }
 
 .report-fallback span {
@@ -146,100 +601,74 @@ button[aria-disabled="true"] {
   margin: 8px 0 4px;
 }
 
-.report-fallback textarea {
-  box-sizing: border-box;
-  width: 100%;
+/* ---------------------------------------------------------------- the paste box */
+
+.paste h2 {
+  margin-bottom: 16px;
+}
+
+.paste-layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+/* A grid item may shrink below its content, so the long example line scrolls inside its block
+   instead of widening the page (04:14.10). */
+.paste-layout > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .paste-layout {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.paste-entry label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.paste-example {
+  margin: 0;
+}
+
+/* A real code block, the one place for a monospace face (design-system.md, "Type"). */
+.paste-example pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--surface);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.paste-example code {
   font: inherit;
 }
 
-/* Task 5.4: the first screen, its InfoDots and the stitched strip. Readable only; task 6 sets
-   the tokens and the visual style. */
-.first-screen h1 {
-  margin: 16px 0 12px;
-  line-height: 1.05;
+.paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
-.first-screen p {
-  margin: 0 0 12px;
+.pasted-slot {
+  margin-top: 24px;
 }
 
-.numbers {
-  list-style: none;
-  margin: 24px 0 8px;
-  padding: 0;
-}
+/* ---------------------------------------------------------------- the stitched strip */
 
-.numbers li {
-  margin-bottom: 8px;
-}
-
-.number-value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.directory h2 {
-  scroll-margin-top: 16px;
-}
-
-.infodot-wrap {
-  position: relative;
-}
-
-/* A 16 px circled "i" drawn by CSS (the glyph is not page copy), with a 44 px touch target. */
-button.infodot {
-  position: relative;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  margin: 0 2px;
-  padding: 0;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  font-size: 11px;
-  line-height: 1;
-  vertical-align: middle;
-  cursor: help;
-}
-
-button.infodot::before {
-  content: "i";
-  font-weight: 700;
-}
-
-button.infodot::after {
-  content: "";
-  position: absolute;
-  inset: -14px;
-}
-
-.infodot-tip {
-  position: absolute;
-  z-index: 1;
-  top: calc(100% + 8px);
-  left: 0;
-  width: max-content;
-  max-width: min(20rem, calc(100vw - 32px));
-  padding: 8px 12px;
-  background: Canvas;
-  color: CanvasText;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.infodot-tip > span {
-  display: block;
-}
-
-.stitched {
-  margin-top: 64px;
+.stitched h2 {
+  margin-bottom: 16px;
 }
 
 .stitched-items {
+  margin: 0;
   padding-left: 20px;
 }
 
@@ -251,6 +680,25 @@ button.infodot::after {
   font-weight: 700;
 }
 
-.commit {
-  overflow-wrap: anywhere;
+/* ---------------------------------------------------------------- reduced motion */
+
+/* No drift, fade, blur or press scale; every end state at once, with its opacity kept
+   (design-system.md, "Signature move", 04:4.17, 04:14.6). Last in the file, so it wins over the
+   state rules of the same specificity. */
+@media (prefers-reduced-motion: reduce) {
+  .card::before,
+  .card[data-card-state][data-fade]::before,
+  .card[data-card-state]:not([data-fade])::before {
+    animation: none;
+    transition: none;
+    filter: none;
+  }
+
+  button {
+    transition: none;
+  }
+
+  button:active {
+    transform: none;
+  }
 }

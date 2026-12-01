@@ -427,7 +427,10 @@ test.describe("layout (04:14.5, 04:14.10, design-system.md)", () => {
         const el = document.activeElement;
         if (!el || el === document.body) return null;
         const cs = getComputedStyle(el);
-        return { key: `${el.tagName}|${el.getAttribute("data-action") ?? ""}|${el.id}|${(el.textContent ?? "").trim().slice(0, 20)}|${Math.round(el.getBoundingClientRect().top + window.scrollY)}`, style: cs.outlineStyle, width: cs.outlineWidth, offset: cs.outlineOffset, color: cs.outlineColor };
+        // Two InfoDots on one line differ only by their name and their left edge.
+        const r = el.getBoundingClientRect();
+        const name = el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().slice(0, 20);
+        return { key: `${el.tagName}|${el.getAttribute("data-action") ?? ""}|${el.id}|${name}|${Math.round(r.top + window.scrollY)}|${Math.round(r.left)}`, style: cs.outlineStyle, width: cs.outlineWidth, offset: cs.outlineOffset, color: cs.outlineColor };
       });
       if (ring === null) continue;
       if (seen.has(ring.key)) break;

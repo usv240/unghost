@@ -20,6 +20,7 @@ import { renderReportControl, type ReportEnv } from "../report/builder.js";
 import type { View } from "../state/prefs.js";
 import { fill, type ReportWords, type UiContent } from "./content.js";
 import { formatUiDate } from "./date.js";
+import { epitaph } from "./epitaph.js";
 import { el } from "./reason-panel.js";
 import { renderReasonPanelInView } from "./technical-view.js";
 
@@ -94,6 +95,32 @@ function listingBlock(doc: Document, listing: Readonly<Record<string, unknown>>,
   return block;
 }
 
+// Task 6.4: the ghost and tombstone figures, drawn in code (design-system.md, "Imagery"). The
+// drawing is decorative; the figure element carries the verdict as its text alternative (04:14.8).
+const SVG_NS = "http://www.w3.org/2000/svg";
+const FIGURE_PATHS: Readonly<Record<"ghost" | "tombstone", string>> = {
+  ghost: "M4 46V20a16 16 0 0 1 32 0v26l-5-4-5 4-5-4-5 4-5-4-5 4zM14 18h4v6h-4zM22 18h4v6h-4z",
+  tombstone: "M4 46V12l8-8h16l8 8v34zM18 12h4v8h6v4h-6v12h-4V24h-6v-4h6z",
+};
+
+function figure(doc: Document, kind: "ghost" | "tombstone", alt: string): HTMLElement {
+  const box = el(doc, "div");
+  box.className = "card-figure";
+  box.setAttribute("data-figure", kind);
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", alt);
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 40 48");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = doc.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", FIGURE_PATHS[kind]);
+  path.setAttribute("fill-rule", "evenodd");
+  svg.append(path);
+  box.append(svg);
+  return box;
+}
+
 function cardElement(doc: Document, listingId: string, state: string): HTMLElement {
   const card = el(doc, "article");
   card.className = "card";
@@ -131,7 +158,8 @@ export function renderCard(
   // renderReportControl; when not, the card is drawn without it.
   report?: CardReport,
 ): HTMLElement {
-  const card = cardElement(doc, listingId, cardState(result));
+  const state = cardState(result);
+  const card = cardElement(doc, listingId, state);
   const verdict = el(doc, "div");
   verdict.className = "verdict";
 
@@ -174,6 +202,25 @@ export function renderCard(
     toggle.setAttribute("aria-expanded", String(open));
     toggle.textContent = open ? content.card.hideReasons : content.card.showReasons;
   });
+
+  // Task 6.4: the tombstone's epitaph (04:4.3, 04:4.12 to 04:4.14) and the figure of a GHOST card
+  // (04:14.8). The epitaph comes from the first fired npi_deactivated reason only.
+  let figureEl: HTMLElement | null = null;
+  if (state === "tombstone") {
+    const deactivated = result.reasons.find((r) => r.signal === "npi_deactivated" && r.status === "fired");
+    const words = content.card.epitaph;
+    const text = deactivated && words ? epitaph(deactivated, words, content.months) : null;
+    if (text !== null) {
+      const line = el(doc, "p", text);
+      line.className = "epitaph";
+      line.setAttribute("data-field", "epitaph");
+      verdict.append("\n", line);
+    }
+    figureEl = figure(doc, "tombstone", text === null ? content.labels.GHOST : `${content.labels.GHOST}. ${text}`);
+  } else if (state === "ghost") {
+    figureEl = figure(doc, "ghost", content.labels.GHOST);
+  }
+  if (figureEl) card.append(figureEl);
 
   card.append(listingBlock(doc, listing, content), "\n", verdict, "\n", toggle, "\n", drawnPanel);
   if (report) {

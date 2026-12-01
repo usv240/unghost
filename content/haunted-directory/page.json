@@ -2,6 +2,7 @@
   "title": "Unghost: find ghost therapist listings",
   "h1": "Find ghost therapist listings",
   "checkDirectory": "Check the directory",
+  "themeToggle": "Dark theme",
   "cardsHeading": "The demo directory",
   "progress": "Checked {n} of {total} listings",
   "notChecked": "Not checked yet",
@@ -21,7 +22,11 @@
     },
     "showReasons": "Show the reasons",
     "hideReasons": "Hide the reasons",
-    "noNpi": "No NPI shown"
+    "noNpi": "No NPI shown",
+    "epitaph": {
+      "undated": "Deactivated, per the CMS Deactivation File. Still listed.",
+      "dated": "Deactivated {date}, per the CMS Deactivation File. Still listed."
+    }
   },
   "candidates": {
     "prompt": "{total} candidates, pick or skip",

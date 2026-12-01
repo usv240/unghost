@@ -1,0 +1,61 @@
+/* Haunted Directory tokens (spec 04 task 6.3). The design-system tokens of
+   .kiro/steering/design-system.md with its values, and the seven tokens spec 04 sets: --surface,
+   --surface-2, --ink-muted, --ok, --warn, --bad and --focus. Measured contrast (WCAG 2.2):
+   --ink is at least 14.5:1 on ground and both surfaces in both themes; --ink-muted, --ok, --warn
+   and --bad at least 4.88:1 (light, --ok on --surface-2); --accent-line at least 6.27:1 (light,
+   on --surface-2). The light theme is the default; dark follows the system unless the visitor
+   chose light, or applies when the visitor chose dark. The build puts this file first in
+   dist/styles.css. */
+:root {
+  --ground: #F4F5F7;
+  --ink: #0B0D12;
+  --accent: #D4FF24;
+  --accent-ink: #0B0D12;
+  --accent-line: #435400;
+  --surface: #E6E8EC;
+  --surface-2: #DCDFE4;
+  --ink-muted: #4A505C;
+  --ok: #1E6B3A;
+  --warn: #7A4E00;
+  --bad: #A3262C;
+  --focus: var(--accent-line);
+  --radius: 0;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-tip: 150ms;
+  --dur-menu: 200ms;
+  --dur-modal: 260ms;
+}
+
+:root[data-theme="dark"] {
+  --ground: #030407;
+  --ink: #F2F2F2;
+  --accent: #D4FF24;
+  --accent-ink: #030407;
+  --accent-line: #D4FF24;
+  --surface: #11141B;
+  --surface-2: #1B1F28;
+  --ink-muted: #A7AEBB;
+  --ok: #7CD992;
+  --warn: #F0C05A;
+  --bad: #FF8F85;
+  --focus: var(--accent-line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #030407;
+    --ink: #F2F2F2;
+    --accent: #D4FF24;
+    --accent-ink: #030407;
+    --accent-line: #D4FF24;
+    --surface: #11141B;
+    --surface-2: #1B1F28;
+    --ink-muted: #A7AEBB;
+    --ok: #7CD992;
+    --warn: #F0C05A;
+    --bad: #FF8F85;
+    --focus: var(--accent-line);
+  }
+}

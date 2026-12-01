@@ -557,15 +557,24 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Contracts are in each file's header comment: the epitaph words in `page.json` `card.epitaph`; `[data-field="epitaph"]` and `[data-figure="tombstone"|"ghost"]` with `role="img"` and the verdict in `aria-label`; the card surface drawn as `.card::before`; `data-fade` "pending", "running", "done" on GHOST cards; `[data-action="toggle-theme"]` with `aria-pressed`; the three token blocks of `tokens.css`.
       - Choices made for the tests, recorded for the review at the end of task 6: the signature move animates `filter` (the 2 px blur design-system.md names) besides `opacity`, so the lint allows `filter` only in `@keyframes ghost-fade`; the tombstone is still and only the ghost card drifts; a link inside a sentence is exempt from the 44 px target size, as WCAG 2.2 (2.5.8) exempts inline targets; card snapshots are kept per platform, so Linux baselines for CI do not exist yet.
       - Red runs, one command at a time: epitaph.test.ts 9 of 9 failed (four on `NotImplemented`, two on the missing epitaph and figure, three on the missing content). The first try ran out of heap, because two properties made a JSDOM window per run; the file now shares one document. The four `pbt-failure` lines it logged are explained in `.kiro/README.md`. style-lint.test.ts failed to load (no `tokens.css`). visual.spec.ts 7 of 7 failed (no `::before` surface, no `data-fade`, no theme toggle), run with `--update-snapshots=none` so no baseline was written.
-  - [~] 6.3 Tokens, themes and layout
+  - [x] 6.3 Tokens, themes and layout
     - `src/styles/tokens.css` with the design-system tokens and the spec 04 values of `--surface`, `--surface-2`, `--ink-muted`, `--ok`, `--warn`, `--bad` and `--focus` for light and dark; `prefers-color-scheme` default, a header theme toggle stored by `prefs.ts`, `data-theme` on `html`; the type scale (at most five sizes), `tabular-nums` on scores, counts, dates and hashes; the layout at the three widths.
     - Done: the style lint, overflow, target size and focus ring parts of 6.2 pass.
     - _Requirements: 04:4.10, 04:12.6, 04:14.2, 04:14.5, 04:14.10_
-  - [~] 6.4 Card states, the tombstone and the signature moment
+    - Notes, Dec 1, 2026:
+      - `src/styles/tokens.css` (new) and `src/styles.css` (rewritten); `build.mjs` writes one `dist/styles.css`, tokens first. Values, measured contrast, type scale and layout are in design revision 8.
+      - The header theme toggle `[data-action="toggle-theme"]` in `main.ts`, through the reducer's `setTheme`, with its word "Dark theme" in `page.json` `themeToggle` (loader and `PageContent` updated). The InfoDot's circled "i" is now an SVG from `landing.mjs` inside a 44 px button.
+      - Fixes found by the tests: the paste box's grid items get `min-width: 0`, because the example line widened the page to 458 px at 360 px; the style lint read the "px" of "2px" as a colour word, and now drops lengths before it checks keywords (a false finding, so no check is weaker); the focus ring walk keyed controls by text, so two InfoDots on one line looked like one control and the walk stopped at 4, and it now keys them by name and left edge.
+      - Checked by eye on the card snapshots: controls on a card took the surface tone and nearly vanished in the light theme, so a control on a card now takes the ground tone.
+      - Runs, one command at a time: style-lint.test.ts 14 of 14; the layout and focus ring tests of visual.spec.ts pass (with 6.4, below).
+  - [x] 6.4 Card states, the tombstone and the signature moment
     - `src/ui/epitaph.ts`; card state styles (ghost, likely ghost, tombstone, unknown, records match, unchecked) on the card surface only; the tombstone and ghost figure with text alternatives holding the verdict and epitaph, decoration marked decorative (04:14.8); the signature fade queued one card at a time as verdicts land; the reduced motion path.
     - Done: P4.4 and every part of 6.2 pass, with P4.3 and parity still green.
     - _Requirements: 04:4.2 to 04:4.8, 04:4.11, 04:4.12, 04:4.14 to 04:4.17, 04:14.6, 04:14.7, 04:14.8_
     - _Properties: P4.4, P4.3_
+    - Notes, Dec 1, 2026:
+      - `src/ui/epitaph.ts` implemented; `src/ui/fade.ts` (new) queues the fades; `card.ts` adds the epitaph line and the figures; `main.ts` hands each GHOST verdict that lands on a demo card to the queue; `page.json` `card.epitaph` holds the 04:4.12 and 04:4.13 sentences (loader updated, `{date}` required).
+      - Runs, one command at a time, after tsc and a build that passed every gate: epitaph.test.ts 9 of 9; render.test.ts 4 of 4 (P4.3); cards.test.ts 18 of 18; candidates.test.ts 11 of 11; first-screen.test.ts 13 of 13; no-copy-in-source.test.ts 3 of 3; build-output.test.ts 15 of 15; visual.spec.ts 7 of 7. The card baselines were written with `--update-snapshots=missing`, checked with `--update-snapshots=none`, and written again with `all` after the control tone change. Parity runs in the whole set of task 6.
 
 - [ ] 7. The spec 02 change for answers 3 and 4 (Needed for Dec 4)
   - Runs after task 11, before task 12.

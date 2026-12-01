@@ -36,6 +36,7 @@ import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import type { ReportClipboard } from "./report/builder.js";
 import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
 import { fill, type SiteContent } from "./ui/content.js";
+import { createFadeQueue } from "./ui/fade.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { bindInfoDots } from "./ui/infodot.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
@@ -248,6 +249,10 @@ function start(clock: Clock): void {
     const stored = readPrefs(storage ?? { getItem: () => null });
     const cardEls = new Map<string, HTMLElement>();
     const rendered = new Map<string, CardState>();
+    const fades = createFadeQueue(
+      { set: (run, ms) => window.setTimeout(run, ms) },
+      () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
     const owned = new Map<string, Owned>();
     let client: EngineClient | null = null;
     // Each engine load has its own generation; a message of an older load is ignored.
@@ -327,13 +332,23 @@ function start(clock: Clock): void {
           send({ type: "setView", view });
         })
       : null;
+    // Task 6.3: the header theme toggle (design-system.md "Tokens"). Pressed when the dark theme is
+    // on; a click goes through the reducer's setTheme, so savePrefs stores the choice (04:12.6) and
+    // render sets data-theme on html.
+    const themeToggle = document.createElement("button");
+    themeToggle.type = "button";
+    themeToggle.setAttribute("data-action", "toggle-theme");
+    themeToggle.setAttribute("aria-pressed", String(state.theme === "dark"));
+    themeToggle.textContent = page.themeToggle;
+    themeToggle.addEventListener("click", () => {
+      send({ type: "setTheme", theme: themeToggle.getAttribute("aria-pressed") === "true" ? "light" : "dark" });
+    });
     // Task 5.4: placed before the first screen, so the first screen keeps one action (04:9.6).
-    if (viewToggle) {
-      const controls = document.createElement("div");
-      controls.className = "page-controls";
-      controls.append(viewToggle);
-      main!.prepend(controls);
-    }
+    const controls = document.createElement("div");
+    controls.className = "page-controls";
+    if (viewToggle) controls.append(viewToggle);
+    controls.append(themeToggle);
+    main!.prepend(controls);
 
     function renderDemoCard(id: string, card: CardState, view: CardView): HTMLElement {
       const { listing } = byId.get(id)!;
@@ -529,11 +544,19 @@ function start(clock: Clock): void {
 
       for (const id of state.order) {
         const card = state.cards[id]!;
-        if (rendered.get(id) === card) continue;
+        const before = rendered.get(id);
+        if (before === card) continue;
         rendered.set(id, card);
         // A pick in progress: the candidate card draws the pick and its result itself.
         if (owned.has(id)) continue;
-        place(id, renderDemoCard(id, card, v.cards[id]!));
+        const drawn = renderDemoCard(id, card, v.cards[id]!);
+        place(id, drawn);
+        // Task 6.4: a GHOST verdict that just landed on a demo card fades with the signature move,
+        // one card at a time in landing order (04:4.11). A redraw of a card that already held its
+        // verdict shows the end state at once.
+        if (card.kind === "verdict" && card.result.label === "GHOST" && before !== undefined && before.kind !== "verdict") {
+          fades.add(drawn);
+        }
       }
 
       // The view: the toggle's pressed state, and every reason panel on the page, the pasted card
@@ -549,6 +572,8 @@ function start(clock: Clock): void {
       if (previous === null ? stored.theme !== null : previous.theme !== state.theme) {
         document.documentElement.setAttribute("data-theme", state.theme);
       }
+      const dark = String(state.theme === "dark");
+      if (themeToggle.getAttribute("aria-pressed") !== dark) themeToggle.setAttribute("aria-pressed", dark);
 
       drawGuide(v);
     }

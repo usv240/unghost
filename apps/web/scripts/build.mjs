@@ -427,7 +427,10 @@ async function main() {
     legalComments: "none",
     logLevel: "warning",
   });
-  await copyFile(`${webRoot}src/styles.css`, `${distDir}styles.css`);
+  // Task 6.3: one stylesheet, the tokens first, so the first screen makes one CSS request.
+  const tokensCss = await readFile(`${webRoot}src/styles/tokens.css`, "utf8");
+  const rulesCss = await readFile(`${webRoot}src/styles.css`, "utf8");
+  await writeFile(`${distDir}styles.css`, `${tokensCss.trimEnd()}\n\n${rulesCss}`, "utf8");
   await mkdir(join(distDir, "fonts"), { recursive: true });
   await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
   await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));

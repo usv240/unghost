@@ -205,7 +205,8 @@ describe("rules (04:4.10)", () => {
       for (const d of b.decls) {
         for (const v of varsIn(d.value)) expect(defined.has(v), `${b.prelude} { ${d.prop}: ${d.value} } uses ${v}`).toBe(true);
         if (!COLOUR_PROPS.test(d.prop)) continue;
-        const words = d.value.replace(/var\([^)]*\)/g, " ").match(/[a-z][a-z-]*/gi) ?? [];
+        // Tokens and lengths out (the "px" of "2px" is a unit, not a colour); every word left is a keyword.
+        const words = d.value.replace(/var\([^)]*\)/g, " ").replace(/(^|[\s,(])-?\d*\.?\d+[a-z%]*/gi, " ").match(/[a-z][a-z-]*/gi) ?? [];
         for (const w of words) expect(COLOUR_KEYWORDS.has(w.toLowerCase()), `${b.prelude} { ${d.prop}: ${d.value} }`).toBe(true);
       }
     }

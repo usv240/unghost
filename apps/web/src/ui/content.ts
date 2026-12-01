@@ -83,6 +83,7 @@ export interface PageContent {
   readonly title: string;
   readonly h1: string;
   readonly checkDirectory: string;
+  readonly themeToggle: string;   // the header button, pressed when the dark theme is on (task 6.3)
   readonly cardsHeading: string;
   readonly progress: string;      // "{n}", "{total}" (04:8.11)
   readonly notChecked: string;    // 04:8.3

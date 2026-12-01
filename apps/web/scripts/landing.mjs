@@ -30,11 +30,20 @@ const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // test of 04:9.8 finds it.
 const termPattern = (term) => new RegExp(`(?<![A-Za-z0-9-])${escapeRegExp(term)}(?![A-Za-z0-9-])`, "i");
 
+// The 16 px circled "i" of design-system.md ("InfoDot"), drawn as shapes so the glyph is no page
+// copy and no box needs a radius (task 6.3). Decorative: the button's aria-label names the term.
+const INFODOT_SVG =
+  '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+  '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+  '<rect x="7.1" y="7" width="1.8" height="5" fill="currentColor"/>' +
+  '<rect x="7.1" y="4" width="1.8" height="1.8" fill="currentColor"/>' +
+  "</svg>";
+
 function infoDotHtml(dot) {
   const tip = `infodot-tip-${dot.id}`;
   return (
     `<span class="infodot-wrap">` +
-    `<button type="button" class="infodot" data-infodot="${escapeHtml(dot.id)}" aria-label="${escapeHtml(dot.term)}" aria-describedby="${tip}"></button>` +
+    `<button type="button" class="infodot" data-infodot="${escapeHtml(dot.id)}" aria-label="${escapeHtml(dot.term)}" aria-describedby="${tip}">${INFODOT_SVG}</button>` +
     `<span class="infodot-tip" id="${tip}" role="tooltip" hidden><span>${escapeHtml(dot.plain)}</span> <span>${escapeHtml(dot.why)}</span></span>` +
     `</span>`
   );
