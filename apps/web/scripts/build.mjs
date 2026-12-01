@@ -9,6 +9,7 @@
 // Task 2.3: scripts/gates.mjs runs last and fails the build on any finding.
 // Task 2.4: src/engine/worker.ts bundled into dist/worker.js.
 // Task 2.5: the worker's package list, wheel files and payload sizes defined at build time.
+// Task 5.4: the first screen, its InfoDots and the stitched strip, from content/ (landing.mjs).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
@@ -20,7 +21,8 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { loadSiteContent } from "./content.mjs";
+import { loadLanding, loadSiteContent } from "./content.mjs";
+import { escapeHtml, firstScreenHtml, stitchedHtml } from "./landing.mjs";
 import { formatFindings, runGates } from "./gates.mjs";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -54,15 +56,6 @@ const CSP_DIRECTIVES = [
 
 const H1_MAX_CHARS = 32; // 04:9.1
 
-function escapeHtml(text) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 // Task 2.10: every page string from content/haunted-directory/, checked by the loader, which
 // fails the build on a missing entry (04:2.11, 04:7.6).
 async function readSiteContent() {
@@ -74,7 +67,9 @@ async function readSiteContent() {
   return site;
 }
 
-function indexHtml(page) {
+// Task 5.4: the first screen and the stitched strip are in index.html as built (scripts/landing.mjs),
+// with the one "Check the directory" control; main.js puts the cards and the paste box between them.
+function indexHtml(page, landing, info) {
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -90,7 +85,8 @@ function indexHtml(page) {
     "</head>",
     "<body>",
     "<main>",
-    `<h1>${escapeHtml(page.h1)}</h1>`,
+    firstScreenHtml({ page, ...landing }),
+    stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit }),
     "</main>",
     "</body>",
     "</html>",
@@ -343,6 +339,7 @@ async function main() {
   const started = Date.now();
   const site = await readSiteContent();
   const { page } = site;
+  const landing = await loadLanding(repoRoot);
   const buildConfig = JSON.parse(await readFile(join(webRoot, "build.config.json"), "utf8"));
   const lock = await readEngineLock();
   const commit = git(["rev-parse", "HEAD"]);
@@ -395,7 +392,8 @@ async function main() {
     logLevel: "warning",
   });
   await copyFile(`${webRoot}src/styles.css`, `${distDir}styles.css`);
-  await writeFile(`${distDir}index.html`, indexHtml(page), "utf8");
+  // The same commit and Pyodide version build-info.json records below (04:11.3).
+  await writeFile(`${distDir}index.html`, indexHtml(page, landing, { commit, pyodideVersion: lock.pyodide.version }), "utf8");
 
   // Engine payload into the output, each copy checked again against its pinned hash.
   const distPyodide = join(distDir, "pyodide");

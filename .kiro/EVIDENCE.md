@@ -128,3 +128,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-28T01:24:33Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.1` | Task 5.1 done: Write the property test P4.10 and the copy tests |
 | 2026-11-28T01:34:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.2` | Task 5.2 done: Implement the Ghost_Guide |
 | 2026-11-28T01:37:16Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.3` | Task 5.3 done: Point the copy-rules hook and `copy_lint.py` at `apps/web/` |
+| 2026-12-01T05:22:55Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5` | Task 5 done: The ghost guide and all copy (Needed for Dec 4) |
+| 2026-12-01T05:22:55Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.4` | Task 5.4 done: The first screen, the glossary and the stitched strip |

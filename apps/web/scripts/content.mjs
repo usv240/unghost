@@ -295,6 +295,140 @@ function loadGuide(data) {
   return Object.fromEntries(Object.entries(GUIDE_FIELDS).map(([state, fields]) => [state, Object.fromEntries(fields.map((f) => [f, data[state][f]]))]));
 }
 
+// first-screen.json, stitched.json and content/glossary.json (task 5.4): the words of the first
+// screen (requirement 9) and of "What is stitched together" (requirement 11), which the build
+// writes into index.html as built, and the glossary entries of the InfoDots (04:9.8). Not part of
+// SiteContent: main.js never draws them.
+const INFODOT_IDS = ["ghost-network", "npi", "nppes", "in-network"];
+const STITCHED_IDS = [
+  ["deactivation-file", "synthetic"],
+  ["registry-api", "synthetic"],
+  ["taxonomy", "synthetic"],
+  ["pyodide", "real"],
+];
+
+function placeholderNames(v) {
+  return [...v.matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]);
+}
+
+function noPlaceholder(file, path, v, problems) {
+  if (placeholderNames(v).length) problems.push(`"${path}" must hold no placeholder`);
+}
+
+function loadFirstScreen(data) {
+  const file = "content/haunted-directory/first-screen.json";
+  const problems = [];
+  const text = (path, v) => {
+    if (!nonEmpty(v)) {
+      problems.push(`no entry for "${path}"`);
+      return "";
+    }
+    noPlaceholder(file, path, v, problems);
+    return v;
+  };
+  const statement = Array.isArray(data.statement) ? data.statement.map((s, i) => text(`statement[${i}]`, s)) : [];
+  if (statement.length < 1 || statement.length > 2) problems.push('"statement" must be a list of one or two sentences (04:9.2)');
+  for (const [i, s] of statement.entries()) if (s && !oneSentence(s.replace(/\.(?=\S)/g, ""))) problems.push(`"statement[${i}]" must be one sentence`);
+  const numbers = Array.isArray(data.numbers)
+    ? data.numbers.map((n, i) => ({ value: text(`numbers[${i}].value`, n?.value), meaning: text(`numbers[${i}].meaning`, n?.meaning) }))
+    : [];
+  if (numbers.length !== 2) problems.push('"numbers" must hold exactly two numbers (04:9.4)');
+  const words = {
+    statement,
+    synthetic: text("synthetic", data.synthetic),
+    numbers,
+    citation: text("citation", data.citation),
+    citationLink: text("citationLink", data.citationLink),
+  };
+  const known = ["statement", "synthetic", "numbers", "citation", "citationLink"];
+  for (const k of Object.keys(data)) if (!known.includes(k)) problems.push(`"${k}" is not a first screen entry`);
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return words;
+}
+
+function loadStitched(data) {
+  const file = "content/haunted-directory/stitched.json";
+  const problems = [];
+  const text = (path, v, wanted = []) => {
+    if (!nonEmpty(v)) {
+      problems.push(`no entry for "${path}"`);
+      return "";
+    }
+    const names = placeholderNames(v);
+    if (names.slice().sort().join(",") !== wanted.slice().sort().join(",")) {
+      problems.push(wanted.length ? `"${path}" must hold ${wanted.map((w) => `{${w}}`).join(" and ")} once each and no other placeholder` : `"${path}" must hold no placeholder`);
+    }
+    return v;
+  };
+  const items = Array.isArray(data.items)
+    ? data.items.map((it, i) => ({
+        id: it?.id,
+        kind: it?.kind,
+        name: text(`items[${i}].name`, it?.name),
+        note: text(`items[${i}].note`, it?.note),
+      }))
+    : [];
+  if (items.map((it) => `${it.id}:${it.kind}`).join(",") !== STITCHED_IDS.map(([id, kind]) => `${id}:${kind}`).join(",")) {
+    problems.push(`"items" must be, in order, ${STITCHED_IDS.map(([id, kind]) => `${id} (${kind})`).join(", ")} (04:11.1, 04:11.2)`);
+  }
+  const words = {
+    heading: text("heading", data.heading),
+    items,
+    kinds: { real: text("kinds.real", data.kinds?.real), synthetic: text("kinds.synthetic", data.kinds?.synthetic) },
+    pyodideVersion: text("pyodideVersion", data.pyodideVersion, ["version"]),
+    unghostCommit: text("unghostCommit", data.unghostCommit, ["commit"]),
+    nucc: text("nucc", data.nucc),
+  };
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return words;
+}
+
+const GLOSSARY_FIELDS = ["id", "term", "plain", "why", "technical"];
+
+function loadGlossary(data) {
+  const file = "content/glossary.json";
+  const entries = Array.isArray(data) ? data : data?.entries;
+  if (!Array.isArray(entries)) throw new Error(`${file}: no list of entries`);
+  const problems = [];
+  const byId = new Map();
+  for (const [i, e] of entries.entries()) {
+    const missing = GLOSSARY_FIELDS.filter((f) => !nonEmpty(e?.[f]));
+    if (missing.length) problems.push(`entry ${e?.id ?? i} is missing ${missing.join(", ")}`);
+    if (!Array.isArray(e?.sources) || e.sources.length === 0) problems.push(`entry ${e?.id ?? i} has no sources`);
+    if (byId.has(e?.id)) problems.push(`duplicate id "${e.id}"`);
+    byId.set(e?.id, e);
+  }
+  for (const id of INFODOT_IDS) if (!byId.has(id)) problems.push(`no entry "${id}" for the InfoDot of 04:9.8`);
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return INFODOT_IDS.map((id) => {
+    const e = byId.get(id);
+    return { id, term: e.term, plain: e.plain, why: e.why };
+  });
+}
+
+// The URL row of the Senate Finance source record, the link of 04:9.5.
+async function senateSourceUrl(repoRoot) {
+  const file = "docs/sources/senate-finance-2023-secret-shopper.md";
+  const m = /^\| URL \| (https:\/\/\S+) \|$/m.exec(await readFile(join(repoRoot, ...file.split("/")), "utf8"));
+  if (!m) throw new Error(`${file}: no "| URL | https://... |" row (04:9.5)`);
+  return m[1];
+}
+
+export async function loadLanding(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
+  let glossary;
+  try {
+    glossary = JSON.parse(await readFile(join(repoRoot, "content", "glossary.json"), "utf8"));
+  } catch (error) {
+    throw new Error(`content/glossary.json: ${error instanceof Error ? error.message : error}`);
+  }
+  return {
+    firstScreen: loadFirstScreen(await readObject(contentDir, "first-screen.json")),
+    stitched: loadStitched(await readObject(contentDir, "stitched.json")),
+    infoDots: loadGlossary(glossary),
+    citationUrl: await senateSourceUrl(repoRoot),
+  };
+}
+
 export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "content", "haunted-directory")) {
   const spec02 = await spec02Values(repoRoot);
   const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);

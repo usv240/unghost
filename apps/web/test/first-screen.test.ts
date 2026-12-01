@@ -1,0 +1,357 @@
+// The first screen and the stitched strip in the built page (spec 04 task 5.4).
+// Validates: 04:9.1 to 04:9.9, 04:11.1 to 04:11.4. Reads apps/web/dist/index.html and
+// dist/build-info.json, so run `npm run build` first.
+// Words come from content/haunted-directory/first-screen.json, stitched.json, page.json and
+// content/glossary.json through e2e/support/first-screen-words.ts, which fails naming the file.
+// Quoted words of the criteria are read from requirements.md, the study URL from
+// docs/sources/senate-finance-2023-secret-shopper.md.
+//
+// DOM contract for the implementing step, fixed here. Both sections are in dist/index.html as
+// built, not drawn by main.js:
+//   - section[data-section="first-screen"] holds the only h1, [data-field="statement"] (the
+//     statement sentences joined by one space), [data-field="synthetic"], two [data-number]
+//     elements each with [data-field="number-value"] and [data-field="number-meaning"], then
+//     [data-field="citation"] and a[data-field="citation-link"], and the one
+//     button[data-action="check-directory"];
+//   - each InfoDot is a button[data-infodot="<glossary id>"] with aria-describedby naming its
+//     [role="tooltip"] element, placed right after the first appearance of the glossary term;
+//   - section[data-section="stitched"] holds an h2 and li[data-stitched-item="<id>"]
+//     [data-stitched-kind="real|synthetic"] in the order of 04:11.1; the pyodide item holds
+//     [data-field="pyodide-version"] and [data-field="unghost-commit"]; [data-field="nucc"].
+import { readdirSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { JSDOM } from "jsdom";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import {
+  INDEX_FILE,
+  INFODOT_IDS,
+  SENATE_SOURCE_FILE,
+  STITCHED_ITEMS,
+  buildInfo,
+  citationQuote,
+  collapse,
+  escapeRegExp,
+  fill,
+  firstScreenWords,
+  glossaryEntry,
+  isOneSentence,
+  openingLineQuote,
+  readText,
+  repoRoot,
+  senateSourceUrl,
+  stitchedHeadingQuote,
+  stitchedWords,
+  worldNumberQuotes,
+} from "../e2e/support/first-screen-words.ts";
+
+const LEGAL_FILE = ".kiro/steering/legal.md";
+const NPPES_SOURCE_FILE = "docs/sources/nppes-verified.md";
+
+// 04:9.7: the world numbers content/ may hold, each with the record that sources it. `evidence`
+// is text the test finds in that record; `legalRow` names the legal.md row, which must be
+// marked verified.
+const WORLD_NUMBERS: { phrases: string[]; source: string; evidence: string[]; legalRow?: string }[] = [
+  { phrases: ["18 percent"], source: SENATE_SOURCE_FILE, evidence: ["18%"] },
+  { phrases: ["33 percent"], source: SENATE_SOURCE_FILE, evidence: ["33%"] },
+  { phrases: ["12 Medicare Advantage plans"], source: SENATE_SOURCE_FILE, evidence: ["12 Medicare Advantage insurance plans"] },
+  { phrases: ["6 states"], source: SENATE_SOURCE_FILE, evidence: ["12 plans in 6 states"] },
+  { phrases: ["120 calls"], source: SENATE_SOURCE_FILE, evidence: ["120 calls"] },
+  { phrases: ["May 3, 2023"], source: SENATE_SOURCE_FILE, evidence: ["May 3, 2023"] },
+  { phrases: ["S.Hrg. 118-574"], source: SENATE_SOURCE_FILE, evidence: ["S.Hrg. 118-574"] },
+  { phrases: ["10 digits", "10-digit"], source: NPPES_SOURCE_FILE, evidence: ["exactly 10 digits"] },
+  { phrases: ["42 U.S.C. 300gg-115(a)(2)(A)"], source: LEGAL_FILE, evidence: ["42 U.S.C. 300gg-115(a)(2)(A)"], legalRow: "42 U.S.C. 300gg-115(a)(2)(A)" },
+  { phrases: ["90 days"], source: LEGAL_FILE, evidence: ["90 days"], legalRow: "42 U.S.C. 300gg-115(a)(2)(A)" },
+];
+
+// Numbers in content/ that are not world numbers: rules of this page or of the checker. Each
+// names the file that defines it and the text found there.
+const NOT_WORLD_NUMBERS: { phrases: string[]; why: string; source: string; evidence: string[] }[] = [
+  { phrases: ["3 years"], why: "the checker's rule for an old registry record (02:7.6)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["more than 3 years before the check time"] },
+  { phrases: ["60 seconds"], why: "the page's engine load timeout", source: ".kiro/specs/04-haunted-directory/design.md", evidence: ["60 seconds (60,000 ms)"] },
+  { phrases: ["starts with 3"], why: "the synthetic NPI rule", source: ".kiro/steering/testing.md", evidence: ["NPIs starting with 3"] },
+  { phrases: ["2.1"], why: "the version name of the registry API", source: NPPES_SOURCE_FILE, evidence: ["API v2.1"] },
+  { phrases: ["SHA-256"], why: "the name of the hash algorithm", source: ".kiro/steering/data-rules.md", evidence: ["SHA-256"] },
+];
+
+// Never shown on the page (its own "about" says so).
+const NOT_SHOWN = new Set(["content/haunted-directory/forbidden-words.json"]);
+// Keys whose values are identifiers or links, not copy (as copy_lint.py skips them).
+const SKIP_KEYS = new Set(["id", "url", "href", "sources", "source", "src", "slug"]);
+
+let doc: Document;
+let close: () => void;
+
+beforeAll(() => {
+  const dom = new JSDOM(readText(INDEX_FILE));
+  doc = dom.window.document;
+  close = () => dom.window.close();
+});
+afterAll(() => close());
+
+function section(name: string): Element {
+  const el = doc.querySelector(`[data-section="${name}"]`);
+  if (!el) throw new Error(`${INDEX_FILE} has no [data-section="${name}"] element`);
+  return el;
+}
+
+function one(root: Element, selector: string): Element {
+  const found = root.querySelectorAll(selector);
+  if (found.length !== 1) throw new Error(`${found.length} elements match ${selector}, expected 1`);
+  return found[0]!;
+}
+
+// Visible text of an element, InfoDots and their tooltips left out.
+function textOf(el: Element): string {
+  const clone = el.cloneNode(true) as Element;
+  for (const x of Array.from(clone.querySelectorAll('[data-infodot], [role="tooltip"]'))) x.remove();
+  return collapse(clone.textContent);
+}
+
+// Every string a content file holds, with its file and key path.
+function contentStrings(): { file: string; path: string; text: string }[] {
+  const out: { file: string; path: string; text: string }[] = [];
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+        continue;
+      }
+      const file = relative(repoRoot, full).split(sep).join("/");
+      if (file.endsWith(".md")) {
+        readText(file)
+          .split(/\r?\n\s*\r?\n/)
+          .forEach((p, i) => out.push({ file, path: `paragraph ${i + 1}`, text: p }));
+      } else if (file.endsWith(".json")) {
+        const visit = (v: unknown, path: string): void => {
+          if (typeof v === "string") out.push({ file, path, text: v });
+          else if (Array.isArray(v)) v.forEach((x, i) => visit(x, `${path}[${i}]`));
+          else if (typeof v === "object" && v !== null) {
+            for (const [k, x] of Object.entries(v)) if (!SKIP_KEYS.has(k)) visit(x, path ? `${path}.${k}` : k);
+          }
+        };
+        visit(JSON.parse(readText(file)) as unknown, "");
+      }
+    }
+  };
+  walk(join(repoRoot, "content"));
+  return out;
+}
+
+function legalRowVerified(row: string): string {
+  const line = readText(LEGAL_FILE)
+    .split(/\r?\n/)
+    .find((l) => l.startsWith(`| ${row} `));
+  if (!line) throw new Error(`${LEGAL_FILE}: no row for ${row}`);
+  const cells = line.split("|").map((c) => c.trim()).filter((c) => c !== "");
+  expect(cells[cells.length - 1], `${LEGAL_FILE}: the row for ${row} is marked verified`).toMatch(/^verified\b/);
+  return line;
+}
+
+describe("the first screen in the built page (04:9)", () => {
+  test("one h1 of at most 32 characters, inside the first screen (04:9.1)", () => {
+    const words = firstScreenWords();
+    expect([...words.h1].length, "page.json h1 length").toBeLessThanOrEqual(32);
+    const h1s = doc.querySelectorAll("h1");
+    expect(h1s.length, "h1 elements in the page").toBe(1);
+    expect(collapse(h1s[0]!.textContent)).toBe(words.h1);
+    expect(section("first-screen").contains(h1s[0]!), "the h1 is in the first screen").toBe(true);
+  });
+
+  test("the statement says, in at most two sentences, what the page checks and for whom (04:9.2)", () => {
+    const { statement } = firstScreenWords();
+    expect(statement.length).toBeGreaterThanOrEqual(1);
+    expect(statement.length).toBeLessThanOrEqual(2);
+    for (const s of statement) expect(isOneSentence(s), `one sentence: ${s}`).toBe(true);
+    const joined = statement.join(" ").toLowerCase();
+    for (const word of ["listing", "public", "federal", "record", "therapist", "insurer", "directory", "call"]) {
+      expect(joined, `the statement says "${word}"`).toContain(word);
+    }
+    expect(textOf(one(section("first-screen"), '[data-field="statement"]'))).toBe(statement.join(" "));
+  });
+
+  test("the first screen says every listing and record is synthetic demonstration data (04:9.3)", () => {
+    const { synthetic } = firstScreenWords();
+    expect(isOneSentence(synthetic)).toBe(true);
+    for (const word of ["synthetic", "listing", "record"]) expect(synthetic.toLowerCase()).toContain(word);
+    expect(textOf(one(section("first-screen"), '[data-field="synthetic"]'))).toBe(synthetic);
+  });
+
+  test("exactly two world numbers, 18 percent and 33 percent, each with its meaning (04:9.4)", () => {
+    const words = firstScreenWords();
+    expect(words.numbers.map((n) => n.value)).toEqual(worldNumberQuotes());
+    expect(words.numbers[0]!.meaning).toMatch(/appointment/i);
+    for (const w of [/inaccurate/i, /non-working/i, /unreturned/i]) expect(words.numbers[1]!.meaning).toMatch(w);
+    const screen = section("first-screen");
+    const items = Array.from(screen.querySelectorAll("[data-number]"));
+    expect(items.length, "[data-number] elements").toBe(2);
+    items.forEach((item, i) => {
+      expect(textOf(one(item, '[data-field="number-value"]'))).toBe(words.numbers[i]!.value);
+      expect(textOf(one(item, '[data-field="number-meaning"]'))).toBe(words.numbers[i]!.meaning);
+    });
+    // No other number on the first screen once the two values and the citation are removed.
+    let rest = textOf(screen).split(words.citation).join(" ");
+    expect(rest.match(/\d+(?:\.\d+)?\s*(?:percent|%)/g) ?? []).toEqual(words.numbers.map((n) => n.value));
+    for (const n of words.numbers) rest = rest.split(n.value).join(" ");
+    expect(rest, "first screen text with a digit left").not.toMatch(/\d/);
+  });
+
+  test("the Senate Finance citation sits under the numbers, linked to the URL of its source record (04:9.5)", () => {
+    const words = firstScreenWords();
+    const quote = citationQuote();
+    expect(words.citation).toBe(quote);
+    const source = readText(SENATE_SOURCE_FILE);
+    for (const figure of quote.match(/\d+(?:-\d+)?/g) ?? []) expect(source, `${SENATE_SOURCE_FILE} holds ${figure}`).toContain(figure);
+    const screen = section("first-screen");
+    const citation = one(screen, '[data-field="citation"]');
+    expect(textOf(citation)).toContain(quote);
+    for (const item of Array.from(screen.querySelectorAll("[data-number]"))) {
+      expect(item.compareDocumentPosition(citation) & 4, "the citation follows each number").toBe(4);
+    }
+    const link = one(screen, 'a[data-field="citation-link"]');
+    expect(link.getAttribute("href")).toBe(senateSourceUrl());
+    expect(textOf(link)).toBe(words.citationLink);
+  });
+
+  test("one primary action, Check the directory, on the first screen (04:9.6)", () => {
+    const words = firstScreenWords();
+    const screen = section("first-screen");
+    const buttons = Array.from(screen.querySelectorAll("button:not([data-infodot])"));
+    expect(buttons.length, "buttons on the first screen other than InfoDots").toBe(1);
+    expect(buttons[0]!.getAttribute("data-action")).toBe("check-directory");
+    expect(textOf(buttons[0]!)).toBe(words.checkDirectory);
+    expect(doc.querySelectorAll('[data-action="check-directory"]').length, "check-directory controls in the page").toBe(1);
+  });
+
+  test("no world number in content/ unless its source is under docs/sources/ or a verified legal.md row (04:9.7)", () => {
+    for (const entry of WORLD_NUMBERS) {
+      if (entry.legalRow !== undefined) {
+        expect(entry.source).toBe(LEGAL_FILE);
+        const row = legalRowVerified(entry.legalRow);
+        for (const e of entry.evidence) expect(row, `${LEGAL_FILE} row holds ${e}`).toContain(e);
+      } else {
+        expect(entry.source.startsWith("docs/sources/"), `${entry.phrases[0]}: source ${entry.source} is under docs/sources/`).toBe(true);
+        const text = readText(entry.source);
+        for (const e of entry.evidence) expect(text, `${entry.source} holds ${e}`).toContain(e);
+      }
+    }
+    for (const entry of NOT_WORLD_NUMBERS) {
+      const text = readText(entry.source);
+      for (const e of entry.evidence) expect(text, `${entry.source} holds ${e} (${entry.why})`).toContain(e);
+    }
+    const phrases = [...WORLD_NUMBERS, ...NOT_WORLD_NUMBERS].flatMap((e) => e.phrases).sort((a, b) => b.length - a.length);
+    const unsourced: string[] = [];
+    for (const { file, path, text } of contentStrings()) {
+      if (NOT_SHOWN.has(file)) continue;
+      let rest = text.replace(/\{[a-zA-Z]+\}/g, " ");
+      for (const p of phrases) rest = rest.split(p).join(" ");
+      if (/\d/.test(rest)) unsourced.push(`${file} ${path}: ${JSON.stringify(text)}`);
+    }
+    expect(unsourced, "content strings with a number that has no recorded source").toEqual([]);
+  });
+
+  test("an InfoDot with a glossary id on the first appearance of each landing term (04:9.8)", () => {
+    const screen = section("first-screen");
+    for (const id of INFODOT_IDS) {
+      const entry = glossaryEntry(id);
+      const dot = doc.querySelector(`[data-infodot="${id}"]`);
+      if (!dot) throw new Error(`${INDEX_FILE} has no [data-infodot="${id}"]`);
+      expect(dot.tagName, `InfoDot ${id} is a button`).toBe("BUTTON");
+      expect(screen.contains(dot), `InfoDot ${id} is on the first screen`).toBe(true);
+      expect(dot.getAttribute("aria-describedby"), `InfoDot ${id} has aria-describedby`).toBeTruthy();
+      // The body text before the dot, other dots and tooltips left out.
+      let before = "";
+      const walker = doc.createTreeWalker(doc.body, 4 /* SHOW_TEXT */);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!(dot.compareDocumentPosition(n) & 2 /* PRECEDING */)) continue;
+        if (n.parentElement?.closest('[data-infodot], [role="tooltip"]')) continue;
+        before += n.textContent ?? "";
+      }
+      before = collapse(before);
+      const term = new RegExp(`(?<![A-Za-z0-9-])${escapeRegExp(entry.term)}(?![A-Za-z0-9-])`, "gi");
+      const hits = [...before.matchAll(term)];
+      expect(hits.length, `"${entry.term}" appears once before its InfoDot`).toBe(1);
+      const after = before.slice(hits[0]!.index! + hits[0]![0].length);
+      expect(after, `InfoDot ${id} follows "${entry.term}" directly`).toMatch(/^[\s,.;:)]*$/);
+    }
+  });
+
+  test("the opening line is in no content file and not in the built page (04:9.9)", () => {
+    const line = openingLineQuote().toLowerCase();
+    const found = contentStrings().filter((s) => collapse(s.text).toLowerCase().includes(line));
+    expect(found.map((s) => `${s.file} ${s.path}`)).toEqual([]);
+    expect(collapse(doc.body.textContent).toLowerCase()).not.toContain(line);
+    expect(collapse(doc.title).toLowerCase()).not.toContain(line);
+  });
+});
+
+describe("the stitched strip in the built page (04:11)", () => {
+  test("What is stitched together holds exactly four items, each with a one-line note (04:11.1)", () => {
+    const words = stitchedWords();
+    expect(words.heading).toBe(stitchedHeadingQuote());
+    expect(words.items.map((i) => i.id)).toEqual(STITCHED_ITEMS.map((i) => i.id));
+    for (const item of words.items) {
+      expect(isOneSentence(item.note), `${item.id} note is one sentence`).toBe(true);
+      expect(item.note).not.toMatch(/\n/);
+    }
+    const said = (id: string): string => {
+      const it = words.items.find((i) => i.id === id)!;
+      return `${it.name} ${it.note}`;
+    };
+    expect(said("deactivation-file")).toContain("Deactivation File");
+    expect(said("registry-api")).toContain("API");
+    expect(said("registry-api")).toContain("2.1");
+    expect(said("taxonomy")).toContain("SYN");
+    expect(said("taxonomy")).toContain("NUCC");
+    expect(said("pyodide")).toContain("Pyodide");
+    expect(said("pyodide")).toContain("unghost.check");
+
+    const strip = section("stitched");
+    expect(textOf(one(strip, "h2"))).toBe(words.heading);
+    const items = Array.from(strip.querySelectorAll("[data-stitched-item]"));
+    expect(items.map((el) => el.getAttribute("data-stitched-item"))).toEqual(STITCHED_ITEMS.map((i) => i.id));
+    items.forEach((el, i) => {
+      expect(textOf(el)).toContain(words.items[i]!.name);
+      expect(textOf(el)).toContain(words.items[i]!.note);
+    });
+  });
+
+  test("each item says real or synthetic, and no stand-in is shown as real (04:11.2)", () => {
+    const words = stitchedWords();
+    expect(words.items.map((i) => i.kind)).toEqual(STITCHED_ITEMS.map((i) => i.kind));
+    expect(words.kinds.synthetic.toLowerCase()).toContain("synthetic");
+    const strip = section("stitched");
+    for (const want of STITCHED_ITEMS) {
+      const el = one(strip, `[data-stitched-item="${want.id}"]`);
+      expect(el.getAttribute("data-stitched-kind")).toBe(want.kind);
+      const text = textOf(el);
+      if (want.kind === "synthetic") {
+        expect(text).toContain(words.kinds.synthetic);
+        expect(text, `${want.id} is not shown as real`).not.toContain(words.kinds.real);
+        const item = words.items.find((i) => i.id === want.id)!;
+        expect(`${item.name} ${item.note}`.toLowerCase(), `${want.id} says synthetic`).toContain("synthetic");
+      } else {
+        expect(text).toContain(words.kinds.real);
+        expect(text).not.toContain(words.kinds.synthetic);
+      }
+    }
+  });
+
+  test("the strip shows the Pyodide version and the unghost commit of build-info.json (04:11.3)", () => {
+    const words = stitchedWords();
+    const info = buildInfo();
+    expect(info.commit).toMatch(/^[0-9a-f]{40}$/);
+    const item = one(section("stitched"), '[data-stitched-item="pyodide"]');
+    expect(textOf(one(item, '[data-field="pyodide-version"]'))).toBe(fill(words.pyodideVersion, { version: info.pyodideVersion }));
+    expect(textOf(one(item, '[data-field="unghost-commit"]'))).toBe(fill(words.unghostCommit, { commit: info.commit }));
+  });
+
+  test("the strip says the NUCC code set is not used or shipped, and the page holds no NUCC code (04:11.4)", () => {
+    const words = stitchedWords();
+    expect(words.nucc).toContain("NUCC");
+    expect(words.nucc).toMatch(/\bnot\b/i);
+    expect(textOf(one(section("stitched"), '[data-field="nucc"]'))).toBe(words.nucc);
+    // A NUCC taxonomy code: ten characters, three digits, six digits or capitals, then X.
+    expect(readText(INDEX_FILE)).not.toMatch(/(?<![0-9A-Za-z])[0-9]{3}[0-9A-Z]{6}X(?![0-9A-Za-z])/);
+  });
+});

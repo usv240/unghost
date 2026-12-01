@@ -1,0 +1,110 @@
+// The first screen (requirement 9) and "What is stitched together" (requirement 11), written into
+// dist/index.html as built (spec 04 task 5.4). The DOM contract is the header of
+// apps/web/test/first-screen.test.ts:
+//   - section[data-section="first-screen"]: the only h1, [data-field="statement"] (one span per
+//     sentence, joined by one space), [data-field="synthetic"], the one
+//     button[data-action="check-directory"], two [data-number] items with
+//     [data-field="number-value"] and [data-field="number-meaning"], then [data-field="citation"]
+//     and a[data-field="citation-link"];
+//   - an InfoDot right after the first appearance of each glossary term on the first screen:
+//     button[data-infodot="<id>"] named by the term, with aria-describedby naming its
+//     span[role="tooltip"] (the glossary plain and why), hidden until src/ui/infodot.ts opens it;
+//   - section[data-section="stitched"]: an h2 and one li[data-stitched-item][data-stitched-kind]
+//     per item in content order, the pyodide item holding [data-field="pyodide-version"] and
+//     [data-field="unghost-commit"], then [data-field="nucc"].
+// Every word comes from content/ through scripts/content.mjs; the Pyodide version and the commit
+// are the values build-info.json gets. Every value is escaped.
+
+export function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// A glossary term as a whole word, in any case: no letter, digit or hyphen on either side, as the
+// test of 04:9.8 finds it.
+const termPattern = (term) => new RegExp(`(?<![A-Za-z0-9-])${escapeRegExp(term)}(?![A-Za-z0-9-])`, "i");
+
+function infoDotHtml(dot) {
+  const tip = `infodot-tip-${dot.id}`;
+  return (
+    `<span class="infodot-wrap">` +
+    `<button type="button" class="infodot" data-infodot="${escapeHtml(dot.id)}" aria-label="${escapeHtml(dot.term)}" aria-describedby="${tip}"></button>` +
+    `<span class="infodot-tip" id="${tip}" role="tooltip" hidden><span>${escapeHtml(dot.plain)}</span> <span>${escapeHtml(dot.why)}</span></span>` +
+    `</span>`
+  );
+}
+
+// The escaped text with an InfoDot after the first appearance of each term not placed yet. The
+// texts are given in document order, so each dot lands on the term's first appearance.
+function withDots(text, dots, placed) {
+  let out = "";
+  let rest = text;
+  for (;;) {
+    let best = null;
+    for (const dot of dots) {
+      if (placed.has(dot.id)) continue;
+      const m = termPattern(dot.term).exec(rest);
+      if (m && (best === null || m.index < best.index)) best = { index: m.index, end: m.index + m[0].length, dot };
+    }
+    if (best === null) return out + escapeHtml(rest);
+    placed.add(best.dot.id);
+    out += escapeHtml(rest.slice(0, best.end)) + infoDotHtml(best.dot);
+    rest = rest.slice(best.end);
+  }
+}
+
+export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl }) {
+  for (const dot of infoDots) {
+    if (termPattern(dot.term).test(page.h1)) throw new Error(`content/haunted-directory/page.json: the h1 holds the glossary term "${dot.term}", whose InfoDot cannot sit in the h1`);
+  }
+  const placed = new Set();
+  const d = (text) => withDots(text, infoDots, placed);
+  const html = [
+    '<section data-section="first-screen" class="first-screen" aria-labelledby="first-screen-heading">',
+    `<h1 id="first-screen-heading">${escapeHtml(page.h1)}</h1>`,
+    `<p data-field="statement" class="statement">${firstScreen.statement.map((s) => `<span>${d(s)}</span>`).join(" ")}</p>`,
+    `<p data-field="synthetic">${d(firstScreen.synthetic)}</p>`,
+    `<button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>`,
+    '<ul class="numbers">',
+    ...firstScreen.numbers.map(
+      (n) => `<li data-number><span data-field="number-value" class="number-value">${escapeHtml(n.value)}</span> <span data-field="number-meaning">${d(n.meaning)}</span></li>`,
+    ),
+    "</ul>",
+    `<p class="citation"><span data-field="citation">${d(firstScreen.citation)}</span> <a data-field="citation-link" href="${escapeHtml(citationUrl)}" rel="noopener noreferrer">${escapeHtml(firstScreen.citationLink)}</a></p>`,
+    "</section>",
+  ];
+  const missing = infoDots.filter((dot) => !placed.has(dot.id)).map((dot) => dot.term);
+  if (missing.length) throw new Error(`content/haunted-directory/first-screen.json: the first screen never says ${missing.map((t) => `"${t}"`).join(", ")}, so its InfoDot has no place (04:9.8)`);
+  return html.join("\n");
+}
+
+const fill = (template, values) => template.replace(/\{([a-zA-Z]+)\}/g, (m, name) => (name in values ? values[name] : m));
+
+export function stitchedHtml({ stitched, pyodideVersion, commit }) {
+  const kind = (k) => `<span class="stitched-kind">${escapeHtml(stitched.kinds[k])}</span>`;
+  return [
+    '<section data-section="stitched" class="stitched" aria-labelledby="stitched-heading">',
+    `<h2 id="stitched-heading">${escapeHtml(stitched.heading)}</h2>`,
+    '<ul class="stitched-items">',
+    ...stitched.items.map((it) => {
+      const extra =
+        it.id === "pyodide"
+          ? ` <span data-field="pyodide-version">${escapeHtml(fill(stitched.pyodideVersion, { version: pyodideVersion }))}</span>` +
+            ` <span data-field="unghost-commit" class="commit">${escapeHtml(fill(stitched.unghostCommit, { commit }))}</span>`
+          : "";
+      return (
+        `<li data-stitched-item="${escapeHtml(it.id)}" data-stitched-kind="${escapeHtml(it.kind)}">` +
+        `<span class="stitched-name">${escapeHtml(it.name)}</span> ${kind(it.kind)} <span class="stitched-note">${escapeHtml(it.note)}</span>${extra}</li>`
+      );
+    }),
+    "</ul>",
+    `<p data-field="nucc">${escapeHtml(stitched.nucc)}</p>`,
+    "</section>",
+  ].join("\n");
+}

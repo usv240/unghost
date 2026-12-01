@@ -1,0 +1,19 @@
+{
+  "statement": [
+    "This page checks the therapist listings in an insurer's directory against public federal records, such as each provider's NPI in the federal provider registry (NPPES).",
+    "It is for anyone who wants to know whether an in-network therapist is real, and not part of a ghost network, before they start calling."
+  ],
+  "synthetic": "Every listing and record on this page is synthetic demonstration data, and no real provider or office is named.",
+  "numbers": [
+    {
+      "value": "18 percent",
+      "meaning": "of the time, the committee's staff could make an appointment when they called the listings."
+    },
+    {
+      "value": "33 percent",
+      "meaning": "of the listings they called were inaccurate, non-working numbers or unreturned calls."
+    }
+  ],
+  "citation": "Senate Finance Committee, secret shopper study of 12 Medicare Advantage plans in 6 states, 120 calls, released at the committee hearing of May 3, 2023 (S.Hrg. 118-574)",
+  "citationLink": "Read the committee's release"
+}

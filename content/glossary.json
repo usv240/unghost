@@ -1,0 +1,51 @@
+{
+  "about": "The glossary of the Unghost pages (copy.md, design-system.md \"InfoDot\"). One id, one explanation, everywhere. An InfoDot shows plain, then why.",
+  "entries": [
+    {
+      "id": "ghost-network",
+      "term": "ghost network",
+      "plain": "A ghost network is an insurer's directory with listings that look available but are not: the office is gone, the number does not work, or the provider does not take the plan.",
+      "why": "Every wrong listing is a call that leads nowhere for someone trying to start care.",
+      "technical": "The phrase the Senate Finance Committee used at its hearing on provider directory accuracy (S.Hrg. 118-574) for directories whose listings are inaccurate or cannot be reached.",
+      "sources": [
+        { "label": "Verified record of the Senate Finance Committee secret shopper study", "path": "docs/sources/senate-finance-2023-secret-shopper.md" },
+        { "label": "Senate Finance Committee press release", "url": "https://www.finance.senate.gov/chairmans-news/wyden-calls-for-action-to-get-rid-of-ghost-networks-releases-secret-shopper-study" }
+      ]
+    },
+    {
+      "id": "npi",
+      "term": "NPI",
+      "plain": "The National Provider Identifier (NPI) is the 10-digit number the federal government gives each health care provider.",
+      "why": "One number follows a provider across every office and insurer, so it is how a directory listing and the public records can be matched.",
+      "technical": "Issued and published by CMS through NPPES. An NPI is exactly 10 digits, kept as text, and this page never guesses one from a name.",
+      "sources": [
+        { "label": "Verified record of the NPPES files and API", "path": "docs/sources/nppes-verified.md" },
+        { "label": "NPPES data dissemination files", "url": "https://download.cms.gov/nppes/NPI_Files.html" },
+        { "label": "NPPES NPI Registry API", "url": "https://npiregistry.cms.hhs.gov/api-page" }
+      ]
+    },
+    {
+      "id": "nppes",
+      "term": "NPPES",
+      "plain": "The National Plan and Provider Enumeration System (NPPES) is the federal provider registry, where each NPI and the provider's registered details are kept.",
+      "why": "It is the public record a directory listing can be checked against, and it says when an NPI was deactivated.",
+      "technical": "CMS publishes it as monthly and weekly files, a monthly NPI Deactivation File, and the NPI Registry API, version 2.1.",
+      "sources": [
+        { "label": "Verified record of the NPPES files and API", "path": "docs/sources/nppes-verified.md" },
+        { "label": "NPPES data dissemination files", "url": "https://download.cms.gov/nppes/NPI_Files.html" },
+        { "label": "NPPES NPI Registry API", "url": "https://npiregistry.cms.hhs.gov/api-page" }
+      ]
+    },
+    {
+      "id": "in-network",
+      "term": "in-network",
+      "plain": "A provider is in-network when they have a contract with your insurance plan to treat its members at agreed rates.",
+      "why": "A directory tells you who is in-network, so a wrong listing can send you to a provider who does not take your plan.",
+      "technical": "Federal law requires plans and issuers to verify and update provider directory information at least once every 90 days (42 U.S.C. 300gg-115(a)(2)(A)).",
+      "sources": [
+        { "label": "HealthCare.gov glossary, network", "url": "https://www.healthcare.gov/glossary/network/" },
+        { "label": "The verified row for 42 U.S.C. 300gg-115(a)(2)(A)", "path": ".kiro/steering/legal.md" }
+      ]
+    }
+  ]
+}

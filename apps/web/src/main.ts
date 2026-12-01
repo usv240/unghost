@@ -14,8 +14,8 @@
 // state holds [data-field="engine-failure"] with a [data-action="retry-load"] button. A control
 // that needs the engine is never hidden while it cannot work: it carries aria-disabled="true"
 // and aria-describedby naming a visible sentence that says why (04:8.9). Once the demo files are
-// read, one [data-action="toggle-view"] button sits in a .page-controls block right after the h1
-// (task 3.5). Every verdict card, the demo, pasted and candidate cards alike, ends with the
+// read, one [data-action="toggle-view"] button sits in a .page-controls block at the start of main,
+// before the first screen (task 3.5; moved there in task 5.4 so the first screen keeps one action). Every verdict card, the demo, pasted and candidate cards alike, ends with the
 // [data-report-slot] of src/report/builder.ts, given REPORT below (task 4.2).
 //
 // The six demo cards are drawn here from the card states. The pasted card and the result of a
@@ -37,6 +37,7 @@ import type { ReportClipboard } from "./report/builder.js";
 import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
 import { fill, type SiteContent } from "./ui/content.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
+import { bindInfoDots } from "./ui/infodot.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
@@ -170,11 +171,22 @@ function start(clock: Clock): void {
   heading.textContent = page.cardsHeading;
   section.setAttribute("aria-labelledby", heading.id);
 
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "primary";
-  button.setAttribute("data-action", "check-directory");
-  button.textContent = page.checkDirectory;
+  // Task 5.4: the first screen and the stitched strip are in index.html as built, and so is the
+  // one "Check the directory" control, on the first screen (04:9.6). The cards and the paste box
+  // go between the two sections.
+  const firstScreen = main.querySelector('[data-section="first-screen"]');
+  const existing = main.querySelector<HTMLButtonElement>('[data-action="check-directory"]');
+  const button = existing ?? document.createElement("button");
+  if (existing === null) {
+    button.type = "button";
+    button.className = "primary";
+    button.setAttribute("data-action", "check-directory");
+    button.textContent = page.checkDirectory;
+  }
+  bindInfoDots(main, document, {
+    set: (run, ms) => window.setTimeout(run, ms),
+    clear: (handle) => window.clearTimeout(handle),
+  });
 
   const status = document.createElement("p");
   status.className = "progress";
@@ -203,14 +215,21 @@ function start(clock: Clock): void {
 
   const cardsList = document.createElement("div");
   cardsList.className = "cards";
-  section.append(heading, button, status, failure, guideSlot, cardsList);
-  main.append(section);
+  section.append(heading);
+  if (existing === null) section.append(button);
+  section.append(status, failure, guideSlot, cardsList);
+  if (firstScreen) firstScreen.after(section);
+  else main.append(section);
 
+  // 04:9.6: the action moves focus and the view to the cards, whose heading takes the focus.
+  heading.tabIndex = -1;
   let dispatch: ((event: PageEvent) => readonly Command[]) | null = null;
   let directoryAsked = false;
   button.addEventListener("click", () => {
     if (dispatch) dispatch({ type: "checkDirectory" });
     else directoryAsked = true; // the demo files are still being read
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
   });
 
   loadDemo().then(
@@ -290,7 +309,7 @@ function start(clock: Clock): void {
       },
       true,
     );
-    main!.append(pasteEl);
+    section.after(pasteEl);
 
     const first = initialState(
       listings.map((l) => l.entry.id),
@@ -308,13 +327,12 @@ function start(clock: Clock): void {
           send({ type: "setView", view });
         })
       : null;
+    // Task 5.4: placed before the first screen, so the first screen keeps one action (04:9.6).
     if (viewToggle) {
       const controls = document.createElement("div");
       controls.className = "page-controls";
       controls.append(viewToggle);
-      const h1 = main!.querySelector("h1");
-      if (h1) h1.after(controls);
-      else main!.prepend(controls);
+      main!.prepend(controls);
     }
 
     function renderDemoCard(id: string, card: CardState, view: CardView): HTMLElement {

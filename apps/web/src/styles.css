@@ -143,3 +143,106 @@ button[aria-disabled="true"] {
   width: 100%;
   font: inherit;
 }
+
+/* Task 5.4: the first screen, its InfoDots and the stitched strip. Readable only; task 6 sets
+   the tokens and the visual style. */
+.first-screen h1 {
+  margin: 16px 0 12px;
+  line-height: 1.05;
+}
+
+.first-screen p {
+  margin: 0 0 12px;
+}
+
+.numbers {
+  list-style: none;
+  margin: 24px 0 8px;
+  padding: 0;
+}
+
+.numbers li {
+  margin-bottom: 8px;
+}
+
+.number-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.directory h2 {
+  scroll-margin-top: 16px;
+}
+
+.infodot-wrap {
+  position: relative;
+}
+
+/* A 16 px circled "i" drawn by CSS (the glyph is not page copy), with a 44 px touch target. */
+button.infodot {
+  position: relative;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0 2px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: help;
+}
+
+button.infodot::before {
+  content: "i";
+  font-weight: 700;
+}
+
+button.infodot::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.infodot-tip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 32px));
+  padding: 8px 12px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.infodot-tip > span {
+  display: block;
+}
+
+.stitched {
+  margin-top: 64px;
+}
+
+.stitched-items {
+  padding-left: 20px;
+}
+
+.stitched-items li {
+  margin-bottom: 8px;
+}
+
+.stitched-name {
+  font-weight: 700;
+}
+
+.commit {
+  overflow-wrap: anywhere;
+}

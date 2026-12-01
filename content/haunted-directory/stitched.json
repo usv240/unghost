@@ -1,0 +1,36 @@
+{
+  "heading": "What is stitched together",
+  "items": [
+    {
+      "id": "deactivation-file",
+      "kind": "synthetic",
+      "name": "NPPES Monthly NPI Deactivation File",
+      "note": "Here a synthetic file in the same layout, an XLSX workbook in a zip, which dates every deactivated NPI."
+    },
+    {
+      "id": "registry-api",
+      "kind": "synthetic",
+      "name": "NPPES NPI Registry API",
+      "note": "Here recorded synthetic replies in its JSON form, version 2.1, played back to give the live record for an NPI."
+    },
+    {
+      "id": "taxonomy",
+      "kind": "synthetic",
+      "name": "Taxonomy classes",
+      "note": "Here synthetic SYN codes stand in for the NUCC code set and say whether a registered specialty is mental health care."
+    },
+    {
+      "id": "pyodide",
+      "kind": "real",
+      "name": "Python in your browser (Pyodide)",
+      "note": "It runs the same unghost.check code as the command line."
+    }
+  ],
+  "kinds": {
+    "real": "Real source",
+    "synthetic": "Synthetic stand-in"
+  },
+  "pyodideVersion": "Pyodide version {version}",
+  "unghostCommit": "Built from unghost commit {commit}",
+  "nucc": "This page does not use or ship the NUCC code set, any NUCC code or any text taken from it."
+}
