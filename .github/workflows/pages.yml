@@ -1,0 +1,100 @@
+name: pages
+
+# Spec 04 task 10.2: build the Haunted Directory and deploy it to GitHub Pages from the default
+# branch, only when every gate and test passes (04:3.5, 04:16.8, 04:16.9, 04:17.1, 04:17.2,
+# 04:17.7, 04:19.15). No AWS step and no stored secret: the workflow token's pages and id-token
+# permissions are all actions/deploy-pages needs.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      # First: deploy nothing unless build.config.json names this repository (04:19.15).
+      - name: Repository URL gate
+        run: node scripts/deploy-gates.mjs repository
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.14"
+      - name: Install the locked Python dependencies
+        working-directory: .
+        run: uv sync --locked --python 3.12
+      - name: Cache the pinned downloads
+        uses: actions/cache@v4
+        with:
+          path: apps/web/vendor/downloads/
+          key: web-downloads-${{ hashFiles('apps/web/engine-lock.json') }}
+      - name: Install the locked Node dependencies
+        run: npm ci
+      # A high or critical finding fails the deploy unless a dated exception with its reason is
+      # recorded in docs/decisions/ as <number>-npm-audit-exception-<date>.md (04:17.7).
+      - name: npm audit
+        run: |
+          if ! npm audit --audit-level=high; then
+            if ls ../../docs/decisions/*-npm-audit-exception-*.md >/dev/null 2>&1; then
+              echo "npm audit found a high or critical issue; a dated exception is recorded in docs/decisions/."
+            else
+              exit 1
+            fi
+          fi
+      - name: Build the page and run the build gates
+        run: npm run build
+      - name: Engine payload budget gate
+        run: node scripts/deploy-gates.mjs budget
+      - name: Property and example tests
+        env:
+          FAST_CHECK_PROFILE: ci
+        run: npx vitest --run
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Parity, accessibility, privacy and performance tests
+        run: npx playwright test --project=chromium e2e/parity.spec.ts e2e/a11y.spec.ts e2e/privacy.spec.ts e2e/perf.spec.ts
+      - name: Lighthouse performance (04:16.2)
+        run: node scripts/lighthouse.mjs
+      - name: Budgets in the job summary (04:16.7)
+        if: always()
+        run: node scripts/budget-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-pages
+          path: reports/junit/
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
