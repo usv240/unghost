@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand to make the Linux card baselines of apps/web/e2e/visual.spec.ts (spec 04 task 6.5).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -137,3 +139,52 @@ jobs:
         with:
           name: junit-web
           path: reports/junit/
+
+  # Spec 04 task 6.5 (design revision 9): the Linux card baselines of the visual spec. Run by hand
+  # (workflow_dispatch). It runs the visual spec on Ubuntu with --update-snapshots=missing and
+  # uploads the new *-linux.png baselines as an artifact; commit them into
+  # apps/web/e2e/visual.spec.ts-snapshots/, and from then on the spec runs on Linux in the web job.
+  visual-baselines-linux:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.14"
+      - name: Install the locked Python dependencies
+        working-directory: .
+        run: uv sync --locked --python 3.12
+      - name: Cache the pinned downloads
+        uses: actions/cache@v4
+        with:
+          path: apps/web/vendor/downloads/
+          key: web-downloads-${{ hashFiles('apps/web/engine-lock.json') }}
+      - name: Install the locked Node dependencies
+        run: npm ci
+      - name: Build the page and run the build gates
+        run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Make the missing Linux baselines
+        env:
+          VISUAL_BASELINES: update
+        run: npx playwright test e2e/visual.spec.ts --project=chromium --update-snapshots=missing
+      - name: Upload the Linux baselines
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines-linux
+          path: apps/web/e2e/visual.spec.ts-snapshots/*-linux.png
+          if-no-files-found: error

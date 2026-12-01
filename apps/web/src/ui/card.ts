@@ -10,8 +10,11 @@
 // [data-action="toggle-reasons"] button with aria-expanded and aria-controls naming the panel of
 // renderReasonPanel. Task 3.5: the panel is drawn by renderReasonPanelInView in the given view
 // (Simple when not given, which is renderReasonPanel's panel node for node). Task 4.2: when the
-// page passes `report`, the verdict card's last child is the [data-report-slot] element of
-// src/report/builder.ts; the report text is built only when its control is clicked. Task 5.2:
+// page passes `report`, the [data-report-slot] element of src/report/builder.ts follows the reason
+// toggle in the card's `.card-actions` row (design revision 9; it was the card's last child), and
+// the reason panel follows that row; the report text is built only when its control is clicked.
+// Design revision 9 also fixes the order: `.ghost-shape` (GHOST only), `.verdict`, the epitaph
+// block (tombstone only), `.listing`, `.findings`, `.card-actions`, the panel. Task 5.2:
 // for an UNKNOWN result, `report.unknownNext` gives the next step that follows the no-report
 // sentence (04:10.12).
 import type { CheckResult } from "../engine/protocol.js";
@@ -58,28 +61,58 @@ function shown(value: unknown): string | null {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-// The listing as shown (04:4.1): name, specialty, address, phone, state, NPI or "No NPI shown",
-// and, when given, the last update date in the UI date form and the accepting status.
+// The listing as shown (04:4.1): the name, then two compact lines (design revision 9): the
+// specialty, address, phone and state, then the NPI or "No NPI shown", the last update date in the
+// UI date form and the accepting status, when given. Each value is its own [data-listing-field]
+// element; the separators between them are drawn by CSS, so the text holds only the values. A state
+// the address already holds as a word is marked data-listing-redundant="true", and the Simple view
+// leaves it out (requirements revision 6).
+function holdsWord(text: string, word: string): boolean {
+  const w = word.trim();
+  if (w === "") return false;
+  const at = (i: number): boolean => i < 0 || i >= text.length || !/[\p{L}\p{N}]/u.test(text[i]!);
+  for (let i = text.indexOf(w); i >= 0; i = text.indexOf(w, i + 1)) {
+    if (at(i - 1) && at(i + w.length)) return true;
+  }
+  return false;
+}
+
 function listingBlock(doc: Document, listing: Readonly<Record<string, unknown>>, content: UiContent): HTMLElement {
   const block = el(doc, "div");
   block.className = "listing";
   const name = el(doc, "h3", shown(listing.name) ?? "");
   name.setAttribute("data-listing-field", "name");
   block.append(name);
-  const line = (field: string, text: string): void => {
-    const p = el(doc, "p", text);
-    p.setAttribute("data-listing-field", field);
-    block.append(p);
+  const lineOf = (): HTMLElement => {
+    const p = el(doc, "p");
+    p.className = "listing-line";
+    return p;
   };
-  for (const field of ["specialty", "address", "phone", "state"]) {
+  const item = (line: HTMLElement, field: string, text: string): HTMLElement => {
+    const span = el(doc, "span", text);
+    span.setAttribute("data-listing-field", field);
+    if (line.childNodes.length > 0) line.append(" ");
+    line.append(span);
+    return span;
+  };
+
+  const first = lineOf();
+  for (const field of ["specialty", "address", "phone"]) {
     const v = shown(listing[field]);
-    if (v !== null) line(field, v);
+    if (v !== null) item(first, field, v);
   }
+  const state = shown(listing.state);
+  if (state !== null) {
+    const span = item(first, "state", state);
+    const address = shown(listing.address);
+    if (address !== null && holdsWord(address, state)) span.setAttribute("data-listing-redundant", "true");
+  }
+
+  const second = lineOf();
   const words = content.listing;
   const npi = shown(listing.npi);
-  if (npi === null) line("npi", content.card.noNpi);
-  else line("npi", words ? fill(words.npi, { npi }) : npi);
-
+  if (npi === null) item(second, "npi", content.card.noNpi);
+  else item(second, "npi", words ? fill(words.npi, { npi }) : npi);
   const updated = shown(listing.last_updated_on);
   if (updated !== null) {
     let date = updated;
@@ -88,10 +121,11 @@ function listingBlock(doc: Document, listing: Readonly<Record<string, unknown>>,
     } catch {
       // Not an ISO 8601 date: shown as the listing gives it.
     }
-    line("last_updated_on", words ? fill(words.lastUpdated, { date }) : date);
+    item(second, "last_updated_on", words ? fill(words.lastUpdated, { date }) : date);
   }
   const accepting = shown(listing.accepting);
-  if (accepting !== null) line("accepting", words ? fill(words.accepting, { accepting }) : accepting);
+  if (accepting !== null) item(second, "accepting", words ? fill(words.accepting, { accepting }) : accepting);
+  block.append(first, second);
   return block;
 }
 
@@ -141,8 +175,26 @@ export function renderPendingCard(
   const status = el(doc, "p", statusText);
   status.className = "card-status";
   status.setAttribute("data-field", "status");
-  card.append(listingBlock(doc, listing, content), status);
+  // Design revision 9: the status stands where the verdict row will be.
+  card.append(status, listingBlock(doc, listing, content));
   return card;
+}
+
+// The large decorative ghost shape of a GHOST card (design revision 9): about 120px tall, behind
+// the content at the top right, aria-hidden; it carries the drift.
+function ghostShape(doc: Document): HTMLElement {
+  const box = el(doc, "div");
+  box.className = "ghost-shape";
+  box.setAttribute("aria-hidden", "true");
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 40 48");
+  svg.setAttribute("focusable", "false");
+  const path = doc.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", FIGURE_PATHS.ghost);
+  path.setAttribute("fill-rule", "evenodd");
+  svg.append(path);
+  box.append(svg);
+  return box;
 }
 
 export function renderCard(
@@ -172,18 +224,23 @@ export function renderCard(
   const score = el(doc, "p", fill(content.card.score, { score: String(result.score) }));
   score.setAttribute("data-field", "score");
 
+  // The verdict row (design revision 9): the plain label (the exact value beside it shows in the
+  // Technical view only, 04:2.1), the Ghost Score and, for a ghost or a tombstone, the glyph. A
+  // newline between blocks, so copied or extracted text keeps the exact label a separate word.
+  verdict.append(label, "\n", score);
+
   const fired = result.reasons.filter((r) => r.status === "fired");
+  const findings = el(doc, "div");
+  findings.className = "findings";
   const count = el(doc, "p", fill(fired.length === 1 ? content.card.firedCount.one : content.card.firedCount.other, { count: String(fired.length) }));
   count.setAttribute("data-field", "fired-count");
-  // A newline between blocks, so copied or extracted text keeps the exact label a separate word.
-  verdict.append(label, "\n", score, "\n", count);
-
+  findings.append(count);
   // A ghost or likely ghost card names its fired reasons before the panel opens (04:4.2, 04:4.4).
   if ((result.label === "GHOST" || result.label === "LIKELY_GHOST") && fired.length > 0) {
     const list = el(doc, "ul");
     list.className = "fired";
     for (const r of fired) list.append(el(doc, "li", content.signals[r.signal] ?? r.signal));
-    verdict.append("\n", list);
+    findings.append("\n", list);
   }
 
   const panelId = `reasons-${listingId}`;
@@ -205,28 +262,43 @@ export function renderCard(
 
   // Task 6.4: the tombstone's epitaph (04:4.3, 04:4.12 to 04:4.14) and the figure of a GHOST card
   // (04:14.8). The epitaph comes from the first fired npi_deactivated reason only.
-  let figureEl: HTMLElement | null = null;
+  // Design revision 9: the inscription is its own block right after the verdict row.
+  let inscription: HTMLElement | null = null;
   if (state === "tombstone") {
     const deactivated = result.reasons.find((r) => r.signal === "npi_deactivated" && r.status === "fired");
     const words = content.card.epitaph;
     const text = deactivated && words ? epitaph(deactivated, words, content.months) : null;
     if (text !== null) {
-      const line = el(doc, "p", text);
-      line.className = "epitaph";
-      line.setAttribute("data-field", "epitaph");
-      verdict.append("\n", line);
+      inscription = el(doc, "p", text);
+      inscription.className = "epitaph";
+      inscription.setAttribute("data-field", "epitaph");
     }
-    figureEl = figure(doc, "tombstone", text === null ? content.labels.GHOST : `${content.labels.GHOST}. ${text}`);
+    verdict.append("\n", figure(doc, "tombstone", text === null ? content.labels.GHOST : `${content.labels.GHOST}. ${text}`));
   } else if (state === "ghost") {
-    figureEl = figure(doc, "ghost", content.labels.GHOST);
+    verdict.append("\n", figure(doc, "ghost", content.labels.GHOST));
   }
-  if (figureEl) card.append(figureEl);
 
-  card.append(listingBlock(doc, listing, content), "\n", verdict, "\n", toggle, "\n", drawnPanel);
+  // The actions row (design revision 9): the reason toggle and the report slot; the panel follows.
+  const actions = el(doc, "div");
+  actions.className = "card-actions";
+  actions.append(toggle);
   if (report) {
     const next = result.label === "UNKNOWN" ? report.unknownNext?.(result) : undefined;
     const words = next === undefined ? { ui: content, report: report.words } : { ui: content, report: report.words, unknownNext: next };
-    card.append("\n", renderReportControl(result, words, replayHashes, doc, report.env));
+    actions.append("\n", renderReportControl(result, words, replayHashes, doc, report.env));
   }
+
+  if (state === "ghost") card.append(ghostShape(doc));
+  card.append(verdict, "\n");
+  if (inscription) card.append(inscription, "\n");
+  card.append(listingBlock(doc, listing, content), "\n", findings, "\n", actions, "\n", drawnPanel);
   return card;
+}
+
+// Where a component puts a sentence about the card's result (a pick or paste outcome, the
+// candidates): before the actions row (design revision 9), or at the end of a card without one.
+export function insertBeforeActions(card: HTMLElement, node: Node): void {
+  const actions = [...card.children].find((c) => c.classList.contains("card-actions"));
+  if (actions) card.insertBefore(node, actions);
+  else card.append(node);
 }

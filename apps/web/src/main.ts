@@ -435,37 +435,60 @@ function start(clock: Clock): void {
     // One guide for the page: the engine failure first, then a refused paste the visitor just
     // made, the loading and checking states, the card the visitor last met, and else the first
     // demo verdict or "not checked".
-    function guideSituation(v: VisibleStatus): GuideSituation {
-      if (v.name === "engine_failed") return { state: "engineFailed", message: [v.status, ...(v.failure ?? [])] };
+    // Design revision 9: with the situation comes the card it is about, or null for a message about
+    // the whole directory or the paste box, which stays in the slot above the cards.
+    function guideSituation(v: VisibleStatus): { readonly situation: GuideSituation; readonly card: string | null } {
+      const directory = (situation: GuideSituation) => ({ situation, card: null });
+      if (v.name === "engine_failed") return directory({ state: "engineFailed", message: [v.status, ...(v.failure ?? [])] });
       const refusal = state.pasted?.refusal ?? null;
       if (guideFocus === "paste" && refusal !== null) {
-        return refusal.code === "npiRefused"
+        return directory(refusal.code === "npiRefused"
           ? { state: "pasteRefused", sentence: paste.npiRefused }
-          : { state: "invalidPaste", location: refusalText(refusal, paste) };
+          : { state: "invalidPaste", location: refusalText(refusal, paste) });
       }
-      if (v.name === "checks_queued") return { state: "checksQueued", loaded: mb(state.loadedBytes), total: mb(state.totalBytes) };
-      if (v.name === "engine_loading") return { state: "engineLoading" };
-      if (v.name === "checking") return { state: "checking" };
+      if (v.name === "checks_queued") return directory({ state: "checksQueued", loaded: mb(state.loadedBytes), total: mb(state.totalBytes) });
+      if (v.name === "engine_loading") return directory({ state: "engineLoading" });
+      if (v.name === "checking") return directory({ state: "checking" });
+      const about = (id: string, s: GuideSituation) => ({ situation: s, card: s.state === "checking" ? null : id });
       if (guideFocus !== null && guideFocus !== "paste") {
         const s = cardSituation(guideFocus.id, guideFocus.candidates);
-        if (s !== null) return s;
+        if (s !== null) return about(guideFocus.id, s);
       }
       if (v.name === "verdicts") {
         for (const id of state.order) {
           const s = cardSituation(id, false);
-          if (s !== null) return s;
+          if (s !== null) return about(id, s);
         }
       }
-      return { state: "notChecked" };
+      return directory({ state: "notChecked" });
     }
 
     // Redrawn only when its lines change, so a clock tick rewrites nothing that stays the same.
+    // Placed on every render: right after the card it is about (or after that card's candidate
+    // slot), whose aria-describedby names it, or in the slot above the cards (design revision 9).
+    let guideEl: HTMLElement | null = null;
+    let describedCard: Element | null = null;
     function drawGuide(v: VisibleStatus): void {
-      const lines = guideFor(guideSituation(v), guide);
+      const { situation, card } = guideSituation(v);
+      const lines = guideFor(situation, guide);
       const key = JSON.stringify(lines);
-      if (key === guideShown) return;
-      guideShown = key;
-      guideSlot.replaceChildren(renderGuide(lines, document));
+      if (key !== guideShown || guideEl === null) {
+        guideShown = key;
+        const next = renderGuide(lines, document);
+        next.id = "guide";
+        if (guideEl) guideEl.replaceWith(next);
+        guideEl = next;
+      }
+      const cardEl = card === null ? null : main!.querySelector(`.card[data-listing-id="${CSS.escape(card)}"]`);
+      if (describedCard !== null && describedCard !== cardEl) describedCard.removeAttribute("aria-describedby");
+      describedCard = cardEl;
+      if (cardEl === null) {
+        if (guideEl.parentElement !== guideSlot) guideSlot.replaceChildren(guideEl);
+        return;
+      }
+      const anchor = cardEl.parentElement?.classList.contains("card-slot") ? cardEl.parentElement : cardEl;
+      if (anchor.nextElementSibling !== guideEl) anchor.after(guideEl);
+      if (cardEl.getAttribute("aria-describedby") !== guideEl.id) cardEl.setAttribute("aria-describedby", guideEl.id);
     }
 
     // What the guide follows from each event, before the page is drawn.
@@ -496,12 +519,26 @@ function start(clock: Clock): void {
     // The card the visitor moves into, and "Skip" or "Go back to the candidates" on a card. The
     // ambiguous card is the one that holds the candidates prompt.
     const cardOf = (target: EventTarget | null): Element | null => (target instanceof Element ? target.closest("[data-listing-id]") : null);
+    // Design revision 9: the guide moves next to the card it is about, which shifts the cards below
+    // it. A pointer press focuses before it clicks, so a move on that focus would pull the control
+    // away before the click lands; while a pointer is down, the move waits until the click is done.
+    let pointerDown = false;
+    let guidePending = false;
+    main!.addEventListener("pointerdown", () => { pointerDown = true; }, true);
+    window.addEventListener("pointerup", () => {
+      pointerDown = false;
+      if (!guidePending) return;
+      guidePending = false;
+      window.setTimeout(() => drawGuide(visibleStatus(state, COPY)), 0);
+    }, true);
+    window.addEventListener("pointercancel", () => { pointerDown = false; }, true);
     main!.addEventListener("focusin", (event) => {
       const card = cardOf(event.target);
       const id = card?.getAttribute("data-listing-id");
       if (!card || !id) return;
       guideFocus = { id, candidates: card.querySelector('[data-field="candidates-prompt"]') !== null };
-      drawGuide(visibleStatus(state, COPY));
+      if (pointerDown) guidePending = true;
+      else drawGuide(visibleStatus(state, COPY));
     });
     main!.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -567,6 +604,9 @@ function start(clock: Clock): void {
           if (viewToggle.getAttribute("aria-pressed") !== pressed) viewToggle.setAttribute("aria-pressed", pressed);
         }
         applyView(main!, state.view);
+        // Design revision 9: the stylesheet shows the raw label code and a redundant state only in
+        // the Technical view.
+        main!.setAttribute("data-view", state.view);
       }
 
       if (previous === null ? stored.theme !== null : previous.theme !== state.theme) {

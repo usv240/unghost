@@ -15,12 +15,22 @@
 // - The header holds `[data-action="toggle-theme"]`, a button with aria-pressed "true" when the
 //   dark theme is on; it sets `data-theme` on `html` and the choice is stored by prefs.ts.
 // Every request to another origin fails the test. Card snapshots are kept per platform.
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+
+// Card snapshots are kept per platform. Until Linux baselines are committed, this spec is skipped
+// on Linux (the user's decision of Dec 1, 2026, design revision 9). The visual-baselines-linux job
+// of .github/workflows/ci.yml sets VISUAL_BASELINES=update to run it there and make them.
+const snapshotsDir = fileURLToPath(new URL("./visual.spec.ts-snapshots/", import.meta.url));
+const linuxBaselines = existsSync(snapshotsDir) && readdirSync(snapshotsDir).some((f) => f.endsWith("-linux.png"));
+test.skip(
+  process.platform === "linux" && !linuxBaselines && process.env.VISUAL_BASELINES !== "update",
+  "No Linux card baselines are committed yet. Run the visual-baselines-linux job (workflow_dispatch) of .github/workflows/ci.yml and commit the baselines it uploads.",
+);
 const readJson = <T>(...parts: string[]): T => JSON.parse(readFileSync(join(repoRoot, ...parts), "utf8")) as T;
 const page04 = readJson<{ checkDirectory: string; card: { showReasons: string; epitaph?: { undated: string } } }>("content", "haunted-directory", "page.json");
 const labels = readJson<Record<string, string>>("content", "haunted-directory", "labels.json");
@@ -136,6 +146,46 @@ const surface = (page: Page, id: string) =>
     return { opacity: Number(s.opacity), filter: s.filter, animation: s.animationName, content: s.content, cardOpacity: Number(c.opacity), cardFilter: c.filter, cardAnimation: c.animationName };
   });
 
+// What a card's end state looks like apart from motion: surface opacity, clip-path, border,
+// listing text colour, and whether it has the large ghost shape.
+const endState = (page: Page, id: string) =>
+  card(page, id).evaluate((el) => {
+    const s = getComputedStyle(el, "::before");
+    const c = getComputedStyle(el);
+    const line = el.querySelector(".listing-line");
+    return {
+      opacity: Number(s.opacity), clip: s.clipPath, border: `${c.borderTopWidth} ${c.borderTopStyle} ${c.borderTopColor}`,
+      text: line ? getComputedStyle(line).color : null, shape: el.querySelector(".ghost-shape") !== null,
+    };
+  });
+
+// The WCAG contrast ratio of an element's text against what is behind it, computed in the page.
+function textContrast(el: Element): number {
+  type Rgba = { r: number; g: number; b: number; a: number };
+  const parse = (c: string): Rgba => {
+    const p = /rgba?\(([^)]+)\)/.exec(c)![1]!.split(/[\s,/]+/).filter(Boolean).map(Number);
+    return { r: p[0]!, g: p[1]!, b: p[2]!, a: p.length > 3 ? p[3]! : 1 };
+  };
+  const over = (t: Rgba, b: Rgba): Rgba => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const lum = ({ r, g, b }: Rgba): number => {
+    const f = (v: number): number => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const cardEl = el.closest(".card")!;
+  const layers: Rgba[] = [];
+  for (let e: Element | null = el; e && e !== cardEl; e = e.parentElement) {
+    const bg = parse(getComputedStyle(e).backgroundColor);
+    if (bg.a > 0) layers.push(bg);
+  }
+  const s = getComputedStyle(cardEl, "::before");
+  const sb = parse(s.backgroundColor);
+  if (sb.a > 0) layers.push({ ...sb, a: sb.a * Number(s.opacity) });
+  let base: Rgba = parse(getComputedStyle(document.body).backgroundColor);
+  for (const l of layers.reverse()) base = over(l, base);
+  const [x, y] = [lum(parse(getComputedStyle(el).color)), lum(base)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Colour and contrast, computed in the page from computed styles.
 
@@ -244,16 +294,18 @@ for (const theme of ["light", "dark"] as const) {
       // 04:4.2 to 04:4.6, 04:4.16: the surface of each state.
       const s = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, await surface(page, id)] as const)));
       for (const id of IDS) expect([s[id]!.cardOpacity, s[id]!.cardFilter, s[id]!.cardAnimation], `${id}: the card itself stays opaque and still`).toEqual([1, "none", "none"]);
+      // Design revision 9: living states solid, likely ghost halfway, the ghost surface faded to
+      // nothing, the tombstone a solid headstone; only the ghost's large shape drifts.
       for (const id of ["records-match", "unknown-two-candidates"]) expect([s[id]!.opacity, s[id]!.animation, s[id]!.filter], id).toEqual([1, "none", "none"]);
+      expect(s["likely-ghost"]!.opacity).toBeGreaterThan(0);
       expect(s["likely-ghost"]!.opacity).toBeLessThan(1);
       expect(s["likely-ghost"]!.animation).toBe("none");
-      for (const id of GHOST_IDS) {
-        expect(s[id]!.opacity, id).toBeLessThan(s["likely-ghost"]!.opacity);
-        expect(s[id]!.filter, id).toBe("blur(2px)");
+      for (const id of ["ghost-no-such-provider", "ghost-specialty-mismatch"]) {
+        expect(s[id]!.opacity, `${id}: the surface fades to nothing`).toBe(0);
+        expect(s[id]!.animation, id).toBe("none");
+        expect(await card(page, id).locator(".ghost-shape").evaluate((el) => getComputedStyle(el).animationName), `${id}: the shape drifts`).toContain("ghost-drift");
       }
-      expect(s["ghost-no-such-provider"]!.animation).toContain("ghost-drift");
-      expect(s["ghost-specialty-mismatch"]!.animation).toContain("ghost-drift");
-      expect(s["ghost-deactivated"]!.animation, "the tombstone is still").toBe("none");
+      expect([s["ghost-deactivated"]!.opacity, s["ghost-deactivated"]!.animation], "the headstone is solid and still").toEqual([1, "none"]);
 
       // 04:4.5: records match carries no accent, as a fill or a line.
       const accent = await page.evaluate(() => {
@@ -317,6 +369,8 @@ for (const theme of ["light", "dark"] as const) {
       for (const id of IDS) {
         const toggle = card(page, id).locator('[data-action="toggle-reasons"][aria-expanded="true"]');
         while ((await toggle.count()) > 0) await toggle.first().click();
+        // The pointer leaves the card, so no snapshot holds a hover state.
+        await page.mouse.move(0, 0);
         await expect(card(page, id)).toHaveScreenshot(`card-${id}-${theme}.png`);
       }
       expect(offOrigin).toEqual([]);
@@ -334,6 +388,7 @@ test.describe("reduced motion (04:4.17, 04:14.6)", () => {
     await checkTheDirectory(moving.page);
     await fadesDone(moving.page);
     const withMotion = await texts(moving.page);
+    const endStates = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, await endState(moving.page, id)] as const)));
     await moving.context.close();
 
     const still = await openPage(browser, testInfo, { reducedMotion: "reduce" });
@@ -345,7 +400,8 @@ test.describe("reduced motion (04:4.17, 04:14.6)", () => {
       const s = await surface(still.page, id);
       expect([s.animation, s.filter, s.cardAnimation], `${id}: no drift, fade or blur`).toEqual(["none", "none", "none"]);
     }
-    for (const id of GHOST_IDS) expect((await surface(still.page, id)).opacity, `${id} keeps the end state's opacity`).toBeLessThan(1);
+    // Every difference of the end states but motion stays (design revision 9).
+    for (const id of IDS) expect(await endState(still.page, id), id).toEqual(endStates[id]);
     const running = await still.page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
     expect(running, "no running animation on the page").toBe(0);
     expect(await texts(still.page)).toEqual(withMotion);
@@ -459,6 +515,173 @@ test.describe("themes (design-system.md, 04:12.6)", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator('[data-action="toggle-theme"]')).toHaveAttribute("aria-pressed", "true");
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.5, the design review fixes (design revision 9).
+
+const rectOf = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test.describe(`design review fixes in the ${theme} theme (design revision 9)`, () => {
+    test(`a GHOST card and a RECORDS_MATCH card differ at a glance; the tombstone is a headstone with its inscription; the actions share a row, ${theme}`, async ({ browser }, testInfo) => {
+      test.setTimeout(300_000);
+      const { context, page, offOrigin } = await openPage(browser, testInfo, { theme });
+      await checkTheDirectory(page);
+      await fadesDone(page);
+
+      // A different border style.
+      const border = (id: string) => card(page, id).evaluate((el) => getComputedStyle(el).borderTopStyle);
+      expect(await border("records-match")).toBe("solid");
+      for (const id of ["ghost-no-such-provider", "ghost-specialty-mismatch", "likely-ghost"]) expect(await border(id), id).toBe("dashed");
+
+      // Listing text whose contrast differs by at least 2.0 from the records match listing text.
+      const contrast = (id: string) => card(page, id).locator('[data-listing-field="specialty"]').evaluate(textContrast);
+      const living = await contrast("records-match");
+      for (const id of ["ghost-no-such-provider", "ghost-specialty-mismatch"]) {
+        const ghost = await contrast(id);
+        expect(Math.abs(living - ghost), `${id}: ${ghost.toFixed(2)} against ${living.toFixed(2)}`).toBeGreaterThanOrEqual(2);
+        expect(ghost, `${id}: still at least 4.5:1`).toBeGreaterThanOrEqual(4.5);
+      }
+
+      // The large ghost shape: decorative, behind the content, about 120px, at low opacity.
+      for (const id of ["ghost-no-such-provider", "ghost-specialty-mismatch"]) {
+        const shape = await card(page, id).locator(".ghost-shape").evaluate((el) => ({
+          hidden: el.getAttribute("aria-hidden"), height: el.getBoundingClientRect().height, opacity: Number(getComputedStyle(el).opacity), z: getComputedStyle(el).zIndex,
+        }));
+        expect(shape.hidden, id).toBe("true");
+        expect(shape.height, id).toBeGreaterThanOrEqual(100);
+        expect(shape.opacity, id).toBeLessThan(0.5);
+        expect(shape.z, id).toBe("-1");
+      }
+      for (const id of ["records-match", "likely-ghost", "ghost-deactivated", "unknown-two-candidates"]) await expect(card(page, id).locator(".ghost-shape"), id).toHaveCount(0);
+
+      // The headstone: a pointed or rounded top at least 32px tall, cut by clip-path.
+      const clip = await card(page, "ghost-deactivated").evaluate((el) => getComputedStyle(el, "::before").clipPath);
+      const first = /polygon\(\s*([-\d.]+)(px|%)\s+([-\d.]+)px/.exec(clip);
+      expect(first, `clip-path ${clip}`).not.toBeNull();
+      expect(Number(first![3]), "the headstone's top is at least 32px tall").toBeGreaterThanOrEqual(32);
+      // The epitaph as its own block, the inscription, right after the verdict row.
+      const inscription = await card(page, "ghost-deactivated").locator('[data-field="epitaph"]').evaluate((el) => ({
+        display: getComputedStyle(el).display, parentIsCard: el.parentElement?.classList.contains("card") ?? false,
+        afterVerdict: el.previousElementSibling?.classList.contains("verdict") ?? false, background: getComputedStyle(el).backgroundColor,
+      }));
+      expect(inscription).toMatchObject({ display: "block", parentIsCard: true, afterVerdict: true });
+      expect(inscription.background, "set apart by a tone step").not.toBe("rgba(0, 0, 0, 0)");
+
+      // Actions on one row, in a secondary style that differs from the one primary button.
+      const ghost = card(page, "ghost-no-such-provider");
+      const toggleBox = await ghost.locator('[data-action="toggle-reasons"]').boundingBox();
+      const reportBox = await ghost.locator('[data-action="copy-report"]').boundingBox();
+      expect(Math.abs(toggleBox!.y - reportBox!.y), "one row at 1440 px").toBeLessThan(2);
+      for (const b of [toggleBox!, reportBox!]) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(43.5);
+      const look = (sel: string) => page.locator(sel).first().evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { background: c.backgroundColor, border: `${c.borderTopWidth} ${c.borderTopStyle}` };
+      });
+      const primary = await look('[data-action="check-directory"]');
+      const secondary = await look('[data-listing-id="ghost-no-such-provider"] [data-action="toggle-reasons"]');
+      expect(secondary.background).not.toBe(primary.background);
+      expect(secondary.border).toBe("2px solid");
+      expect(secondary).toEqual(await look('[data-listing-id="ghost-no-such-provider"] [data-action="copy-report"]'));
+      expect(offOrigin).toEqual([]);
+      await context.close();
+    });
+  });
+}
+
+test.describe("design review fixes (design revision 9)", () => {
+  test("the raw label code and a state the address holds show only in the Technical view (04:2.1, 04:4.1)", async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const { context, page, offOrigin } = await openPage(browser, testInfo);
+    await checkTheDirectory(page);
+    const code = card(page, "records-match").locator(".label-code");
+    const state = card(page, "records-match").locator('[data-listing-field="state"]');
+    await expect(code).toHaveText("RECORDS_MATCH");
+    await expect(code).toBeHidden();
+    await expect(state).toBeHidden();
+    await page.locator('[data-action="toggle-view"]').click();
+    await expect(code).toBeVisible();
+    await expect(state).toBeVisible();
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  test("a guide message about one listing sits right after its card, which names it, with a ghost mark (04:7.5)", async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const { context, page, offOrigin } = await openPage(browser, testInfo);
+    await page.goto("/");
+    const guide = page.locator("[data-guide]");
+    await expect(guide).toHaveCount(1, { timeout: 30_000 });
+    // Before the check, a message about the whole directory stays above the cards.
+    expect(await guide.evaluate((el) => el.closest(".guide-slot") !== null)).toBe(true);
+    await checkTheDirectory(page);
+    await fadesDone(page);
+    await expect(guide).toHaveCount(1);
+    const placed = await guide.evaluate((el) => {
+      const before = el.previousElementSibling;
+      const c = before?.matches(".card[data-listing-id]") ? before : before?.querySelector(".card[data-listing-id]") ?? null;
+      return {
+        id: el.id, card: c?.getAttribute("data-listing-id") ?? null, describedBy: c?.getAttribute("aria-describedby") ?? null,
+        inSlot: el.closest(".guide-slot") !== null, mark: el.querySelectorAll('svg[aria-hidden="true"]').length,
+      };
+    });
+    expect(placed.inSlot, "no longer at the top of the directory").toBe(false);
+    expect(placed.card, "right after a card").not.toBeNull();
+    expect(placed.id).not.toBe("");
+    expect(placed.describedBy?.split(/\s+/)).toContain(placed.id);
+    expect(placed.mark, "a small ghost mark").toBe(1);
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  test("at 1440 by 900 the directory sits beside the opening text and the first two verdict rows are in view, before and after the check; one column at 768 and 390 px", async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 1440, height: 900 } });
+    await page.goto("/");
+    for (const id of IDS) await expect(card(page, id)).toHaveAttribute("data-card-state", "unchecked", { timeout: 30_000 });
+    const opening = await rectOf(page, '[data-section="first-screen"]');
+    const directory = await rectOf(page, ".directory");
+    expect(directory.left, "the directory beside the opening text").toBeGreaterThanOrEqual(opening.right - 1);
+    const inView = async (field: string) => {
+      for (const id of IDS.slice(0, 2)) {
+        const r = await card(page, id).locator(`[data-field="${field}"]`).first().evaluate((el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
+        expect(r.top, `${id} ${field} top`).toBeGreaterThanOrEqual(0);
+        expect(r.bottom, `${id} ${field} bottom`).toBeLessThanOrEqual(900);
+      }
+    };
+    await inView("status");
+    await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
+    for (const id of IDS) await expect(card(page, id)).toHaveAttribute("data-card-state", EXPECTED_STATE[id]!, { timeout: VERDICTS_TIMEOUT_MS });
+    await fadesDone(page);
+    await inView("label");
+    for (const width of [768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const o = await rectOf(page, '[data-section="first-screen"]');
+      const d = await rectOf(page, ".directory");
+      expect(d.top, `one column at ${width} px`).toBeGreaterThanOrEqual(o.bottom - 1);
+    }
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  test("the two Senate numbers are at display size", async ({ browser }, testInfo) => {
+    const { context, page, offOrigin } = await openPage(browser, testInfo);
+    await page.goto("/");
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sizes = await page.evaluate(() => ({
+        h1: getComputedStyle(document.querySelector("h1")!).fontSize,
+        numbers: [...document.querySelectorAll(".number-value")].map((n) => getComputedStyle(n).fontSize),
+      }));
+      expect(sizes.numbers, `${width} px`).toEqual([sizes.h1, sizes.h1]);
+    }
     expect(offOrigin).toEqual([]);
     await context.close();
   });

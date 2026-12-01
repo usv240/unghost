@@ -151,7 +151,8 @@ const defined = new Set(tokenBlocks.flatMap((b) => b.decls.map((d) => d.prop)).f
 const varsIn = (value: string): string[] => [...value.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map((m) => m[1]!.toLowerCase());
 
 const COLOUR_PROPS = /^(color|background|background-color|border|border-(top|right|bottom|left)(-color)?|border-color|outline|outline-color|fill|stroke|text-decoration|text-decoration-color|caret-color|accent-color|column-rule|column-rule-color)$/;
-const COLOUR_KEYWORDS = new Set(["transparent", "currentcolor", "inherit", "initial", "unset", "revert", "none", "solid", "auto", "0"]);
+// Keywords that are not colours: "solid" and "dashed" are border styles (dashed added with design revision 9).
+const COLOUR_KEYWORDS = new Set(["transparent", "currentcolor", "inherit", "initial", "unset", "revert", "none", "solid", "dashed", "auto", "0"]);
 
 // ---------------------------------------------------------------------------------------------
 
@@ -190,6 +191,37 @@ describe("tokens (04:4.10)", () => {
     expect(root.get("--radius")).toBe("0");
     expect(MOTION.size).toBe(6);
     for (const [name, value] of MOTION) expect(root.get(name), name).toBe(value);
+  });
+
+  // Design revision 9: the dark surfaces stand clearly apart from the ground, and every contrast
+  // rule of design-system.md still holds on them, computed from the token values.
+  test("the dark surfaces stand apart from the ground, and the contrast rules hold on every surface in both themes", () => {
+    const hex = (v: string | undefined): number[] => {
+      const m = /^#([0-9a-f]{6})$/i.exec((v ?? "").trim());
+      if (!m) throw new Error(`not a hex colour: ${v}`);
+      return [0, 2, 4].map((i) => parseInt(m[1]!.slice(i, i + 2), 16));
+    };
+    const lum = (c: number[]): number => {
+      const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string | undefined, b: string | undefined): number => {
+      const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p);
+      return (x! + 0.05) / (y! + 0.05);
+    };
+    const light = declsOf(tokenBlock(LIGHT, false));
+    const dark = new Map([...light, ...declsOf(tokenBlock(DARK, false))]);
+    expect(ratio(dark.get("--surface"), dark.get("--ground")), "dark --surface against the ground").toBeGreaterThanOrEqual(1.25);
+    expect(ratio(dark.get("--surface-2"), dark.get("--ground")), "dark --surface-2 against the ground").toBeGreaterThanOrEqual(1.4);
+    for (const [theme, t] of [["light", light], ["dark", dark]] as const) {
+      for (const bg of ["--ground", "--surface", "--surface-2"]) {
+        expect(ratio(t.get("--ink"), t.get(bg)), `${theme} --ink on ${bg}`).toBeGreaterThanOrEqual(7);
+        for (const fg of ["--ink-muted", "--ok", "--warn", "--bad", "--accent-line"]) {
+          expect(ratio(t.get(fg), t.get(bg)), `${theme} ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(ratio(t.get("--ink-muted"), t.get("--ground")), `${theme} --ink-muted on the ground, the ghost listing text`).toBeGreaterThanOrEqual(7);
+    }
   });
 
   test("the system dark block and the dark block are the same", () => {
@@ -231,7 +263,13 @@ describe("rules (04:4.10)", () => {
         expect(d.value, where).not.toMatch(/gradient\(/i);
         expect(d.prop, where).not.toBe("backdrop-filter");
         if (d.prop === "box-shadow") expect(d.value, where).toBe("none");
-        if (/^border(-(top|right|bottom|left))?(-width|-style)?$/.test(d.prop)) expect(["0", "none"], where).toContain(d.value);
+        // Design revision 9: a card or control border is 2px or more, solid or dashed, in a token
+        // colour; a 1px or hairline border (design-system.md, "a hairline, a 1px box") still fails.
+        if (/^border(-(top|right|bottom|left))?$/.test(d.prop) && !["0", "none"].includes(d.value)) {
+          expect(d.value, where).toMatch(/^([2-9]|[1-9]\d)px (solid|dashed) var\(--[a-z0-9-]+\)$/);
+        }
+        if (/^border(-(top|right|bottom|left))?-width$/.test(d.prop)) expect(d.value, where).toMatch(/^(0|([2-9]|[1-9]\d)px)$/);
+        if (/^border(-(top|right|bottom|left))?-style$/.test(d.prop)) expect(["none", "solid", "dashed"], where).toContain(d.value);
         if (d.prop === "text-transform") expect(["none"], where).toContain(d.value);
         if (d.prop === "letter-spacing") expect(d.value.startsWith("-") || d.value === "0" || d.value === "normal", where).toBe(true);
       }

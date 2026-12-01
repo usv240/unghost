@@ -98,10 +98,24 @@ export function guideFor(situation: GuideSituation, words: GuideWords): GuideLin
   }
 }
 
+// The small ghost mark beside the guide's words (design revision 9), decorative.
+const SVG_NS = "http://www.w3.org/2000/svg";
+const MARK_PATH = "M4 46V20a16 16 0 0 1 32 0v26l-5-4-5 4-5-4-5 4-5-4-5 4zM14 18h4v6h-4zM22 18h4v6h-4z";
+
 export function renderGuide(lines: GuideLines, doc: Document): HTMLElement {
   const root = doc.createElement("div");
   root.className = "guide";
   root.setAttribute("data-guide", "");
+  const mark = doc.createElementNS(SVG_NS, "svg");
+  mark.setAttribute("class", "guide-mark");
+  mark.setAttribute("viewBox", "0 0 40 48");
+  mark.setAttribute("aria-hidden", "true");
+  mark.setAttribute("focusable", "false");
+  const path = doc.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", MARK_PATH);
+  path.setAttribute("fill-rule", "evenodd");
+  mark.append(path);
+  root.append(mark);
   if (lines.playful !== null) {
     const playful = doc.createElement("p");
     playful.className = "guide-playful";

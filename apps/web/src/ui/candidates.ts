@@ -19,7 +19,7 @@ import type { CheckResult } from "../engine/protocol.js";
 import { isRecordedLookup, type ReplayManifest } from "../engine/recorded-lookup.js";
 import type { ReplayHashes } from "../evidence/classify-ref.js";
 import type { View } from "../state/prefs.js";
-import { renderCard, renderPendingCard, type CardReport } from "./card.js";
+import { insertBeforeActions, renderCard, renderPendingCard, type CardReport } from "./card.js";
 import { fill, type CandidateWords, type UiContent } from "./content.js";
 import { el } from "./reason-panel.js";
 import { applyView } from "./technical-view.js";
@@ -99,9 +99,7 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
   const skip = button(doc, words.skip, "skip-candidates");
   skip.addEventListener("click", () => options.onSkip?.());
   block.append(prompt, list, skip);
-  const toggle = ambiguousCard.querySelector('[data-action="toggle-reasons"]');
-  if (toggle && toggle.parentNode === ambiguousCard) ambiguousCard.insertBefore(block, toggle);
-  else ambiguousCard.append(block);
+  insertBeforeActions(ambiguousCard, block);
   slot.append(ambiguousCard);
 
   let current: HTMLElement = ambiguousCard;
@@ -142,9 +140,7 @@ export function renderCandidateCard(options: CandidateCardOptions): HTMLElement 
       const sentence = isRecordedLookup(npi, options.replayManifest) ? words.picked : words.notRecorded;
       const said = el(doc, "p", fill(sentence, { npi }));
       said.setAttribute("data-field", "pick-outcome");
-      const toggle = card.querySelector('[data-action="toggle-reasons"]');
-      if (toggle && toggle.parentNode === card) card.insertBefore(said, toggle);
-      else card.append(said);
+      insertBeforeActions(card, said);
     } else {
       card = renderPendingCard(listingId, picked, ui, options.checkFailedText, "unchecked", doc);
     }

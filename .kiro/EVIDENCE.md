@@ -140,3 +140,6 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-01T15:54:01Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.3` | Task 6.3 done: Tokens, themes and layout |
 | 2026-12-01T15:54:01Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.4` | Task 6.4 done: Card states, the tombstone and the signature moment |
 | 2026-12-01T16:03:28Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6` | Task 6 done: The visual style and the signature moment (Needed for Dec 4) |
+| 2026-12-01T16:14:13Z | spec | `04-haunted-directory/requirements.md` | Requirements revision 6 re-derived against design revision 8: 0 added, 0 removed, 1 changed (04:2.1 against P4.3, the exact label value now only in the Technical view); the 04:4.1 example row moves with it in design revision 9, approved by the user. |
+| 2026-12-01T16:55:12Z | pbt-failure | `P4.11 P4.11 / Validates: 04:2.7, 04:4.13 / A date renders in the UI date form (ci profile, 200 runs)` | P4.11 failed at 072faf9+dirty with counterexample Test timed out in 5000ms. If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".; no issue opened (no GitHub remote yet). |
+| 2026-12-01T16:58:31Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.5` | Task 6.5 done: Design review fixes |

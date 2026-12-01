@@ -231,7 +231,7 @@ textarea {
 }
 
 .first-screen {
-  padding-top: 32px;
+  padding-top: 16px;
 }
 
 .first-screen h1 {
@@ -256,11 +256,13 @@ textarea {
   padding: 0;
 }
 
+/* The two Senate numbers at the display size (design revision 9). */
 .number-value {
   display: block;
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .directory,
@@ -280,16 +282,54 @@ textarea {
     grid-template-columns: 1fr 1fr;
     gap: 32px;
   }
+
+  .number-value {
+    font-size: 48px;
+  }
+}
+
+/* From 1200px: the opening text and the directory side by side, so the first cards are in view at
+   1440 by 900 before and after the check; the paste box and the stitched strip go across both
+   columns below (design revision 9). */
+@media (min-width: 1200px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 56px;
+    align-items: start;
+    max-width: 1376px;
+  }
+
+  main > * {
+    grid-column: 1 / -1;
+  }
+
+  main > .first-screen {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  main > .directory {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    padding-top: 16px;
+  }
+
+  .numbers {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
 }
 
 .directory h2 {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   scroll-margin-top: 16px;
 }
 
 .progress,
 .engine-progress {
-  margin: 8px 0;
+  margin: 4px 0;
 }
 
 .engine-failure {
@@ -303,12 +343,30 @@ textarea {
 }
 
 .guide-slot {
-  margin: 16px 0;
+  margin: 8px 0;
 }
 
+/* The Ghost_Guide, with its small ghost mark beside the words (design revision 9). A message
+   about one listing sits right after that listing's card. */
 .guide {
-  padding: 16px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
   background: var(--surface);
+}
+
+.guide > * {
+  grid-column: 2;
+}
+
+.guide-mark {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 29px;
+  fill: var(--ink-muted);
 }
 
 .guide p {
@@ -376,16 +434,19 @@ button.infodot svg {
 
 .cards {
   display: grid;
-  gap: 24px;
-  margin-top: 24px;
+  gap: 16px;
+  margin-top: 16px;
 }
 
-/* The card surface is .card::before, so translucency, blur and drift apply to the surface only
-   and the text above it keeps its full contrast (04:4.8, 04:14.7). */
+/* The card surface is .card::before, so its fade, blur and opacity never touch the text. Design
+   revision 9: every living state (unchecked, checking, records match, unknown) is a solid surface
+   with a 2px solid ink border; design-system.md forbids a 1px box, so the border is 2px. */
 .card {
   position: relative;
   isolation: isolate;
-  padding: 24px;
+  padding: 16px 20px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
 }
 
 .card::before {
@@ -399,16 +460,16 @@ button.infodot svg {
 
 .card p,
 .card h3 {
-  margin: 0 0 4px;
+  margin: 0;
 }
 
-.listing h3 {
+/* The verdict row: the plain label, the Ghost Score and the glyph. */
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
   margin-bottom: 8px;
-}
-
-.verdict,
-.card-status {
-  margin-top: 16px;
 }
 
 .verdict [data-field="label"] strong {
@@ -419,19 +480,52 @@ button.infodot svg {
   font-weight: 600;
 }
 
+.card-status {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* The raw label code and a state the address holds show in the Technical view only (04:2.1,
+   04:4.1, requirements revision 6). */
+main:not([data-view="technical"]) .label-code,
+main:not([data-view="technical"]) [data-listing-redundant="true"] {
+  display: none;
+}
+
+/* The listing: the name, then two compact lines whose items CSS separates with a middle dot that
+   has no text alternative, so the dot is never read out. */
+.listing h3 {
+  margin-bottom: 4px;
+}
+
+.listing-line [data-listing-field] + [data-listing-field]::before {
+  content: "\00B7" / "";
+  margin-right: 8px;
+}
+
+.findings {
+  margin-top: 8px;
+}
+
 .fired {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   padding-left: 20px;
 }
 
-.card [data-action="toggle-reasons"] {
-  margin-top: 16px;
+/* The actions row: the reason toggle and the report control in a secondary style, no fill and a
+   2px ink border, so they never look like the one primary action (design revision 9). */
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin-top: 12px;
 }
 
-/* On a card surface a control steps back to the ground tone, so it stands apart from the surface
-   in both themes. */
 .card button {
-  background: var(--ground);
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  background: transparent;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -440,14 +534,35 @@ button.infodot svg {
   }
 }
 
-/* The figure of a ghost or a tombstone: drawn in code, beside the card's heading. The drawing is
-   decorative; the figure's text alternative carries the verdict (04:14.8). */
+.card-actions .report-slot {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.card-actions .report-slot > button {
+  flex: 0 0 auto;
+}
+
+.card-actions .report-outcome,
+.card-actions .report-fallback {
+  flex: 1 1 100%;
+}
+
+/* Until the report control is used, its outcome holds nothing and takes no line. */
+.card-actions .report-outcome:empty {
+  display: none;
+}
+
+/* The glyph of a ghost or a tombstone in the verdict row; the drawing is decorative and the figure
+   element carries the verdict as its text alternative (04:14.8). */
 .card-figure {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  width: 40px;
-  height: 48px;
+  width: 28px;
+  height: 34px;
+  margin-left: auto;
 }
 
 .card-figure svg {
@@ -455,43 +570,81 @@ button.infodot svg {
   width: 100%;
   height: 100%;
   fill: var(--surface-2);
-  stroke: var(--ink-muted);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 
-.card[data-card-state="ghost"] .listing,
-.card[data-card-state="tombstone"] .listing {
-  padding-right: 56px;
+/* The large ghost shape behind a GHOST card's content, decorative (aria-hidden). */
+.ghost-shape {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: -1;
+  width: 100px;
+  height: 120px;
+  opacity: 0.16;
+  color: var(--ink);
+  pointer-events: none;
 }
 
-.epitaph {
-  margin-top: 8px;
-  font-weight: 600;
+.ghost-shape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
 }
 
-/* The unknown state: one step in tone, opaque and still. */
+/* Unknown: alive, one step in tone. */
 .card[data-card-state="unknown"]::before {
   background: var(--surface-2);
 }
 
-/* Likely ghost: less translucent than a ghost, still. */
-.card[data-card-state="likely-ghost"]::before {
-  opacity: 0.7;
+/* Likely ghost: halfway, a dashed border and a surface at half opacity, still. */
+.card[data-card-state="likely-ghost"] {
+  border: 2px dashed var(--ink-muted);
 }
 
-/* Ghost and tombstone: translucent with a 2px blur, the end state of the signature move. */
-.card[data-card-state="ghost"]::before,
-.card[data-card-state="tombstone"]::before {
-  opacity: 0.45;
+.card[data-card-state="likely-ghost"]::before {
+  opacity: 0.5;
+}
+
+/* Ghost: the surface fades to nothing, the border is dashed, and the listing text recedes to
+   --ink-muted (7.42:1 on the ground in the light theme, 9.19:1 in the dark one). */
+.card[data-card-state="ghost"] {
+  border: 2px dashed var(--ink-muted);
+}
+
+.card[data-card-state="ghost"]::before {
+  opacity: 0;
   filter: blur(2px);
 }
 
-/* The tombstone: square cut shoulders, no curve (--radius stays 0). */
-.card[data-card-state="tombstone"]::before {
-  clip-path: polygon(0 24px, 24px 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+.card[data-card-state="ghost"] .listing,
+.card[data-card-state="ghost"] .findings {
+  color: var(--ink-muted);
 }
 
-/* The signature move (design-system.md, 04:4.11): a ghost card stays solid while an earlier card
+/* Tombstone: a solid headstone with a pointed top 40px tall cut by clip-path, no border, and the
+   epitaph as its own block below the verdict row, the inscription. */
+.card[data-card-state="tombstone"] {
+  padding-top: 52px;
+  border: 0;
+}
+
+.card[data-card-state="tombstone"]::before {
+  background: var(--surface-2);
+  clip-path: polygon(0 40px, 50% 0, 100% 40px, 100% 100%, 0 100%);
+}
+
+.card .epitaph {
+  display: block;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+/* The signature move (design-system.md, 04:4.11): a GHOST card stays solid while an earlier card
    fades, then fades in 400ms from solid and sharp to its end state. */
 .card[data-fade="pending"]::before {
   opacity: 1;
@@ -502,9 +655,9 @@ button.infodot svg {
   animation: ghost-fade 400ms var(--ease-in-out) both;
 }
 
-/* Only the ghost drifts, a few pixels, once its fade is done. */
-.card[data-card-state="ghost"][data-fade="done"]::before,
-.card[data-card-state="ghost"]:not([data-fade])::before {
+/* Only the ghost drifts, a few pixels, once its fade is done; the large shape carries it. */
+.card[data-card-state="ghost"][data-fade="done"] .ghost-shape,
+.card[data-card-state="ghost"]:not([data-fade]) .ghost-shape {
   animation: ghost-drift 6s var(--ease-in-out) infinite alternate;
 }
 
@@ -692,6 +845,12 @@ button.infodot svg {
     animation: none;
     transition: none;
     filter: none;
+  }
+
+  .ghost-shape,
+  .card[data-card-state][data-fade] .ghost-shape,
+  .card[data-card-state]:not([data-fade]) .ghost-shape {
+    animation: none;
   }
 
   button {

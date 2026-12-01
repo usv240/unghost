@@ -24,7 +24,7 @@ import type { ReplayHashes } from "../evidence/classify-ref.js";
 import { readPaste, type PasteKey, type PasteOutcome } from "../paste/reader.js";
 import type { View } from "../state/prefs.js";
 import { isAmbiguous, renderCandidateCard } from "./candidates.js";
-import { renderCard, renderPendingCard, type CardReport } from "./card.js";
+import { insertBeforeActions, renderCard, renderPendingCard, type CardReport } from "./card.js";
 import { fill, type CandidateWords, type PasteWords, type UiContent } from "./content.js";
 import { el } from "./reason-panel.js";
 
@@ -102,9 +102,7 @@ function button(doc: Document, text: string, action: string): HTMLButtonElement 
 function addSentence(card: HTMLElement, doc: Document, text: string): void {
   const said = el(doc, "p", text);
   said.setAttribute("data-field", "paste-outcome");
-  const toggle = card.querySelector('[data-action="toggle-reasons"]');
-  if (toggle && toggle.parentNode === card) card.insertBefore(said, toggle);
-  else card.append(said);
+  insertBeforeActions(card, said);
 }
 
 export function renderPasteBox(options: PasteBoxOptions): PasteBox {

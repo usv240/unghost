@@ -11,6 +11,7 @@ Spec 04, haunted-directory.
 | 3 | Nov 26, 2026 | The three open questions of revision 2 closed and the six design open questions answered. A third origin for an evidence hash, a file built in the browser from a replay set file, shown with its source file's SHA-256 and found from the structured result (04:2.8, 04:2.9 changed; 04:2.13, 04:2.14 added). The repository URL is one value in the `apps/web` build config, and the deploy fails without it (04:19.13, 04:19.14 changed; 04:19.15, 04:19.16 added). The engine payload budget is 15 MB, the `ssl` shim is tried first, and only a decision record with the measured number raises it (04:1.12, 04:16.5 changed; 04:16.8 to 04:16.10 added). Paste stays unavailable under the build-time fallback (04:1.16) and the 200 percent zoom check stays at 1280 px (04:14.9), both unchanged | Approved Nov 26, 2026 by the user. Superseded by revision 4 |
 | 4 | Nov 26, 2026 | From the user's answers to the questions of tasks revision 1. A local build reads the committed (HEAD) copy of `.kiro/EVIDENCE.md` and of each spec file, prints a warning naming each file whose working copy differs, and only the CI build fails on a difference (04:19.7 changed). Every text a visitor can read comes from an entry under `content/` or from a value of the result, and a test proves it; the copy lint scope stays as it is, with no `.ts` file (04:7.11 added, 04:7.9 and 04:7.10 unchanged) | Approved Nov 26, 2026 by the user. Superseded by revision 5 |
 | 5 | Nov 26, 2026 | From the user's decision 2 of Nov 26, 2026: 04:2.6 names the two other `source` values spec 02 emits, `state-licence` and `directory`, with the words already in `content/haunted-directory/sources.json` (04:2.6 changed) | Approved Nov 26, 2026 by the user |
+| 6 | Dec 1, 2026 | From the user's design review of task 6 (design revision 9): the exact spec 02 label value shows only in the Technical view (04:2.1 changed), and in the Simple view a state that the address already holds is not shown again on its own (04:4.1 changed). No criterion retired | Approved Dec 1, 2026 by the user (design review of task 6) |
 
 Numbering rule, as in spec 02: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired.
 
@@ -129,7 +130,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 
 #### Acceptance criteria
 
-1. WHEN a check returns a result, THE Listing_Card SHALL show the result's `label` as a plain label ("Ghost", "Likely ghost", "Records match" or "Unknown") together with the exact spec 02 value (`GHOST`, `LIKELY_GHOST`, `RECORDS_MATCH` or `UNKNOWN`).
+1. WHEN a check returns a result, THE Listing_Card SHALL show the result's `label` as a plain label ("Ghost", "Likely ghost", "Records match" or "Unknown"), and WHERE the Technical view is on, THE Listing_Card SHALL also show the exact spec 02 value (`GHOST`, `LIKELY_GHOST`, `RECORDS_MATCH` or `UNKNOWN`) beside it. (Changed in revision 6: the exact value was shown in both views.)
 2. WHEN a check returns a result, THE Listing_Card SHALL show the result's `score` as "Ghost Score {score}" with the score as an integer from 0 to 100.
 3. THE Haunted_Directory SHALL take the label, score and every reason shown from the result the Check_Engine returned, and SHALL compute no label, score or reason itself.
 4. WHEN the Reason_Panel of a result is open, THE Reason_Panel SHALL list every reason of the result, in the result's order, 10 for every spec 02 result.
@@ -166,7 +167,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 
 #### Acceptance criteria
 
-1. THE Haunted_Directory SHALL show the six demo listings as six Listing_Cards, each with the listing as shown: name, specialty, address, phone, state, NPI or "No NPI shown", and, when given, the last update date in the UI date form and the accepting status.
+1. THE Haunted_Directory SHALL show the six demo listings as six Listing_Cards, each with the listing as shown: name, specialty, address, phone, state, NPI or "No NPI shown", and, when given, the last update date in the UI date form and the accepting status. WHERE the Simple view is on and the address holds the state as a word, the state SHALL be shown within the address and not again on its own. (Changed in revision 6.)
 2. WHEN a result has label `GHOST`, THE Listing_Card SHALL render its card surface translucent and drifting, as the ghost state of design-system.md ("Listing card states"), with its label, score and the reason that fired.
 3. WHEN a result has label `GHOST` and the `npi_deactivated` reason fired, THE Listing_Card SHALL render as a tombstone carrying the epitaph of 04:4.12 or 04:4.13. (Changed in revision 2: the date comes from the structured field of the spec 02 change, not from a Deactivation File row the page reads.)
 4. WHEN a result has label `LIKELY_GHOST`, THE Listing_Card SHALL render in the likely ghost state of design-system.md, less translucent than a ghost, with its label, score and every reason that fired.
