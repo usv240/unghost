@@ -58,6 +58,10 @@ export interface UiContent {
     readonly showReasons: string;
     readonly hideReasons: string;
     readonly noNpi: string;
+    // The epitaph of the tombstone (04:4.12, 04:4.13; task 6.2): `dated` holds "{date}".
+    // Optional in the type for the same reason as `listing`; the build loader requires it.
+    // Without it the tombstone carries no epitaph line.
+    readonly epitaph?: { readonly undated: string; readonly dated: string };
   };
   // page.json "panel".
   readonly panel: {

@@ -161,8 +161,9 @@ const word = fc
   .array(fc.string({ unit: fc.constantFrom(...WORD_CHARS), minLength: 5, maxLength: 9 }), { minLength: 1, maxLength: 3 })
   .map((parts) => parts.join(" "));
 
-// Labels, signals, statuses, sources, months, then the 14 card and panel entries.
-const WORDS_NEEDED = LABELS.length + SIGNALS.length + STATUSES.length + SOURCES.length + 12 + 14;
+// Labels, signals, statuses, sources, months, then the 14 card and panel entries and the two
+// epitaph entries (task 6.2).
+const WORDS_NEEDED = LABELS.length + SIGNALS.length + STATUSES.length + SOURCES.length + 12 + 14 + 2;
 
 function template(words: string[], placeholder: string, i: number): string {
   // Even i: "<word> {p}"; odd i: "{p} <word>".
@@ -190,6 +191,7 @@ export const contentArb: fc.Arbitrary<UiContent> = fc
         showReasons: t[3] ?? "",
         hideReasons: t[4] ?? "",
         noNpi: t[5] ?? "",
+        epitaph: { undated: t[14] ?? "", dated: template(t, "date", 15) },
       },
       panel: {
         points: template(t, "points", 7),
