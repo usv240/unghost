@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { loadLanding, loadSiteContent } from "./content.mjs";
 import { escapeHtml, firstScreenHtml, stitchedHtml } from "./landing.mjs";
-import { formatFindings, runGates } from "./gates.mjs";
+import { formatFindings, runGates, zipEntries } from "./gates.mjs";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -35,6 +35,7 @@ const downloadsDir = join(vendorDir, "downloads");
 const vendorPyodideDir = join(vendorDir, "pyodide");
 const vendorWheelsDir = join(vendorDir, "wheels");
 const unghostBuildDir = join(vendorDir, "unghost-build");
+const vendorFontsDir = join(vendorDir, "fonts");
 
 const USER_AGENT = "Unghost/0.1.0 (build of apps/web; pinned downloads verified by SHA-256)";
 const MAX_REDIRECTS = 5;
@@ -280,6 +281,40 @@ async function vendorWheels(lock) {
   }
 }
 
+// Task 6.1 (04:17.4): Source Sans 3 from its pinned release asset, unchanged, and the release
+// tag's licence file shipped as OFL.txt with its bytes unchanged (design revision 7).
+async function vendorFont(lock) {
+  const font = lock.font;
+  const hex64 = /^[0-9a-f]{64}$/;
+  if (!font?.file || !hex64.test(font.sha256 ?? "") || !hex64.test(font.oflSha256 ?? "") || !Number.isInteger(font.bytes)) {
+    throw new Error("engine-lock.json: font needs file, a 64-character sha256 and oflSha256, and a whole number of bytes");
+  }
+  const fontPath = join(vendorFontsDir, font.file);
+  const oflPath = join(vendorFontsDir, "OFL.txt");
+  if (await fileMatches(fontPath, font.sha256, font.bytes)
+    && await fileMatches(oflPath, font.oflSha256, font.licence.bytes)) return { fontPath, oflPath };
+
+  const assetPath = join(downloadsDir, `source-sans-${font.release}-${font.asset.url.split("/").pop()}`);
+  const licencePath = join(downloadsDir, `source-sans-${font.release}-${font.licence.url.split("/").pop()}`);
+  await ensurePinned(font.asset.url, assetPath, font.asset);
+  await ensurePinned(font.licence.url, licencePath, font.licence);
+  if (font.licence.sha256 !== font.oflSha256) {
+    throw new Error("engine-lock.json: font.oflSha256 must equal font.licence.sha256 (OFL.txt ships unchanged)");
+  }
+  const member = zipEntries(await readFile(assetPath)).find((e) => e.name === font.asset.fontMember);
+  if (!member) throw new Error(`${font.asset.url} has no ${font.asset.fontMember}`);
+  const bytes = member.read();
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  if (bytes.length !== font.bytes || sha !== font.sha256) {
+    throw new Error(`${font.asset.fontMember}: ${bytes.length} bytes with SHA-256 ${sha}; engine-lock.json pins ${font.bytes} bytes, ${font.sha256}`);
+  }
+  await rm(vendorFontsDir, { recursive: true, force: true });
+  await mkdir(vendorFontsDir, { recursive: true });
+  await writeFile(fontPath, bytes);
+  await copyFile(licencePath, oflPath);
+  return { fontPath, oflPath };
+}
+
 function git(args) {
   return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
 }
@@ -350,6 +385,7 @@ async function main() {
   await vendorWheels(lock);
   const unghost = await buildUnghostWheel();
   const replay = await readReplaySet();
+  const vendoredFont = await vendorFont(lock);
 
   await rm(distDir, { recursive: true, force: true });
   await mkdir(distDir, { recursive: true });
@@ -392,6 +428,9 @@ async function main() {
     logLevel: "warning",
   });
   await copyFile(`${webRoot}src/styles.css`, `${distDir}styles.css`);
+  await mkdir(join(distDir, "fonts"), { recursive: true });
+  await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
+  await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));
   // The same commit and Pyodide version build-info.json records below (04:11.3).
   await writeFile(`${distDir}index.html`, indexHtml(page, landing, { commit, pyodideVersion: lock.pyodide.version }), "utf8");
 
@@ -410,14 +449,15 @@ async function main() {
   await copyInto(demoDir, replay.demoFiles, join(distDir, "demo"));
   await writeFile(join(distDir, "replay-hashes.json"), `${JSON.stringify(replay.hashes, null, 2)}\n`, "utf8");
 
-  // design.md "Data models", build-info.json. The font fields stay null until task 6 vendors
-  // the font; the measured sizes and timings stay null until the budget tasks measure them.
+  // design.md "Data models", build-info.json. The font hashes are the locked ones, which the font
+  // gate checks against dist/fonts/; the measured sizes and timings stay null until the budget
+  // tasks measure them.
   const buildInfo = {
     commit,
     pyodideVersion: lock.pyodide.version,
     unghostWheelSha256: unghost.sha256,
-    fontSha256: null,
-    fontLicenceSha256: null,
+    fontSha256: lock.font.sha256,
+    fontLicenceSha256: lock.font.oflSha256,
     repositoryUrl: buildConfig.repositoryUrl ?? null,
     enginePayloadBudgetBytes: buildConfig.enginePayloadBudgetBytes,
     firstScreenBytes: null,
@@ -435,7 +475,7 @@ async function main() {
   if (findings.length) {
     throw new Error(`Build gates failed with ${findings.length} findings; apps/web/dist/ must not be published:\n${formatFindings(findings)}`);
   }
-  console.log("Build gates passed: inline-script, noindex, nucc, npi, repository-url");
+  console.log("Build gates passed: inline-script, noindex, nucc, npi, repository-url, font");
   console.log(`Built apps/web/dist/ in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 

@@ -1,7 +1,15 @@
 /* Haunted Directory styles (spec 04). Readable only: the tokens and the visual style arrive in task 6. */
+/* Source Sans 3, the upstream variable upright file, served from the own origin (04:17.4). */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/SourceSans3VF-Upright.ttf.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  font-family: "Source Sans 3", system-ui, sans-serif;
   line-height: 1.5;
 }
 

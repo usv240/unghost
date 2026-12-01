@@ -34,5 +34,24 @@
     "command": "uv build --wheel",
     "sha256": null,
     "sha256Reason": "changes with the code; recorded per build in build-info.json as unghostWheelSha256"
+  },
+  "font": {
+    "release": "3.052R",
+    "file": "SourceSans3VF-Upright.ttf.woff2",
+    "sha256": "5f16566f7a40d39b339ad26be151fa5a1ab1f0c2574c7a2e619765584a1acbd8",
+    "bytes": 170188,
+    "oflSha256": "89ad2c4f66dd29127527493e729c31e731f111cf10faf5774c3db9275ed0c22c",
+    "note": "the upstream file unchanged (a subset would be a Modified Version under the Reserved Font Name 'Source'); no tnum feature, its default figures are tabular at every weight (design revision 7); OFL.txt is the release tag's LICENSE.md, bytes unchanged",
+    "asset": {
+      "url": "https://github.com/adobe-fonts/source-sans/releases/download/3.052R/WOFF2-source-sans-3.052R.zip",
+      "sha256": "d7f6724027fe5ca0bab44d6121284f1fa8f66dec5f2864aa969aed347041ac95",
+      "bytes": 3850565,
+      "fontMember": "WOFF2/VF/SourceSans3VF-Upright.ttf.woff2"
+    },
+    "licence": {
+      "url": "https://raw.githubusercontent.com/adobe-fonts/source-sans/3.052R/LICENSE.md",
+      "sha256": "89ad2c4f66dd29127527493e729c31e731f111cf10faf5774c3db9275ed0c22c",
+      "bytes": 4579
+    }
   }
 }

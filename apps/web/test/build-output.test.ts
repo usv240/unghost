@@ -2,12 +2,29 @@
 // Validates: 04:1.1, 04:1.6, 04:1.7, 04:1.8, 04:1.11, 04:17.4, 04:17.7, 04:17.10.
 // Reads apps/web/dist/ after `npm run build`. The wheel set follows design revision 3:
 // openpyxl and et_xmlfile are vendored wheels, because Pyodide 0.27.8 has no such packages.
+//
+// Font contract (spec 04 task 6.1, 04:17.4), the examples at the end of this file:
+// - engine-lock.json gains `font: { release, file, sha256, oflSha256 }`: the upstream Source Sans 3
+//   release tag, the shipped .woff2 file name, its SHA-256, and the SHA-256 of OFL.txt from the
+//   same release. Hashes are 64 lowercase hex characters.
+// - dist/fonts/ holds exactly `font.file` and `OFL.txt`, with those hashes.
+// - dist/build-info.json carries them in its existing keys `fontSha256` and `fontLicenceSha256`
+//   (no new key, so the key set of the build-info example stays as it is).
+// - dist/styles.css has one @font-face with font-family "Source Sans 3", every src url relative
+//   and under fonts/ (no scheme, no //, no other host), resolving to dist/fonts/<font.file>, and
+//   `font-display: swap`.
+// - runGates of scripts/gates.mjs has a gate named "font": when dist/fonts/<font.file> or
+//   dist/fonts/OFL.txt differs from the locked SHA-256, it returns a finding
+//   { gate: "font", file: "dist/fonts/<name>" } whose detail names the file, so the build fails.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
+// @ts-expect-error plain ESM build script, no type declarations
+import { runGates } from "../scripts/gates.mjs";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -19,6 +36,7 @@ interface LockWheel { name: string; version: string; file: string; source: strin
 interface EngineLock {
   pyodide: { version: string; python: string; tarball: { sha256: string }; files: LockFile[] };
   wheels: LockWheel[];
+  font?: { release: string; file: string; sha256: string; oflSha256: string };
 }
 
 const lock = JSON.parse(readFileSync(join(webRoot, "engine-lock.json"), "utf8")) as EngineLock;
@@ -143,8 +161,9 @@ describe("build output: build-info.json", () => {
     expect(info.unghostWheelSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(info.repositoryUrl).toBe(buildConfig.repositoryUrl);
     expect(info.enginePayloadBudgetBytes).toBe(buildConfig.enginePayloadBudgetBytes);
-    expect(info.fontSha256).toBeNull();
-    expect(info.fontLicenceSha256).toBeNull();
+    // Null until task 6.1 vendored the font; now the locked hashes (04:17.4).
+    expect(info.fontSha256).toBe(lock.font?.sha256);
+    expect(info.fontLicenceSha256).toBe(lock.font?.oflSha256);
     expect(info.fallback).toBe(false);
   });
 });
@@ -221,5 +240,116 @@ describe("build output: Pyodide", () => {
       expect(entry.file_name).toBe(f.file);
       expect(entry.sha256).toBe(f.sha256);
     }
+  });
+});
+
+// ---------------------------------------------------------------- font (task 6.1, 04:17.4)
+
+interface Finding { gate: string; file: string; detail: string }
+
+const HEX64 = /^[0-9a-f]{64}$/;
+const fontsDir = join(dist, "fonts");
+
+function lockedFont(): NonNullable<EngineLock["font"]> {
+  expect(lock.font, "engine-lock.json font entry").toBeDefined();
+  const font = lock.font!;
+  expect(font.release, "font.release").toMatch(/\S/);
+  expect(font.file, "font.file").toMatch(/^[^/\\]+\.woff2$/);
+  expect(font.sha256, "font.sha256").toMatch(HEX64);
+  expect(font.oflSha256, "font.oflSha256").toMatch(HEX64);
+  return font;
+}
+
+function fontFaces(css: string): string[] {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...body.matchAll(/@font-face\s*\{([^}]*)\}/gi)].map((m) => m[1]);
+}
+
+// A temporary copy of apps/web/ for the gate examples, as build-gates.test.ts makes it:
+// dist/ included, node_modules/ and vendor/ left out.
+let temps: string[] = [];
+afterEach(() => {
+  for (const t of temps) rmSync(t, { recursive: true, force: true });
+  temps = [];
+});
+
+function copyWeb(): string {
+  if (!existsSync(join(dist, "index.html"))) throw new Error("run npm run build first: apps/web/dist/ is missing");
+  const root = mkdtempSync(join(tmpdir(), "unghost-font-"));
+  temps.push(root);
+  cpSync(webRoot, root, {
+    recursive: true,
+    filter: (src) => {
+      const rel = relative(webRoot, src);
+      return rel === "" || !["node_modules", "vendor"].includes(rel.split(sep)[0]);
+    },
+  });
+  return root;
+}
+
+// Change one byte of a file in the copy, so its SHA-256 differs from the lock and its size does not.
+function flipLastByte(path: string): void {
+  const bytes = readFileSync(path);
+  expect(bytes.length, path).toBeGreaterThan(0);
+  bytes[bytes.length - 1] ^= 0xff;
+  writeFileSync(path, bytes);
+}
+
+function expectOnly(findings: Finding[], gate: string, file: string): void {
+  expect(findings.length, JSON.stringify(findings)).toBeGreaterThan(0);
+  expect(findings.map((f) => [f.gate, f.file])).toEqual(findings.map(() => [gate, file]));
+  for (const f of findings) expect(f.detail).toContain(file);
+}
+
+describe("build output: font", () => {
+  test("04:17.4 | dist/fonts/ holds exactly one .woff2 and OFL.txt", () => {
+    const font = lockedFont();
+    const files = listFilesRel(fontsDir);
+    expect(files.filter((f) => f.endsWith(".woff2"))).toEqual([font.file]);
+    expect(files).toEqual([font.file, "OFL.txt"].sort());
+  });
+
+  test("04:17.4 | the font's and OFL.txt's SHA-256 equal engine-lock.json and build-info.json", () => {
+    const font = lockedFont();
+    const info = JSON.parse(readFileSync(join(dist, "build-info.json"), "utf8")) as {
+      fontSha256: string | null;
+      fontLicenceSha256: string | null;
+    };
+    expect(sha256(join(fontsDir, font.file)), font.file).toBe(font.sha256);
+    expect(sha256(join(fontsDir, "OFL.txt")), "OFL.txt").toBe(font.oflSha256);
+    expect(info.fontSha256).toBe(font.sha256);
+    expect(info.fontLicenceSha256).toBe(font.oflSha256);
+  });
+
+  test("04:17.4 | the stylesheet has an @font-face for Source Sans 3 from the own origin with font-display: swap", () => {
+    const font = lockedFont();
+    const faces = fontFaces(readFileSync(join(dist, "styles.css"), "utf8"))
+      .filter((f) => /font-family\s*:\s*(["']?)Source Sans 3\1\s*(;|$)/i.test(f));
+    expect(faces, "one @font-face for Source Sans 3").toHaveLength(1);
+    const face = faces[0];
+    expect(face).toMatch(/font-display\s*:\s*swap\s*(;|$)/i);
+    const urls = [...face.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)].map((m) => m[2].trim());
+    expect(urls.length, "src urls").toBeGreaterThan(0);
+    for (const u of urls) {
+      expect(u, "no scheme").not.toMatch(/^[a-z][a-z0-9+.-]*:/i);
+      expect(u, "no other host").not.toMatch(/^\/\//);
+      expect(u, "under fonts/").toMatch(/^(\.\/)?fonts\/[^/]+$/);
+      expect(u.replace(/^\.\//, ""), "the locked file").toBe(`fonts/${font.file}`);
+      expect(existsSync(join(dist, u)), u).toBe(true);
+    }
+  });
+
+  test("04:17.4 | the build fails, naming the file, when the font's bytes differ from the locked hash", async () => {
+    const font = lockedFont();
+    const root = copyWeb();
+    flipLastByte(join(root, "dist", "fonts", font.file));
+    expectOnly((await runGates({ webRoot: root })) as Finding[], "font", `dist/fonts/${font.file}`);
+  });
+
+  test("04:17.4 | the build fails, naming the file, when OFL.txt's bytes differ from the locked hash", async () => {
+    lockedFont();
+    const root = copyWeb();
+    flipLastByte(join(root, "dist", "fonts", "OFL.txt"));
+    expectOnly((await runGates({ webRoot: root })) as Finding[], "font", "dist/fonts/OFL.txt");
   });
 });

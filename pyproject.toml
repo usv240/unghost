@@ -16,6 +16,8 @@ dev = [
     "ruff==0.16.4",
     # Windows has no IANA time zone database; zoneinfo needs it for the spec 02 replay generators (P2.18).
     "tzdata>=2025.2",
+    # Spec 04 task 6.1: apps/web/scripts/font.py reads Source Sans 3 to confirm tabular figures (woff2 needs brotli); nothing from it ships.
+    "fonttools[woff]==4.69.1",
 ]
 
 [tool.uv]

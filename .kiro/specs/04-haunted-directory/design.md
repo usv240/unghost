@@ -12,6 +12,7 @@ Spec 04, haunted-directory. Design for requirements revision 5.
 | 4 | Nov 26, 2026 | For requirements revision 5 and the user's decisions of Nov 26, 2026 during task 3.2. `Reason.source` takes the six values spec 02 emits, `state-licence` and `directory` added, with their words from 04:2.6 ("Data models", "Reason panel"). The paste reader's byte order mark rule, line and column rule and reading of "starts with" for the npi refusal, as task 3.1 chose them ("Paste reader"). The 04:6.5 and 04:6.6 sentences decided by `recordGap(result, manifest)` from the engine's structured result and the replay manifest, replacing the approach of a JavaScript copy of spec 02's name rules, which is not built ("Paste reader") | Approved Nov 26, 2026 by the user. Superseded by revision 5 |
 | 5 | Nov 27, 2026 | The user's decision of Nov 27, 2026 during task 4.2. P4.7: the text area's value equals the report after every CRLF and CR becomes LF, and nothing else differs, because the HTML standard turns CRLF and CR into LF in a text area's API value; the clipboard write still receives the report byte for byte; the test has an explicit timeout of 120,000 ms. P4.6 unchanged | Approved Nov 27, 2026 by the user. Superseded by revision 6 |
 | 6 | Nov 27, 2026 | The new copy-rules matcher of 04:7.9 corrected: one lookahead at the start of the path skips every path under `apps/web/node_modules/` or `apps/web/dist/` ("The copy-rules hook and lint scope change") | Correction for the user's review: the revision 5 matcher did not skip node_modules or dist (found by test_copy_scope.py in task 5.1) |
+| 7 | Dec 1, 2026 | Task 6.1, the font ("What task 6.1 found and shipped"). Source Sans 3 `3.052R` has no `tnum` feature; its default figures are tabular at every weight from 200 to 900, measured, so the `tnum` check becomes a check of the digit widths. The font ships unchanged, not subset, because of the Reserved Font Name "Source". The release tag's `LICENSE.md` ships as `OFL.txt` with its bytes unchanged. The build takes the font from the pinned asset, and the `font` gate checks both files. The SHA-256 values of the shipped font and `OFL.txt` are recorded, and the first screen is measured at 190,546 bytes | SHA-256 values: approved by the user in advance, Nov 26, 2026 (measured values). The three choices (digit widths in place of `tnum`, no subset, `LICENSE.md` as `OFL.txt`) were made by the agent on Dec 1, 2026 under the user's standing instruction to take the recommended step; for the user's review at the end of task 6 |
 
 Numbering rule, as in the requirements: a property number is never reused. Properties are numbered `P4.<n>` and each ends with a `Validates:` line citing `04:<req>.<criterion>`, per `testing.md`.
 
@@ -98,6 +99,25 @@ The font is Source Sans 3, a humanist sans, variable, self-hosted, as design-sys
 4. records the SHA-256 of the shipped font file and of `OFL.txt` in this design, in the revision that follows the build task, and in `build-info.json`; the build fails if either file's SHA-256 differs from the recorded value.
 
 The page sets `font-variant-numeric: tabular-nums` on scores, counts, dates and hashes. The one `.woff2` counts against the first-screen budget.
+
+#### What task 6.1 found and shipped (revision 7)
+
+Step 1 stopped as written: no font in Source Sans 3 release `3.052R` (the latest stable release) has a `tnum` feature in GSUB, static or variable. Its figures are tabular by default, and `pnum` switches them to proportional. Revision 7 replaces the `tnum` check with what the feature exists to give:
+
+1. `apps/web/scripts/font.py` (run by hand, writes nothing) instantiates the variable upright file at every weight from 200 to 900 in steps of 100 and confirms that the ten digits 0 to 9 share one advance width at each weight. Measured, in font units: 472, 479, 497, 505, 513, 528, 534 and 540 at weights 200 to 900. `font-variant-numeric: tabular-nums` stays in the stylesheet; with no `tnum` feature the browser keeps the default figures, which are the tabular ones.
+2. The font ships unchanged, never subset. The licence reserves the font name "Source", and a subset is a Modified Version under the SIL Open Font License, so a subset served as "Source Sans 3" would need a new name or Adobe's permission. Step 3 is therefore not taken.
+3. The release assets hold no `OFL.txt`. The release tag's `LICENSE.md` is the OFL 1.1 text with the copyright and the Reserved Font Name, and it ships as `dist/fonts/OFL.txt` with its bytes unchanged.
+4. `fontTools[woff]` 4.69.1 is a pinned development dependency for `font.py` only. The build (`scripts/build.mjs`) downloads the pinned asset and licence, checks their SHA-256 values, takes the font out of the zip and checks its SHA-256 before it copies anything into `dist/fonts/`, so the build needs neither `fontTools` nor anything committed under `apps/web/vendor/`.
+
+| File | Source | Bytes | SHA-256 |
+|---|---|---|---|
+| Release asset `WOFF2-source-sans-3.052R.zip` | release `3.052R` | 3,850,565 | `d7f6724027fe5ca0bab44d6121284f1fa8f66dec5f2864aa969aed347041ac95` |
+| `SourceSans3VF-Upright.ttf.woff2`, shipped as `dist/fonts/SourceSans3VF-Upright.ttf.woff2` | the asset member `WOFF2/VF/SourceSans3VF-Upright.ttf.woff2`, weight axis 200 to 900 | 170,188 | `5f16566f7a40d39b339ad26be151fa5a1ab1f0c2574c7a2e619765584a1acbd8` |
+| `LICENSE.md` of tag `3.052R`, shipped as `dist/fonts/OFL.txt` | the release tag | 4,579 | `89ad2c4f66dd29127527493e729c31e731f111cf10faf5774c3db9275ed0c22c` |
+
+The same values are in `apps/web/engine-lock.json` under `font` and, for the two shipped files, in `build-info.json` as `fontSha256` and `fontLicenceSha256`. The build gate `font` fails the build, naming the file, when either shipped file is missing or its SHA-256 differs from the lock.
+
+First screen after task 6.1, measured from `dist/` with gzip at level 9 (the font is already compressed and counts at its size): `index.html` 2,150, `styles.css` 1,607, `main.js` 16,601, the font 170,188, total 190,546 bytes, 9,454 under the 200,000-byte budget of 04:16.1. The font is 89 percent of the budget, so tasks 6.3 and 6.4 keep the stylesheet and script small. Task 10.3 measures the first screen on the deployed site.
 
 ### The build
 
@@ -870,3 +890,7 @@ None. Two numbers are left for task 10.3 to measure on the deployed site, by des
 ## Open questions after revision 4
 
 None. The two numbers left for task 10.3 after revision 3 stay as they are.
+
+## Open questions after revision 7
+
+The three font choices of revision 7 wait for the user's review at the end of task 6. The first-screen margin is 9,454 bytes, which task 10.3 confirms on the deployed site.

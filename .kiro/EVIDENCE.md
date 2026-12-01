@@ -130,3 +130,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-11-28T01:37:16Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.3` | Task 5.3 done: Point the copy-rules hook and `copy_lint.py` at `apps/web/` |
 | 2026-12-01T05:22:55Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5` | Task 5 done: The ghost guide and all copy (Needed for Dec 4) |
 | 2026-12-01T05:22:55Z | task | `.kiro/specs/04-haunted-directory/tasks.md#5.4` | Task 5.4 done: The first screen, the glossary and the stitched strip |
+| 2026-12-01T15:26:19Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6.1` | Task 6.1 done: Vendor Source Sans 3 |

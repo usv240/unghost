@@ -33,6 +33,9 @@
 //   third-party package entries of package-lock.json (packages["node_modules/..."], written by npm:
 //   funding and repository pages of dependencies). When build.config.json sets repositoryUrl, its
 //   owner and repository may appear nowhere else, those allowed places included.
+// - font (04:17.4, task 6.1): dist/fonts/<font.file> and dist/fonts/OFL.txt exist and their SHA-256
+//   equal font.sha256 and font.oflSha256 of engine-lock.json. Both are pinned third-party files, so
+//   when they match they are skipped by the other gates, like the Pyodide payload.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
@@ -67,8 +70,9 @@ function isZip(bytes) {
   return bytes.length >= 22 && bytes.readUInt32LE(0) === 0x04034b50;
 }
 
-// Central directory names and a reader for each entry (stored or deflated).
-function zipEntries(buf) {
+// Central directory names and a reader for each entry (stored or deflated). Also used by build.mjs
+// to take the font out of its pinned release asset.
+export function zipEntries(buf) {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
@@ -120,7 +124,33 @@ function pinnedPayload(lock) {
   const pinned = new Map();
   for (const f of lock.pyodide?.files ?? []) pinned.set(`pyodide/${f.file}`, f.sha256);
   for (const w of lock.wheels ?? []) pinned.set(`wheels/${w.file}`, w.sha256);
+  for (const [file, sha256] of lockedFontFiles(lock)) pinned.set(`fonts/${file}`, sha256);
   return pinned;
+}
+
+// The font and its licence file, dist/fonts/-relative name to locked SHA-256 (task 6.1, 04:17.4).
+function lockedFontFiles(lock) {
+  const font = lock.font;
+  if (!font?.file) return [];
+  return [[font.file, font.sha256], ["OFL.txt", font.oflSha256]];
+}
+
+// font (04:17.4): dist/fonts/ holds the locked font and OFL.txt, each with its locked SHA-256.
+async function fontFindings(lock, distDir, distRel) {
+  const out = [];
+  for (const [file, sha256] of lockedFontFiles(lock)) {
+    const rel = `${distRel}/fonts/${file}`;
+    const path = join(distDir, "fonts", file);
+    if (!existsSync(path)) {
+      out.push({ gate: "font", file: rel, detail: `${rel} is missing; engine-lock.json locks it (04:17.4)` });
+      continue;
+    }
+    const measured = createHash("sha256").update(await readFile(path)).digest("hex");
+    if (measured !== sha256) {
+      out.push({ gate: "font", file: rel, detail: `${rel} has SHA-256 ${measured}; engine-lock.json locks ${sha256} (04:17.4)` });
+    }
+  }
+  return out;
 }
 
 // Each scanned unit: { name (shown in findings), path (segments checked by the nucc gate), text }.
@@ -398,6 +428,7 @@ export async function runGates({ webRoot, distDir = join(webRoot, "dist") }) {
   }
   const distRel = posix(relative(webRoot, distDir));
   const inDist = (rel) => rel === distRel || rel.startsWith(`${distRel}/`);
+  findings.push(...(await fontFindings(lock, distDir, distRel)));
 
   for (const path of await walk(webRoot, webRoot, true)) {
     const rel = posix(relative(webRoot, path));
@@ -488,7 +519,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       console.error(`Build gates failed with ${findings.length} findings:\n${formatFindings(findings)}`);
       process.exit(1);
     }
-    console.log("Build gates passed: inline-script, noindex, nucc, npi, repository-url");
+    console.log("Build gates passed: inline-script, noindex, nucc, npi, repository-url, font");
   }).catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
