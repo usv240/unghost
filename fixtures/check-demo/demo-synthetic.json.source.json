@@ -1,7 +1,7 @@
 {
   "created_at": "2026-11-20T12:00:00Z",
   "generator_path": "scripts/check_demo_synthetic.py",
-  "source_sha256": "ef04a83503f373ff1fa1339c06420b9f619e59cc039001899da5f3d836a764ae",
+  "source_sha256": "58e22b1e4d1a2d765053fc67555894f5d27d55a16836fe0c786f6530a66ffceb",
   "source_url": null,
   "source_url_reason": "synthetic, generated, no source",
   "synthetic": true

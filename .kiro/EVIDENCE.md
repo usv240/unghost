@@ -174,3 +174,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-02T16:51:31Z | pbt-failure | `P2.13 test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept` | P2.13 (validates 02:2.5, 02:3.7, 02:9.1, 02:9.2, 02:9.4, 02:9.5) failed at ed90792+dirty with counterexample AssertionError: {'detail': 'NPPES returns no record, and the Deactivation File lists this NPI as deactivated on 2024-02-01.', 'kind': 'hard', 'points': 0, 'signal': 'npi_deactivated', ...}; issue https://github.com/usv240/unghost/issues/2. |
 | 2026-12-02T16:52:32Z | task | `.kiro/specs/02-ghost-check/tasks.md#12.1` | Task 12.1 done: Write the failing spec 02 tests |
 | 2026-12-02T16:52:32Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.4` | Task 7.4 done: Write the failing spec 02 tests |
+| 2026-12-02T16:56:47Z | task | `.kiro/specs/02-ghost-check/tasks.md#12.2` | Task 12.2 done: Implement the change and regenerate the demo set once |
+| 2026-12-02T16:56:47Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.5` | Task 7.5 done: Implement the spec 02 change and regenerate the demo set once |

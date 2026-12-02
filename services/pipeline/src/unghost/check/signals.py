@@ -68,6 +68,7 @@ def registry_reasons(npi_field, lookup, deactivation, listing_ref: dict) -> tupl
     if entry:
         deactivated = reason("npi_deactivated", "fired", "nppes-deactivation", [file_ref, lookup.ref],
                              f"NPPES returns no record, and the Deactivation File lists this NPI as deactivated on {entry.date}.")
+        deactivated["deactivated_on"] = entry.date  # 02:3.7: the cited row's date, YYYY-MM-DD, only on this fired reason
     else:
         deactivated = reason("npi_deactivated", "clear", "nppes-deactivation", [file_ref],
                              "The Deactivation File does not list this NPI.")

@@ -425,7 +425,7 @@ How to work through it:
     - Run each changed file at `HYPOTHESIS_PROFILE=ci` and see the new tests fail.
     - _Requirements: 02:3.7, 02:13.24_
     - _Properties: P2.3, P2.13_
-  - [ ] 12.2 Implement the change and regenerate the demo set once
+  - [x] 12.2 Implement the change and regenerate the demo set once
     - `check/signals.py`: `deactivated_on` on the fired `npi_deactivated` reason only. `scripts/check_demo_synthetic.py`: candidate 3000000067 at the listing's address and phone, the two replies, the two pick listings, the two lookups and `picks`. Run the Demo_Generator once and commit its output. The README keeps the six commands.
     - Run the changed test files, `uv run lint-imports`, `uv run python scripts/kiro/pii_lint.py --all`, `uv run python scripts/kiro/copy_lint.py` and `uv run python scripts/kiro/fixture_check.py` locally; the whole suites run on GitHub.
     - Done: the six demo outcomes are GHOST 90, GHOST 90, GHOST 90, LIKELY_GHOST 60, RECORDS_MATCH 0 and UNKNOWN 0, as before; the picks give RECORDS_MATCH 0 and UNKNOWN 35.

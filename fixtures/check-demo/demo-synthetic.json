@@ -47,7 +47,25 @@
       "expected_label": "UNKNOWN",
       "expected_score": 0,
       "id": "unknown-two-candidates",
-      "listing": "fixtures/check-demo/listings/unknown-two-candidates-synthetic.json"
+      "listing": "fixtures/check-demo/listings/unknown-two-candidates-synthetic.json",
+      "picks": [
+        {
+          "command": "uv run unghost check --listing fixtures/check-demo/listings/unknown-two-candidates-pick-3000000067-synthetic.json --replay fixtures/check-demo --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/unknown-two-candidates-pick-3000000067",
+          "expected_first_line": "Ghost Score 0 (RECORDS_MATCH). 10 reasons; see below.",
+          "expected_label": "RECORDS_MATCH",
+          "expected_score": 0,
+          "listing": "fixtures/check-demo/listings/unknown-two-candidates-pick-3000000067-synthetic.json",
+          "npi": "3000000067"
+        },
+        {
+          "command": "uv run unghost check --listing fixtures/check-demo/listings/unknown-two-candidates-pick-3000000075-synthetic.json --replay fixtures/check-demo --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/unknown-two-candidates-pick-3000000075",
+          "expected_first_line": "Ghost Score 35 (UNKNOWN). 10 reasons; see below.",
+          "expected_label": "UNKNOWN",
+          "expected_score": 35,
+          "listing": "fixtures/check-demo/listings/unknown-two-candidates-pick-3000000075-synthetic.json",
+          "npi": "3000000075"
+        }
+      ]
     }
   ]
 }

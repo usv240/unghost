@@ -1,4 +1,4 @@
-"""Write the synthetic demo set for replay mode under fixtures/check-demo/ (spec 02, 02:13.13 to 02:13.19).
+"""Write the synthetic demo set for replay mode under fixtures/check-demo/ (spec 02, 02:13.13 to 02:13.19, 02:13.24).
 
 Usage, from the repository root: uv run python scripts/check_demo_synthetic.py
 
@@ -131,6 +131,15 @@ EXPECTED = {
     "unknown-two-candidates": ("UNKNOWN", 0),
 }
 
+# Revision 8: candidate 3000000067 is at the listing's own address and phone, so its pick gives RECORDS_MATCH;
+# 3000000075 keeps another address and phone and an unclear code.
+CANDIDATE_RECORDS = {
+    "3000000067": record("3000000067", "Jordan", "Synthetic", "SYNMH0001X", "Synthetic Psychology",
+                         "606 Synthetic Ln", "Bend", "977010000", "541-555-0106", "2026-06-15"),
+    "3000000075": record("3000000075", "Jordan", "Synthetic", "SYNUC0001X", "Synthetic Counseling",
+                         "808 Synthetic Way", "Bend", "977010000", "541-555-0108", "2026-06-15"),
+}
+
 REPLIES = {
     "replies/reply-empty-synthetic.json": body([]),
     "replies/reply-3000000034-synthetic.json": body([record(
@@ -143,11 +152,19 @@ REPLIES = {
         "3000000059", "Jamie", "Synthetic", "SYNMH0001X", "Synthetic Psychology",
         "505 Synthetic St", "Portland", "972050000", "503-555-0105", "2026-06-15")]),
     "replies/reply-search-jordan-synthetic.json": body([
-        record("3000000067", "Jordan", "Synthetic", "SYNMH0001X", "Synthetic Psychology",
-               "707 Synthetic Way", "Bend", "977010000", "541-555-0107", "2026-06-15"),
-        record("3000000075", "Jordan", "Synthetic", "SYNUC0001X", "Synthetic Counseling",
-               "808 Synthetic Way", "Bend", "977010000", "541-555-0108", "2026-06-15"),
+        CANDIDATE_RECORDS["3000000067"],
+        CANDIDATE_RECORDS["3000000075"],
     ]),
+    # Revision 8 (02:13.24): one lookup by number per candidate, each the candidate's record in the search reply.
+    "replies/reply-3000000067-synthetic.json": body([CANDIDATE_RECORDS["3000000067"]]),
+    "replies/reply-3000000075-synthetic.json": body([CANDIDATE_RECORDS["3000000075"]]),
+}
+
+# Revision 8 (02:13.24): the two picks of unknown-two-candidates. Each is that listing with npi set, checked with the
+# demo Deactivation File as spec 04 checks a pasted listing.
+PICKS = {
+    "3000000067": ("RECORDS_MATCH", 0),
+    "3000000075": ("UNKNOWN", 35),
 }
 
 
@@ -162,6 +179,8 @@ def requests() -> list[tuple[str, str]]:
         (lookup_url("3000000042"), "replies/reply-3000000042-synthetic.json"),
         (lookup_url("3000000059"), "replies/reply-3000000059-synthetic.json"),
         (search, "replies/reply-search-jordan-synthetic.json"),
+        (lookup_url("3000000067"), "replies/reply-3000000067-synthetic.json"),
+        (lookup_url("3000000075"), "replies/reply-3000000075-synthetic.json"),
     ]
 
 
@@ -171,6 +190,16 @@ def command(demo_id: str) -> str:
     if demo_id in NEEDS_DEACTIVATION:
         parts += ["--deactivation-file", "fixtures/check-demo/deactivation-synthetic.zip"]
     return " ".join(parts + ["--out", f"out/demo/{demo_id}"])
+
+
+def pick_listing(npi: str) -> str:
+    return f"listings/unknown-two-candidates-pick-{npi}-synthetic.json"
+
+
+def pick_command(npi: str) -> str:
+    return " ".join(["uv run unghost check", "--listing", f"fixtures/check-demo/{pick_listing(npi)}", "--replay", "fixtures/check-demo",
+                     "--deactivation-file", "fixtures/check-demo/deactivation-synthetic.zip",
+                     "--out", f"out/demo/unknown-two-candidates-pick-{npi}"])
 
 
 def sidecar(data: bytes) -> bytes:
@@ -183,6 +212,8 @@ def files() -> dict[str, bytes]:
     out: dict[str, bytes] = {"taxonomy-classes-synthetic.csv": CLASSES_CSV, "deactivation-synthetic.zip": deactivation_zip()}
     for demo_id, value in LISTINGS.items():
         out[f"listings/{demo_id}-synthetic.json"] = json_bytes(value)
+    for npi in PICKS:
+        out[pick_listing(npi)] = json_bytes({**LISTINGS["unknown-two-candidates"], "npi": npi})
     for name, value in REPLIES.items():
         out[name] = json_bytes(value)
     out["replay-synthetic.json"] = json_bytes({
@@ -196,6 +227,10 @@ def files() -> dict[str, bytes]:
         entries.append({"id": demo_id, "listing": f"fixtures/check-demo/listings/{demo_id}-synthetic.json",
                         "command": command(demo_id), "expected_label": label, "expected_score": score,
                         "expected_first_line": f"Ghost Score {score} ({label}). 10 reasons; see below."})
+    next(e for e in entries if e["id"] == "unknown-two-candidates")["picks"] = [{"npi": npi, "listing": f"fixtures/check-demo/{pick_listing(npi)}", "command": pick_command(npi),
+                             "expected_label": label, "expected_score": score,
+                             "expected_first_line": f"Ghost Score {score} ({label}). 10 reasons; see below."}
+                            for npi, (label, score) in PICKS.items()]
     out["demo-synthetic.json"] = json_bytes({"as_of": AS_OF, "listings": entries})
     return out
 

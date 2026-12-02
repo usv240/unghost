@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-11-20T12:00:00Z",
+  "generator_path": "scripts/check_demo_synthetic.py",
+  "source_sha256": "7edce5d2058168e937ff938bec45639aff5321475d96eaeaa0769f4022c5a02e",
+  "source_url": null,
+  "source_url_reason": "synthetic, generated, no source",
+  "synthetic": true
+}

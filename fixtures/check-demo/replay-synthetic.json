@@ -32,8 +32,18 @@
     },
     {
       "reply": "replies/reply-search-jordan-synthetic.json",
-      "sha256": "f8e47ccc5dd4973ccb496c393ab924732abf16c8b647017cd45deb409f1cae8b",
+      "sha256": "9114f8d22eeba2b6e2598dafeb62dfcc31c25f6a043b238c538400001b4c4c75",
       "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&first_name=jordan&last_name=synthetic&state=OR&limit=200&skip=0"
+    },
+    {
+      "reply": "replies/reply-3000000067-synthetic.json",
+      "sha256": "7edce5d2058168e937ff938bec45639aff5321475d96eaeaa0769f4022c5a02e",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000067"
+    },
+    {
+      "reply": "replies/reply-3000000075-synthetic.json",
+      "sha256": "0d37dc6bf86601013de85954326487bcbefb06ef5a39ec369c762d3689487dc9",
+      "url": "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000075"
     }
   ]
 }
