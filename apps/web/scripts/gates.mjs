@@ -32,7 +32,8 @@
 //   engine-lock.json (pinned third-party downloads, such as the Pyodide release tarball), and in the
 //   third-party package entries of package-lock.json (packages["node_modules/..."], written by npm:
 //   funding and repository pages of dependencies). When build.config.json sets repositoryUrl, its
-//   owner and repository may appear nowhere else, those allowed places included.
+//   owner and repository may appear nowhere else, those allowed places included, except as the
+//   "repositoryUrl" value of dist/build-info.json, which the build copies from the config.
 // - font (04:17.4, task 6.1): dist/fonts/<font.file> and dist/fonts/OFL.txt exist and their SHA-256
 //   equal font.sha256 and font.oflSha256 of engine-lock.json. Both are pinned third-party files, so
 //   when they match they are skipped by the other gates, like the Pyodide payload.
@@ -385,6 +386,19 @@ function repositoryFindings(rel, name, text, own) {
   const urls = forgeUrls(text);
   if (urls.length === 0) return [];
   const finding = (u, why) => ({ gate: "repository-url", detail: `${name}: ${why} ${u.url} (04:19.16)` });
+  // dist/build-info.json carries the repository URL of build.config.json under "repositoryUrl", as
+  // the design's data model requires; that one value, equal to the config, is allowed (Dec 2, 2026).
+  if (rel === "dist/build-info.json" && own) {
+    let info;
+    try {
+      info = JSON.parse(text);
+    } catch {
+      return urls.map((u) => finding(u, "holds a repository URL and does not parse as JSON:"));
+    }
+    const rest = JSON.stringify({ ...info, repositoryUrl: null });
+    if (ownSlug(info.repositoryUrl) === own && forgeUrls(rest).length === 0) return [];
+    return urls.map((u) => finding(u, "holds a repository URL outside its repositoryUrl value:"));
+  }
   if (rel === "engine-lock.json" || rel === "package-lock.json") {
     let strings;
     try {

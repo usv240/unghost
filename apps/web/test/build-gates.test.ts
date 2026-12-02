@@ -121,9 +121,16 @@ describe("build gates", () => {
     const url = `https://${FORGE}/example-owner/example-repo`;
     const config = JSON.parse(readFileSync(join(root, "build.config.json"), "utf8")) as Record<string, unknown>;
     writeFileSync(join(root, "build.config.json"), JSON.stringify({ ...config, repositoryUrl: url }), "utf8");
-    expect(await gates(root), "the URL in build.config.json alone passes").toEqual([]);
+    // As a build with this config does: build-info.json carries the same repositoryUrl.
+    const infoPath = join(root, "dist", "build-info.json");
+    writeFileSync(infoPath, JSON.stringify({ ...JSON.parse(readFileSync(infoPath, "utf8")), repositoryUrl: url }), "utf8");
+    expect(await gates(root), "the URL in build.config.json and its copy in build-info.json pass").toEqual([]);
     plant(root, "src/planted.ts", `export const where = "${url}/tree/main";\n`);
     expectOnly(await gates(root), "repository-url", "src/planted.ts");
+    // A repository URL anywhere else in build-info.json still fails.
+    rmSync(join(root, "src", "planted.ts"));
+    writeFileSync(infoPath, JSON.stringify({ ...JSON.parse(readFileSync(infoPath, "utf8")), note: `${url}/tree/main` }), "utf8");
+    expectOnly(await gates(root), "repository-url", "dist/build-info.json");
   });
 
   test("04:12.7 | a missing noindex element fails, naming the file", async () => {

@@ -1,5 +1,6 @@
 {
-  "repositoryUrl": null,
+  "repositoryUrl": "https://github.com/usv240/unghost",
+  "pagesUrl": "https://usv240.github.io/unghost/",
   "enginePayloadBudgetBytes": 15000000,
   "enginePayloadDecision": null
 }

@@ -12,18 +12,15 @@
 // Task 5.4: the first screen, its InfoDots and the stitched strip, from content/ (landing.mjs).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { lookup } from "node:dns/promises";
-import { BlockList, isIP } from "node:net";
 import { dirname, join } from "node:path";
-import { Readable, Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { loadLanding, loadSiteContent } from "./content.mjs";
 import { escapeHtml, firstScreenHtml, stitchedHtml } from "./landing.mjs";
 import { formatFindings, runGates, zipEntries } from "./gates.mjs";
+import { ensurePinned, fileMatches, sha256File } from "./download.mjs";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -37,9 +34,6 @@ const vendorWheelsDir = join(vendorDir, "wheels");
 const unghostBuildDir = join(vendorDir, "unghost-build");
 const vendorFontsDir = join(vendorDir, "fonts");
 
-const USER_AGENT = "Unghost/0.1.0 (build of apps/web; pinned downloads verified by SHA-256)";
-const MAX_REDIRECTS = 5;
-const DOWNLOAD_ATTEMPTS = 3;
 
 // design.md, "Content Security Policy and meta headers" (04:13.1, 04:13.2).
 const CSP_DIRECTIVES = [
@@ -82,6 +76,8 @@ function indexHtml(page, landing, info) {
     '<meta name="robots" content="noindex">',
     `<title>${escapeHtml(page.title)}</title>`,
     '<link rel="stylesheet" href="styles.css">',
+    // The Pages URL of build.config.json, when set (Dec 2, 2026).
+    ...(info.pagesUrl ? [`<link rel="canonical" href="${escapeHtml(info.pagesUrl)}">`] : []),
     '<script type="module" src="main.js"></script>',
     "</head>",
     "<body>",
@@ -98,116 +94,6 @@ function indexHtml(page, landing, info) {
 }
 
 // ---------------------------------------------------------------- hashing and downloads
-
-async function sha256File(path) {
-  const hash = createHash("sha256");
-  await pipeline(createReadStream(path), hash);
-  return hash.digest("hex");
-}
-
-async function fileMatches(path, sha256, bytes) {
-  if (!existsSync(path)) return false;
-  if ((await stat(path)).size !== bytes) return false;
-  return (await sha256File(path)) === sha256;
-}
-
-// Private, loopback, link-local, multicast and reserved ranges (security.md, untrusted URLs).
-const BLOCKED = new BlockList();
-for (const [net, prefix] of [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16],
-  ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15],
-  ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
-]) BLOCKED.addSubnet(net, prefix, "ipv4");
-for (const [net, prefix] of [
-  // No ::ffff:0:0/96 rule: Node's BlockList maps IPv4 onto it, so it would block every IPv4
-  // address. IPv4-mapped IPv6 addresses are checked against the IPv4 rules above instead.
-  ["::", 128], ["::1", 128], ["64:ff9b::", 96], ["100::", 64], ["2001:db8::", 32],
-  ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
-]) BLOCKED.addSubnet(net, prefix, "ipv6");
-
-async function checkHop(url) {
-  const u = new URL(url);
-  if (u.protocol !== "https:") throw new Error(`refused ${url}: only https is allowed for pinned downloads`);
-  if (u.port !== "" && u.port !== "443") throw new Error(`refused ${url}: only port 443 is allowed`);
-  if (u.username || u.password) throw new Error(`refused ${url}: credentials in the URL`);
-  const host = u.hostname.replace(/^\[|\]$/g, "");
-  const addresses = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true });
-  for (const a of addresses) {
-    if (BLOCKED.check(a.address, a.family === 6 ? "ipv6" : "ipv4")) {
-      throw new Error(`refused ${url}: ${u.hostname} resolves to a blocked address`);
-    }
-  }
-}
-
-async function fetchOnce(url, dest, expected) {
-  let current = url;
-  for (let hop = 0; ; hop++) {
-    await checkHop(current);
-    const res = await fetch(current, {
-      redirect: "manual",
-      credentials: "omit",
-      headers: { "User-Agent": USER_AGENT, Accept: "application/octet-stream" },
-    });
-    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      if (hop >= MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects from ${url}`);
-      current = new URL(res.headers.get("location"), current).toString();
-      await res.body?.cancel();
-      continue;
-    }
-    if (!res.ok || !res.body) {
-      const error = new Error(`${url} answered HTTP ${res.status}`);
-      error.retryAfter = Number(res.headers.get("retry-after")) || 0;
-      error.transient = res.status === 429 || res.status >= 500;
-      await res.body?.cancel();
-      throw error;
-    }
-    const declared = Number(res.headers.get("content-length"));
-    if (declared && declared !== expected.bytes) {
-      await res.body.cancel();
-      throw new Error(`${url} declares ${declared} bytes, engine-lock.json pins ${expected.bytes}`);
-    }
-    const hash = createHash("sha256");
-    let seen = 0;
-    const meter = new Transform({
-      transform(chunk, _enc, done) {
-        seen += chunk.length;
-        if (seen > expected.bytes) return done(new Error(`${url} sent more than the pinned ${expected.bytes} bytes`));
-        hash.update(chunk);
-        done(null, chunk);
-      },
-    });
-    const part = `${dest}.part`;
-    await pipeline(Readable.fromWeb(res.body), meter, createWriteStream(part));
-    const sha = hash.digest("hex");
-    if (seen !== expected.bytes || sha !== expected.sha256) {
-      await rm(part, { force: true });
-      throw new Error(`${url}: got ${seen} bytes with SHA-256 ${sha}; engine-lock.json pins ${expected.bytes} bytes, ${expected.sha256}`);
-    }
-    await rename(part, dest);
-    return;
-  }
-}
-
-// Fetch a pinned file into the cache unless the cached copy already matches engine-lock.json.
-async function ensurePinned(url, dest, expected) {
-  if (await fileMatches(dest, expected.sha256, expected.bytes)) return "cached";
-  await mkdir(dirname(dest), { recursive: true });
-  await rm(dest, { force: true });
-  for (let attempt = 1; ; attempt++) {
-    try {
-      console.log(`Downloading ${url}`);
-      await fetchOnce(url, dest, expected);
-      return "downloaded";
-    } catch (error) {
-      const transient = error.transient ?? !/refused|pins|declares|more than/.test(String(error.message));
-      if (!transient || attempt >= DOWNLOAD_ATTEMPTS) throw error;
-      const backoff = Math.min(30_000, 1000 * 2 ** attempt + Math.floor(Math.random() * 500));
-      const wait = Math.min(60_000, Math.max(backoff, (error.retryAfter || 0) * 1000));
-      console.warn(`${error.message}; attempt ${attempt} of ${DOWNLOAD_ATTEMPTS}, retrying in ${wait} ms`);
-      await new Promise((resolve) => setTimeout(resolve, wait));
-    }
-  }
-}
 
 // ---------------------------------------------------------------- engine payload
 
@@ -437,7 +323,7 @@ async function main() {
   await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
   await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));
   // The same commit and Pyodide version build-info.json records below (04:11.3).
-  await writeFile(`${distDir}index.html`, indexHtml(page, landing, { commit, pyodideVersion: lock.pyodide.version }), "utf8");
+  await writeFile(`${distDir}index.html`, indexHtml(page, landing, { commit, pyodideVersion: lock.pyodide.version, pagesUrl: buildConfig.pagesUrl ?? null }), "utf8");
 
   // Engine payload into the output, each copy checked again against its pinned hash.
   const distPyodide = join(distDir, "pyodide");
