@@ -628,7 +628,10 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - _Requirements: 04:3.6, 04:4.3, 04:4.13, 04:5.3, 04:5.8_
     - _Properties: P4.4_
 
-- [ ] 8. How this was built (Needed for Dec 4)
+- [x] 8. How this was built (Needed for Dec 4)
+  - Completed on the green ci run https://github.com/usv240/unghost/actions/runs/46926568401 (commit 7bf8cee, Dec 2, 2026), the whole-set run under the user's new test rules: full suites run on GitHub Actions, not on this machine. The Linux visual spec is still skipped there until its baselines are committed.
+  - Fixes found by CI on the way, each in its own commit: pinned downloads are checked by their decoded bytes, length and SHA-256, never by Content-Length, because raw.githubusercontent.com sends the font licence gzip-encoded (`scripts/download.mjs`, `test/download.test.ts`, 94fe93e); `build.config.json` sets `repositoryUrl` and `pagesUrl` (`test/build-config.test.ts`); the copy-source test counts the file of the worker's failed message as a source (7bf8cee); the header controls' block is reserved in `index.html`, because inserting it moved the first screen 76 px (CLS 0.18) and Lighthouse scored 87 on the pages run (7bf8cee; local score 98).
+  - The pages deploy of 7bf8cee built and passed every gate and test, Lighthouse included, and its deploy step answered 404 because GitHub Pages is not yet enabled for the repository.
   - Runs after task 10, before task 11. The extractor is `scripts/web/build_evidence.py`, the path design revision 3 names (answer 7).
   - [x] 8.1 Write the property test P4.12
     - `properties/04-haunted-directory/test_build_evidence.py`: `test_p4_12_build_panel_counts_match_the_files`, docstring `P4.12 | Validates: 04:19.3, 04:19.4, 04:19.5, 04:19.11, 04:19.12 | ...`. Generated `.kiro/EVIDENCE.md` tables (pipes inside cells escaped, CRLF, trailing whitespace, kinds near `pbt-failure` such as `pbt-failures`), revision tables with whole and non-whole first cells, and planted `pii_lint` matches, user-home paths (`C:\Users\`, `/home/`, `/Users/`) and NUCC-form codes. Hypothesis `ci` profile.
