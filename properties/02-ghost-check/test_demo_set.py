@@ -1,4 +1,4 @@
-"""Examples over the committed demo set under fixtures/check-demo/ (02:13.2, 02:13.13 to 02:13.20).
+"""Examples over the committed demo set under fixtures/check-demo/ (02:13.2, 02:13.13 to 02:13.20, 02:13.24).
 
 The tests read the committed files only; they never regenerate into the repository. Every value in the demo set is
 synthetic: NPIs that start with 3, names and street lines containing Synthetic, phones 555-0100 to 555-0199 and
@@ -63,6 +63,21 @@ EXPECTED = {
 }
 CANDIDATES = ["3000000067", "3000000075"]
 
+# Revision 8 (02:13.24): the two picks of the unknown-two-candidates listing: label, score and the signals that fired.
+PICKS = {
+    "3000000067": ("RECORDS_MATCH", 0, set()),
+    "3000000075": ("UNKNOWN", 35, {"address_mismatch", "phone_mismatch"}),
+}
+
+
+def pick_listing(npi: str) -> str:
+    return f"fixtures/check-demo/listings/unknown-two-candidates-pick-{npi}-synthetic.json"
+
+
+def pick_command(npi: str) -> str:
+    return (f"uv run unghost check --listing {pick_listing(npi)} --replay fixtures/check-demo"
+            f" --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/unknown-two-candidates-pick-{npi}")
+
 
 # --- helpers -----------------------------------------------------------------------------------------------
 
@@ -85,13 +100,13 @@ def demo_files() -> list[Path]:
 
 def listings() -> dict[Path, dict]:
     paths = sorted(p for p in require(DEMO / "listings").glob("*.json") if not p.name.endswith(SIDE))
-    assert len(paths) == 6, [p.name for p in paths]
+    assert len(paths) == 8, [p.name for p in paths]  # six demo listings and two picks (revision 8)
     return {p: load(p) for p in paths}
 
 
 def replies() -> dict[Path, dict]:
     paths = sorted(p for p in require(DEMO / "replies").glob("*.json") if not p.name.endswith(SIDE))
-    assert len(paths) == 5, [p.name for p in paths]
+    assert len(paths) == 7, [p.name for p in paths]  # revision 8 adds the two candidate lookups
     return {p: load(p) for p in paths}
 
 
@@ -240,7 +255,7 @@ def test_every_demo_file_is_named_synthetic_and_has_a_synthetic_sidecar():
     assert not (DEMO / "README.md").exists()
     assert [p.name for p in files if "synthetic" not in p.name] == []
     data_files = [p for p in files if not p.name.endswith(SIDE)]
-    assert len(data_files) == 2 + 1 + 1 + 6 + 5, [p.relative_to(DEMO).as_posix() for p in data_files]
+    assert len(data_files) == 2 + 1 + 1 + 8 + 7, [p.relative_to(DEMO).as_posix() for p in data_files]
     for path in data_files:
         sidecar = load(path.with_name(path.name + SIDE))
         assert sidecar == {
@@ -319,12 +334,14 @@ def test_the_demo_manifest_lists_the_six_documented_commands():
 
 
 def test_the_replay_manifest_records_exactly_the_requests_the_client_sends():
-    """02:13.1, 02:13.15 | Five lookups by number and one name search, built with lookup_url, search_url and split_name,
-    so the manifest records exactly what the client sends; the empty reply is named twice."""
+    """02:13.1, 02:13.15, 02:13.24 | Seven lookups by number (two for the picks, revision 8) and one name search, built
+    with lookup_url, search_url and split_name, so the manifest records exactly what the client sends; the empty reply
+    is named twice."""
     requests = load(REPLAY_MANIFEST)["requests"]
     (first, last), = split_name("Jordan Synthetic")
     search = search_url({"first_name": first, "last_name": last, "state": "OR"})
-    expected = [lookup_url(n) for n in ("3000000018", "3000000026", "3000000034", "3000000042", "3000000059")] + [search]
+    expected = [lookup_url(n) for n in ("3000000018", "3000000026", "3000000034", "3000000042", "3000000059", *CANDIDATES)] + [search]
+    assert len(requests) == 8
     assert sorted(r["url"] for r in requests) == sorted(expected)
     replies_named = [r["reply"] for r in requests]
     assert replies_named.count("replies/reply-empty-synthetic.json") == 2
@@ -352,10 +369,60 @@ def test_each_demo_command_runs_offline_and_gives_its_expected_outcome(index, tm
     if entry["id"] == "ghost-deactivated":
         reason = next(r for r in result["reasons"] if r["signal"] == "npi_deactivated")
         assert "2025-03-14" in reason["detail"], reason["detail"]
+        assert reason["deactivated_on"] == "2025-03-14"  # revision 8, 02:3.7
+    for reason in result["reasons"]:
+        if not (reason["signal"] == "npi_deactivated" and reason["status"] == "fired"):
+            assert "deactivated_on" not in reason, reason
     if entry["id"] == "unknown-two-candidates":
         resolution = result["resolution"]
         assert resolution["status"] == "ambiguous" and resolution["total"] == 2
         assert [c["npi"] for c in resolution["candidates"]] == CANDIDATES
+    assert no_network == []
+
+
+# --- 02:13.24 (revision 8) ------------------------------------------------------------------------------------------
+
+
+def test_the_demo_manifest_lists_the_two_picks():
+    """02:13.24 | The unknown-two-candidates entry lists both picks, in NPI order: the NPI, the pick listing, the one
+    shell-safe command with the demo Deactivation File, and the expected label, score and first line. Each pick listing
+    is the unknown-two-candidates listing with npi set; each new reply is that candidate's record in the search reply."""
+    entry = next(e for e in load(DEMO_MANIFEST)["listings"] if e["id"] == "unknown-two-candidates")
+    picks = entry["picks"]
+    assert [p["npi"] for p in picks] == CANDIDATES
+    base = load(ROOT / entry["listing"])
+    search = load(DEMO / "replies" / "reply-search-jordan-synthetic.json")["results"]
+    for pick in picks:
+        npi = pick["npi"]
+        label, score, _ = PICKS[npi]
+        assert pick["listing"] == pick_listing(npi)
+        assert pick["command"] == pick_command(npi) and COMMAND.fullmatch(pick["command"]), pick["command"]
+        assert (pick["expected_label"], pick["expected_score"]) == (label, score)
+        assert pick["expected_first_line"] == f"Ghost Score {score} ({label}). 10 reasons; see below."
+        assert load(ROOT / pick["listing"]) == {**base, "npi": npi}
+        reply = load(DEMO / "replies" / f"reply-{npi}-synthetic.json")
+        assert reply == {"result_count": 1, "results": [next(r for r in search if r["number"] == npi)]}
+
+
+@pytest.mark.parametrize("npi", CANDIDATES)
+def test_each_pick_runs_offline_and_gives_its_expected_outcome(npi, tmp_path: Path, monkeypatch, no_network):
+    """02:13.24, 02:3.7 | Each pick command, run in-process from the repository root with no_network on (and only on),
+    exits 0 with zero socket calls and gives the manifest's first line, label and score: RECORDS_MATCH 0 for 3000000067
+    and UNKNOWN 35 for 3000000075. Neither NPI is in the Deactivation File, so no reason carries deactivated_on."""
+    entry = next(e for e in load(DEMO_MANIFEST)["listings"] if e["id"] == "unknown-two-candidates")
+    pick = next(p for p in entry["picks"] if p["npi"] == npi)
+    label, score, fired = PICKS[npi]
+    with at_root(monkeypatch):
+        code, out, err = run_command(pick["command"], tmp_path / "out")
+        assert code == 0, err
+        assert out.splitlines()[0] == pick["expected_first_line"]
+        code, out, err = run_command(pick["command"], tmp_path / "out", "--json")
+        assert code == 0, err
+    result = json.loads(out)
+    assert (result["label"], result["score"]) == (label, score)
+    assert {r["signal"] for r in result["reasons"] if r["status"] == "fired"} == fired
+    assert result["npi"] == npi and result["npi_source"] == "listed"
+    assert all("deactivated_on" not in r for r in result["reasons"])
     assert no_network == []
 
 

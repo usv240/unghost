@@ -100,7 +100,7 @@ def check(listing, records, rows, *, store=None, clock=None, logs=None, deactiva
 @settings(deadline=None, max_examples=60)
 @given(world=worlds())
 def test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_kept(world):
-    """P2.13 | Validates: 02:2.5, 02:9.1, 02:9.2, 02:9.4, 02:9.5"""
+    """P2.13 | Validates: 02:2.5, 02:3.7, 02:9.1, 02:9.2, 02:9.4, 02:9.5"""
     listing, records, rows = world
     with tempfile.TemporaryDirectory() as root:
         store = LocalBlobStore(root)
@@ -109,7 +109,10 @@ def test_p2_13_every_reason_cites_a_record_and_nothing_outside_the_listing_is_ke
         result = outcome.result
         assert [r["signal"] for r in result["reasons"]] == [name for name, _, _ in SIGNALS]
         for r in result["reasons"]:
-            assert set(r) == {"signal", "kind", "status", "points", "source", "source_record_ref", "detail"}
+            fields = {"signal", "kind", "status", "points", "source", "source_record_ref", "detail"}
+            if r["signal"] == "npi_deactivated" and r["status"] == "fired":
+                fields |= {"deactivated_on"}  # revision 8, 02:3.7
+            assert set(r) == fields, r
             if r["status"] in ("fired", "clear"):
                 assert r["source_record_ref"], r
             for ref in r["source_record_ref"]:

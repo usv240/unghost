@@ -6,6 +6,8 @@ signal never fires on a fact the live registry contradicts.
 
 from __future__ import annotations
 
+from datetime import date
+
 from hypothesis import given
 from hypothesis import strategies as st
 from strategies_02 import luhn_npi, nine_digits
@@ -18,11 +20,11 @@ LISTING_REF = {"key": "checks/c1/listing.json", "sha256": "a" * 64, "locator": "
 BODY_REF = {"key": "raw/nppes/api/x/y.json", "sha256": "b" * 64, "locator": None}
 
 
-def deactivation(state: str, npi: str, entry: bool):
+def deactivation(state: str, npi: str, entry: bool, when: str = "2024-02-01"):
     if state == "not_loaded":
         return None
     earliest = "2005-05-23" if state == "loaded" else "2011-03-01"
-    npis, entries = ((npi,), (Entry("2024-02-01", 7),)) if entry else ((), ())
+    npis, entries = ((npi,), (Entry(when, 7),)) if entry else ((), ())
     index = DeactivationIndex(npis, entries, len(npis), 0, earliest, "2026-11-08", "2026-11-09")
     return LoadedDeactivation(index, {"url": "file:d.zip", "fetched_at": "2026-11-15T00:00:00Z", "sha256": "c" * 64, "bytes": 1},
                               "raw/nppes/deactivation/" + "c" * 64 + ".zip", "sources/nppes/deactivation/version=" + "c" * 64 + "/index.json",
@@ -57,9 +59,11 @@ def oracle(check_digit: str, kind: str, state: str, entry: bool) -> tuple[str, s
 
 @given(first9=nine_digits, check_digit=st.sampled_from(["passes", "fails", "malformed", "absent"]),
        kind=st.sampled_from(["active", "empty", "failed"]), resolved=st.booleans(),
-       state=st.sampled_from(["loaded", "not_cumulative", "not_loaded"]), entry=st.booleans())
-def test_p2_3_the_registry_signals_follow_the_table(first9, check_digit, kind, resolved, state, entry):
-    """P2.3 | Validates: 02:2.4, 02:3.2, 02:3.3, 02:3.4, 02:3.6, 02:4.1, 02:4.2, 02:4.3, 02:11.1 | Every row of the registry table."""
+       state=st.sampled_from(["loaded", "not_cumulative", "not_loaded"]), entry=st.booleans(),
+       day=st.dates(min_value=date(2005, 6, 1), max_value=date(2026, 11, 8)))
+def test_p2_3_the_registry_signals_follow_the_table(first9, check_digit, kind, resolved, state, entry, day):
+    """P2.3 | Validates: 02:2.4, 02:3.2, 02:3.3, 02:3.4, 02:3.6, 02:3.7, 02:4.1, 02:4.2, 02:4.3, 02:11.1 | Every row of the registry table."""
+    when = day.isoformat()
     npi = luhn_npi(first9)
     given_npi = {"passes": npi, "fails": npi[:9] + str((int(npi[9]) + 1) % 10), "malformed": npi[:7], "absent": None}[check_digit]
     field = normalize_listing({"npi": given_npi} if given_npi else {}).npi
@@ -69,7 +73,7 @@ def test_p2_3_the_registry_signals_follow_the_table(first9, check_digit, kind, r
         field, outcome = Field(None, npi, None), lookup("active", npi)
     else:
         outcome = lookup("not_sent", npi)
-    deactivated, missing = registry_reasons(field, outcome, deactivation(state, npi, entry), LISTING_REF)
+    deactivated, missing = registry_reasons(field, outcome, deactivation(state, npi, entry, when), LISTING_REF)
     if check_digit == "fails":
         assert missing["status"] != "fired", "no_such_provider never fires from a failed check digit"
     assert (deactivated["signal"], missing["signal"]) == ("npi_deactivated", "no_such_provider")
@@ -82,7 +86,12 @@ def test_p2_3_the_registry_signals_follow_the_table(first9, check_digit, kind, r
         keys = {ref["key"] for ref in deactivated["source_record_ref"]}
         assert BODY_REF["key"] in keys and any(k.startswith("sources/nppes/deactivation/") for k in keys), "02:3.6 cites both records"
     if deactivated["status"] == "fired":
-        assert "2024-02-01" in deactivated["detail"] or "Feb 1, 2024" in deactivated["detail"]
+        assert when in deactivated["detail"]
+    # Revision 8, 02:3.7: the date as a field, only on a fired npi_deactivated reason.
+    assert ("deactivated_on" in deactivated) == (deactivated["status"] == "fired")
+    if deactivated["status"] == "fired":
+        assert deactivated["deactivated_on"] == when
+    assert "deactivated_on" not in missing
     if outcome.status == "failed":
         assert "ConnectTimeout" in deactivated["detail"] and "ConnectTimeout" in missing["detail"]
 
