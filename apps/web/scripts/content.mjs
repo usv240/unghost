@@ -493,6 +493,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       h1: s("h1"),
       checkDirectory: s("checkDirectory"),
       themeToggle: s("themeToggle"),
+      skipToCards: s("skipToCards"),
       cardsHeading: s("cardsHeading"),
       progress: s("progress"),
       notChecked: s("notChecked"),

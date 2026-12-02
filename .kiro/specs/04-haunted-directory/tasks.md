@@ -661,13 +661,20 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - Run it and record each failure.
     - _Requirements: 04:4.7, 04:4.8, 04:14.1, 04:14.2, 04:14.7, 04:14.8, 04:14.9, 04:15.1_
     - Notes, Dec 1, 2026: `apps/web/e2e/a11y.spec.ts`, 10 tests. axe with the WCAG 2.0, 2.1 and 2.2 A and AA tags, any impact, in light and dark: engine loading and checks queued (Pyodide requests held), not checked, checking (results held), verdicts with every panel open, the Technical view, engine failed (the runtime refused). Then the skip link and the Tab order, the figures' text alternatives, the live region (one announcement per verdict), and 200 percent zoom at 1280 px, laid out at 640 CSS px. Contract for 9.3 in the header: `a.skip-link[href="#directory-heading"]` first, words from `page.json` `skipToCards`. Run, one worker: 9 passed, 1 failed. Failures recorded: no skip link (no `skipToCards` entry). axe found no violation in any of the 12 state and theme captures.
-  - [~] 9.3 Fix the findings and add the check to CI
+  - [x] 9.3 Fix the findings and add the check to CI
     - Fix each axe and keyboard failure in `apps/web/` or `content/`; add `a11y.spec.ts` to the `web` job.
     - Done: `npx playwright test` passes with zero axe violations in both themes.
     - _Requirements: 04:14.1, 04:14.2, 04:14.5, 04:14.9, 04:14.10, 04:15.1, 04:15.5_
     - Open items to resolve here, Nov 27, 2026:
       - (a) The engine spec flake: `worker.js` failed to load into the harness once, 2 of 4 failed, later runs 4 of 4, cause unknown.
       - (b) The full Vitest run at the ci profile on Nov 27, 2026 reported all 13 files and 130 tests passed with 0 failures in its JUnit report, but the process exit code was -1. Find the cause. The CI job must fail on a non-zero exit code and must not mask it.
+    - Notes, Dec 1, 2026:
+      - Fixed: the one finding of 9.2, no skip link. The build writes `a.skip-link` to `#directory-heading` as the first element of `body`, words from `page.json` `skipToCards` ("Skip to the directory"; loader and `PageContent` updated), out of view until focused, 44 px tall. axe found nothing to fix.
+      - The Tab order test first failed (16 of 25 reached) because of the test, not the page: a blur leaves the sequential focus point at the last control, so Tab started after it and wrapped. A trace of 30 Tabs on the built page showed every control reached in document order with no trap. The test now starts from the top of the document; that changes where it starts, not what it checks.
+      - Open item (a), the engine spec flake: not seen in any run on Dec 1, 2026 (engine.spec.ts 4 of 4 three times, in the whole set twice). Left as not reproduced.
+      - Open item (b), exit -1: a whole Vitest run written straight to a file with no PowerShell pipe exited 0 with 26 files and 254 tests passed, equal to its JUnit report (`tests="254" failures="0"`). The -1 readings come from piping the output through `Select-String` in this agent's shell; one of them today also had two real timeouts while another Kiro window loaded the machine. CI runs `npx vitest --run` with no pipe, so a non-zero exit fails the job and nothing masks it.
+      - CI: the `web` job runs every Playwright spec, `a11y.spec.ts` included, and `pages.yml` names it (10.2).
+      - Runs, one worker: a11y.spec.ts 10 of 10 (axe zero violations in both themes and every state); Vitest 254 of 254, exit 0.
 
 - [ ] 10. Deploy and the performance budget (Needed for Dec 4)
   - [x] 10.1 Write the failing gate tests

@@ -71,6 +71,27 @@ main {
   display: none;
 }
 
+/* The skip link (task 9.3, 04:14.2): out of view until it has focus, then at the top left. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible,
+.skip-link:focus {
+  transform: none;
+}
+
 /* Out of sight and still in the accessibility tree: the live region (task 9.1). */
 .visually-hidden {
   position: absolute;

@@ -151,3 +151,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-02T03:05:27Z | pbt-failure | `P4.1 P4.1 / Validates: 04:14.3 / A polite live region announces the name, plain label, score and fired count (dev profile, 50 runs)` | P4.1 failed at 9df673e+dirty with counterexample Counterexample: [{"listingId":"ghost-deactivated","replayHashes":{"deactivation-synthetic.zip":"0000000000000000000000000000000000000000000000000000000000000000"},"content":{"labels":{"GHOST":"aaaaa","LIKELY_GHOST":"aaaa; no issue opened (no GitHub remote yet). |
 | 2026-12-02T03:09:53Z | task | `.kiro/specs/04-haunted-directory/tasks.md#9.1` | Task 9.1 done: Complete P4.1 and the live region |
 | 2026-12-02T03:14:04Z | task | `.kiro/specs/04-haunted-directory/tasks.md#9.2` | Task 9.2 done: Write the axe and keyboard tests |
+| 2026-12-02T03:21:24Z | task | `.kiro/specs/04-haunted-directory/tasks.md#9.3` | Task 9.3 done: Fix the findings and add the check to CI |

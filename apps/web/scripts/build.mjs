@@ -85,6 +85,8 @@ function indexHtml(page, landing, info) {
     '<script type="module" src="main.js"></script>',
     "</head>",
     "<body>",
+    // Task 9.3 (04:14.2): the first focusable element, a skip link to the cards' heading.
+    `<a class="skip-link" href="#directory-heading">${escapeHtml(page.skipToCards)}</a>`,
     "<main>",
     firstScreenHtml({ page, ...landing }),
     stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit }),
