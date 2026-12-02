@@ -1,4 +1,5 @@
 // The copy-source test of 04:7.11 (spec 04 task 5.1, design "Not property tested", answer 3).
+// Validates: 04:7.6 (every line of page copy the visitor reads comes from content/), 04:7.11.
 // Every page state of 04:8.1 is reached on the built page through the real check engine, in the
 // Simple and the Technical view, and every text a visitor can read is collected: each visible
 // text node, the text alternatives and accessible names (alt, aria-label, title, placeholder,

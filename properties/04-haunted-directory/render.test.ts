@@ -31,6 +31,10 @@ import {
 } from "./strategies.ts";
 
 const RUNS = `(${profile} profile, ${fcParams.numRuns} runs)`;
+// Each property renders up to 200 jsdom cards at the ci profile; that took 3.4 to 4.4 seconds on a quiet
+// machine, close to Vitest's 5,000 ms default, and timed out under load. An explicit limit, as
+// report.test.ts has: the runs, examples and assertions are unchanged (task 10.5).
+const TIMEOUT_MS = 60_000;
 
 // ---------------------------------------------------------------------------------------------
 // Models and helpers.
@@ -225,7 +229,7 @@ test(`P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3
     }),
     fcParams,
   );
-});
+}, TIMEOUT_MS);
 
 // P4.1, the live region (task 9.1, 04:14.3). Contract: announcement(result, listing, content) is
 // the content.card.announce template with {name} the listing's name, {label} the plain label,
@@ -250,7 +254,7 @@ test(`P4.1 | Validates: 04:14.3 | A polite live region announces the name, plain
     }),
     fcParams,
   );
-});
+}, TIMEOUT_MS);
 
 // ---------------------------------------------------------------------------------------------
 // P4.2
@@ -294,7 +298,7 @@ test(`P4.2 | Validates: 04:6.7, 04:15.3 | Generated text renders as text, never 
     }),
     fcParams,
   );
-});
+}, TIMEOUT_MS);
 
 // ---------------------------------------------------------------------------------------------
 // P4.3
@@ -355,7 +359,7 @@ test(`P4.3 | Validates: 04:2.1, 04:2.2, 04:2.3, 04:4.2, 04:4.4, 04:4.5, 04:4.6, 
     }),
     fcParams,
   );
-});
+}, TIMEOUT_MS);
 
 // ---------------------------------------------------------------------------------------------
 // P4.11
@@ -407,4 +411,4 @@ test(`P4.11 | Validates: 04:2.7, 04:4.13 | A date renders in the UI date form ${
     }),
     fcParams,
   );
-});
+}, TIMEOUT_MS);

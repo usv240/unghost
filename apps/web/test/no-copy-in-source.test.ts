@@ -8,7 +8,7 @@
 // short list below names each literal that does and is never shown to a visitor, with its file
 // and why; an entry that matches nothing fails too, so the list cannot go stale.
 // `.ts` stays outside copy_lint.py and the copy-rules matcher (04:7.9, 04:7.10 unchanged).
-// Validates: 04:7.11.
+// Validates: 04:7.6 (page copy lives in content/, so none is in the source), 04:7.11.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

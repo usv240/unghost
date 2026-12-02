@@ -1,5 +1,5 @@
 // Parity test: the built page against the command line (spec 04 task 2.6).
-// Validates: 04:2.9, 04:2.10, 04:3.1, 04:3.2, 04:3.3, 04:3.4; the two pick cases (task 2.11) 04:3.6.
+// Validates: 04:1.9 (it passes with every shim of the design in place), 04:2.9, 04:2.10, 04:3.1, 04:3.2, 04:3.3, 04:3.4; the two pick cases (task 2.11) 04:3.6.
 //
 // The command line side is the oracle of e2e/parity.global-setup.ts (UNGHOST_PARITY_DIR): each demo
 // command run with --json through `uv run unghost check`, kept as RFC 8785 canonical JSON by the

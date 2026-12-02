@@ -103,8 +103,17 @@ test.describe("performance budgets (04:16)", () => {
     record({ firstScreenBytes: bytes });
     expect(bytes, `first screen: ${firstScreen.join(", ")}`).toBeLessThanOrEqual(FIRST_SCREEN_BUDGET);
     await expect.poll(() => requests.some((r) => ENGINE_PATH.test(r.path)), { timeout: ENGINE_TIMEOUT_MS }).toBe(true);
-    const firstEngine = requests.find((r) => ENGINE_PATH.test(r.path))!;
-    expect(firstEngine.at, `${firstEngine.path} starts after the first screen rendered`).toBeGreaterThanOrEqual(rendered);
+    // Both times from the page's own clock: the first engine request's start in resource timing,
+    // against the first contentful paint. (Node's Date.now() has whole milliseconds and the page's
+    // clock has fractions, so comparing across them can differ by a millisecond.)
+    const first = await page.evaluate((pattern) => {
+      const re = new RegExp(pattern);
+      const entry = performance.getEntriesByType("resource").map((e) => e as PerformanceResourceTiming)
+        .filter((e) => re.test(new URL(e.name).pathname)).sort((a, b) => a.startTime - b.startTime)[0];
+      return entry ? { path: new URL(entry.name).pathname, at: performance.timeOrigin + entry.startTime } : null;
+    }, ENGINE_PATH.source);
+    expect(first, "the first engine payload request is in resource timing").not.toBeNull();
+    expect(first!.at, `${first!.path} starts after the first screen rendered`).toBeGreaterThanOrEqual(rendered);
     expect(offOrigin).toEqual([]);
     await context.close();
   });

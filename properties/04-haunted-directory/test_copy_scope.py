@@ -1,4 +1,5 @@
 """Examples of the copy-rules hook and copy_lint scope change (spec 04 task 5.1; 04:7.9, 04:7.10).
+Validates: 04:7.9, 04:7.10.
 
 The new matcher is the one design.md records under "The copy-rules hook and lint scope change"
 (its second fenced block; the first is the revision 1 matcher). The hook's matcher is read from
