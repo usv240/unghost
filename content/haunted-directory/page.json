@@ -23,6 +23,8 @@
     "showReasons": "Show the reasons",
     "hideReasons": "Hide the reasons",
     "noNpi": "No NPI shown",
+    "announce": "{name}: {label}, {score}, {count}.",
+    "announceNoName": "A listing with no name: {label}, {score}, {count}.",
     "epitaph": {
       "undated": "Deactivated, per the CMS Deactivation File. Still listed.",
       "dated": "Deactivated {date}, per the CMS Deactivation File. Still listed."

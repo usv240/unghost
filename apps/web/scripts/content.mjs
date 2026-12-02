@@ -86,6 +86,8 @@ const PLACEHOLDERS = {
   "card.firedCount.one": ["count"],
   "card.firedCount.other": ["count"],
   "card.epitaph.dated": ["date"],
+  "card.announce": ["name", "label", "score", "count"],
+  "card.announceNoName": ["label", "score", "count"],
   "panel.points": ["points"],
   "panel.sourceDate": ["date"],
   "panel.origin.replayFile": ["file"],
@@ -467,6 +469,9 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
         showReasons: s("card.showReasons"),
         hideReasons: s("card.hideReasons"),
         noNpi: s("card.noNpi"),
+        // 04:14.3 (task 9.1).
+        announce: s("card.announce"),
+        announceNoName: s("card.announceNoName"),
         // 04:4.12 and 04:4.13 (task 6.4).
         epitaph: { undated: s("card.epitaph.undated"), dated: s("card.epitaph.dated") },
       },

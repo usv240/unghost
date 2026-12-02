@@ -36,6 +36,7 @@ import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import type { ReportClipboard } from "./report/builder.js";
 import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
 import { fill, type SiteContent } from "./ui/content.js";
+import { announcement, renderLiveRegion } from "./ui/announce.js";
 import { createFadeQueue } from "./ui/fade.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { bindInfoDots } from "./ui/infodot.js";
@@ -252,6 +253,9 @@ function start(clock: Clock): void {
     const stored = readPrefs(storage ?? { getItem: () => null });
     const cardEls = new Map<string, HTMLElement>();
     const rendered = new Map<string, CardState>();
+    // Task 9.1: the one polite live region of the page (04:14.3).
+    const liveRegion = renderLiveRegion(document);
+    main!.append(liveRegion);
     const fades = createFadeQueue(
       { set: (run, ms) => window.setTimeout(run, ms) },
       () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -693,6 +697,12 @@ function start(clock: Clock): void {
           ? { type: "result", id, result: o.result, evidenceLines: o.evidenceLines }
           : { type: "checkError", id, exitCode: o.exitCode, errorClass: o.errorClass },
       );
+      // Task 9.1 (04:14.3): every verdict that appears or changes, demo, picked or pasted, is
+      // announced once in the polite live region.
+      if (o.type === "result") {
+        const listing = own?.listing ?? byId.get(id)?.listing ?? o.result.listing;
+        liveRegion.textContent = announcement(o.result, listing, ui);
+      }
       if (own) {
         owned.delete(id);
         own.resolve(o);

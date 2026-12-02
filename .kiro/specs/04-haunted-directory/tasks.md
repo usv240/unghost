@@ -649,12 +649,13 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - _Requirements: 04:19.1, 04:19.5, 04:19.6, 04:19.9, 04:19.13, 04:19.14_
 
 - [ ] 9. Accessibility proved in CI (Needed for Dec 4)
-  - [~] 9.1 Complete P4.1 and the live region
+  - [x] 9.1 Complete P4.1 and the live region
     - Extend `render.test.ts` P4.1 to its full statement: a polite live region announces the listing's name, plain label, score and fired count when a verdict appears or changes (04:14.3), and the open panel exposes every reason, status, source, date and hash in the accessibility tree (04:14.4), with the full generator ranges of 04:15.2. Run it and see the live region part fail.
     - Implement the live region in `src/ui/announce.ts` and join it to verdict landing and candidate picks.
     - Done: P4.1 passes in its full form.
     - _Requirements: 04:2.4 to 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2_
     - _Properties: P4.1_
+    - Notes, Dec 1, 2026: P4.1's live region part is its own property in `render.test.ts` (`P4.1 | Validates: 04:14.3`) on the pure `announcement(result, listing, content)` and `renderLiveRegion(doc)` of the new `src/ui/announce.ts`; the reason and hash part of P4.1 is unchanged and already ran the full generator ranges. Red: the new property failed on `NotImplemented`. `page.json` `card.announce` "{name}: {label}, {score}, {count}." and `card.announceNoName` (loader requires both with their placeholders); `strategies.ts` generates both. `main.ts` puts one `role=status` `aria-live=polite` `aria-atomic=true` region in `main` and writes the sentence in `finish`, where every demo, picked and pasted verdict lands. The region is visually hidden by `.visually-hidden`. Runs: render.test.ts 5 of 5 at the ci profile (200 runs each); tsc; build with every gate; states.spec.ts 4 of 4. The announcement on the built page is checked in 9.2.
   - [~] 9.2 Write the axe and keyboard tests
     - `apps/web/e2e/a11y.spec.ts`: `@axe-core/playwright` on every page state of 04:8.1 (reached through the engine, a throttled route for loading and queued, a tampered build for failed) in light and dark, failing on any violation of any impact (04:15.1, 04:14.1); keyboard-only path through every control in a logical order with the skip link to the cards (04:14.2); text alternatives on the tombstone and ghost figure (04:14.8); 200 percent zoom at 1280 px with no horizontal scroll and no lost content (04:14.9).
     - Run it and record each failure.

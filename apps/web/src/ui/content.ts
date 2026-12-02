@@ -62,6 +62,11 @@ export interface UiContent {
     // Optional in the type for the same reason as `listing`; the build loader requires it.
     // Without it the tombstone carries no epitaph line.
     readonly epitaph?: { readonly undated: string; readonly dated: string };
+    // The live region sentence of 04:14.3 (task 9.1): "{name}", "{label}", "{score}" and "{count}",
+    // with `announceNoName` for a listing with no name. Optional for the same reason; the build
+    // loader requires both.
+    readonly announce?: string;
+    readonly announceNoName?: string;
   };
   // page.json "panel".
   readonly panel: {

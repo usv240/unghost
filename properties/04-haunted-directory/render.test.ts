@@ -20,6 +20,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import type { CheckResult, Reason } from "../../apps/web/src/engine/protocol.ts";
 import { classifyRef } from "../../apps/web/src/evidence/classify-ref.ts";
 import type { ReplayHashes } from "../../apps/web/src/evidence/classify-ref.ts";
+import { announcement, renderLiveRegion } from "../../apps/web/src/ui/announce.ts";
 import { renderCard } from "../../apps/web/src/ui/card.ts";
 import type { CardStateName } from "../../apps/web/src/ui/card.ts";
 import type { UiContent, UiMonths } from "../../apps/web/src/ui/content.ts";
@@ -151,7 +152,8 @@ function labelWord(label: string): RegExp {
 // P4.1
 
 test(`P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2 | Every reason, its source and the origin of each hash appear in the accessible text ${RUNS}`, () => {
-  // Basic form: the live region announcement of 04:14.3 is added in task 9.1 with the live region.
+  // The live region of 04:14.3 is the next property (task 9.1). Design revision 9: the exact label
+  // is in the DOM in both views and shown by CSS in the Technical view only.
   fc.assert(
     fc.property(renderWorldArb(), (w) => {
       const { result, content: c, replayHashes } = w;
@@ -220,6 +222,31 @@ test(`P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3
           }
         });
       });
+    }),
+    fcParams,
+  );
+});
+
+// P4.1, the live region (task 9.1, 04:14.3). Contract: announcement(result, listing, content) is
+// the content.card.announce template with {name} the listing's name, {label} the plain label,
+// {score} the score and {count} the fired count sentence; announceNoName when the listing has no
+// name. renderLiveRegion(doc) returns one element with role="status", aria-live="polite" and
+// aria-atomic="true", visually hidden but in the accessibility tree.
+test(`P4.1 | Validates: 04:14.3 | A polite live region announces the name, plain label, score and fired count ${RUNS}`, () => {
+  fc.assert(
+    fc.property(renderWorldArb(), (w) => {
+      const { result, listing, content: c } = w;
+      const said = announcement(result, listing, c);
+      const name = typeof listing.name === "string" && listing.name.trim() !== "" ? listing.name : null;
+      const expected = fill(name === null ? c.card.announceNoName! : c.card.announce!, {
+        name: name ?? "", label: c.labels[result.label], score: fill(c.card.score, { score: String(result.score) }), count: firedCountText(result, c),
+      });
+      expect(said).toBe(expected);
+      expect(said).not.toMatch(/\{(name|label|score|count)\}/);
+      if (currentWindow === null) throw new Error("outside a test");
+      const region = renderLiveRegion(currentWindow.document.implementation.createHTMLDocument(""));
+      expect([region.getAttribute("role"), region.getAttribute("aria-live"), region.getAttribute("aria-atomic")]).toEqual(["status", "polite", "true"]);
+      expect(isHiddenElement(region), "in the accessibility tree").toBe(false);
     }),
     fcParams,
   );

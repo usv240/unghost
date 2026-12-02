@@ -148,3 +148,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-01T17:03:33Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.2` | Task 10.2 done: Implement the gates and the Pages workflow |
 | 2026-12-02T03:03:35Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.3` | Task 10.3 done: Write the performance tests |
 | 2026-12-02T03:04:25Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.4` | Task 10.4 done: Wire the budgets into CI and the job summary |
+| 2026-12-02T03:05:27Z | pbt-failure | `P4.1 P4.1 / Validates: 04:14.3 / A polite live region announces the name, plain label, score and fired count (dev profile, 50 runs)` | P4.1 failed at 9df673e+dirty with counterexample Counterexample: [{"listingId":"ghost-deactivated","replayHashes":{"deactivation-synthetic.zip":"0000000000000000000000000000000000000000000000000000000000000000"},"content":{"labels":{"GHOST":"aaaaa","LIKELY_GHOST":"aaaa; no issue opened (no GitHub remote yet). |
+| 2026-12-02T03:09:53Z | task | `.kiro/specs/04-haunted-directory/tasks.md#9.1` | Task 9.1 done: Complete P4.1 and the live region |
