@@ -68,7 +68,7 @@ function wrapWorker(): void {
       const wrapped = (event: Event): void => {
         const data = (event as MessageEvent).data as { type?: unknown } | null;
         const kind = data && typeof data.type === "string" ? data.type : "";
-        if (kind === "result" || kind === "checkError") control.tapped.push(JSON.parse(JSON.stringify(data)));
+        if (kind === "result" || kind === "checkError" || kind === "failed") control.tapped.push(JSON.parse(JSON.stringify(data)));
         if (control.hold.has(kind)) control.held.push(() => listener.call(this, event));
         else listener.call(this, event);
       };
@@ -147,7 +147,7 @@ async function visitorTexts(page: Page): Promise<string[]> {
 const toggleView = (page: Page) => page.locator('[data-action="toggle-view"]');
 
 async function sources(page: Page, context: BrowserContext): Promise<TextSources> {
-  const messages = (await tapped(page)) as { type: string; result?: unknown; exitCode?: number | null; errorClass?: string | null }[];
+  const messages = (await tapped(page)) as { type: string; result?: unknown; exitCode?: number | null; errorClass?: string | null; file?: string | null }[];
   const buildFiles: unknown[] = [];
   for (const name of BUILD_FILES) {
     const response = await context.request.get(`/${name}`);
@@ -156,6 +156,7 @@ async function sources(page: Page, context: BrowserContext): Promise<TextSources
   return {
     results: messages.filter((m) => m.type === "result").map((m) => m.result),
     checkErrors: messages.filter((m) => m.type === "checkError").map((m) => ({ exitCode: m.exitCode ?? null, errorClass: m.errorClass ?? null })),
+    failedFiles: messages.filter((m) => m.type === "failed" && typeof m.file === "string").map((m) => m.file as string),
     buildFiles,
   };
 }

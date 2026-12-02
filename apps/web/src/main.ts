@@ -366,11 +366,13 @@ function start(clock: Clock): void {
       send({ type: "setTheme", theme: themeToggle.getAttribute("aria-pressed") === "true" ? "light" : "dark" });
     });
     // Task 5.4: placed before the first screen, so the first screen keeps one action (04:9.6).
-    const controls = document.createElement("div");
+    // The build reserves the block in index.html so the first screen does not move (04:16.2).
+    const reserved = main!.querySelector<HTMLElement>('[data-field="page-controls"]');
+    const controls = reserved ?? document.createElement("div");
     controls.className = "page-controls";
     if (viewToggle) controls.append(viewToggle);
     controls.append(themeToggle);
-    main!.prepend(controls);
+    if (!reserved) main!.prepend(controls);
 
     function renderDemoCard(id: string, card: CardState, view: CardView): HTMLElement {
       const { listing } = byId.get(id)!;

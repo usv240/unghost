@@ -35,6 +35,11 @@ async function main() {
     await mkdir(join(repoRoot, "reports", "perf"), { recursive: true });
     await writeFile(join(repoRoot, "reports", "perf", "lighthouse.json"), `${JSON.stringify(out, null, 2)}\n`, "utf8");
     console.log(`Lighthouse performance ${score} (at least ${MIN_SCORE}), LCP ${lcp} ms (at most ${MAX_LCP_MS}), ${out.formFactor}, ${out.throttling} throttling.`);
+    // The metrics the score is made of, so a low score can be traced.
+    for (const id of ["first-contentful-paint", "largest-contentful-paint", "total-blocking-time", "cumulative-layout-shift", "speed-index"]) {
+      const a = run.lhr.audits[id];
+      console.log(`  ${a.title}: ${a.displayValue ?? a.numericValue} (score ${Math.round((a.score ?? 0) * 100)})`);
+    }
     if (score < MIN_SCORE || lcp > MAX_LCP_MS) process.exitCode = 1;
   } finally {
     await browser.close();

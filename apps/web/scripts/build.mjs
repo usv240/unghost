@@ -84,6 +84,9 @@ function indexHtml(page, landing, info) {
     // Task 9.3 (04:14.2): the first focusable element, a skip link to the cards' heading.
     `<a class="skip-link" href="#directory-heading">${escapeHtml(page.skipToCards)}</a>`,
     "<main>",
+    // The header controls' place, filled by main.ts, so the first screen does not move when they
+    // arrive (Cumulative Layout Shift, 04:16.2; Dec 2, 2026).
+    '<div class="page-controls" data-field="page-controls"></div>',
     firstScreenHtml({ page, ...landing }),
     stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit }),
     "</main>",

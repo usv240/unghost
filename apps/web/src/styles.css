@@ -260,6 +260,8 @@ textarea {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
+  /* The height of one row of 44px controls, held before they arrive (04:16.2). */
+  min-height: 76px;
   padding: 16px 0;
 }
 

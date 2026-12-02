@@ -20,7 +20,8 @@
 //       "result" when it equals a value of a tapped result (every string at any depth, every key,
 //         the listing as shown included, numbers and true or false as text, the UI date form of an
 //         ISO date, a file reference without its "file:" or fixtures/check-demo/ prefix, and an
-//         object as JSON), or of a demo listing, or the exit code or error class of 04:8.7;
+//         object as JSON), or of a demo listing, or the exit code or error class of 04:8.7, or the
+//         file of the worker's "failed" message of 04:8.6;
 //       "build" when it equals a value of build-info.json, build-evidence.json or
 //         replay-hashes.json (keys of replay-hashes.json included, being file names);
 //       "content" also when it is a run of such texts with nothing between them but spaces, as
@@ -42,6 +43,8 @@ export interface ContentIndex {
 export interface TextSources {
   readonly results: readonly unknown[];          // the result messages tapped from the worker
   readonly checkErrors: readonly { exitCode: number | null; errorClass: string | null }[];
+  // The file a worker "failed" message names (04:8.6; task 8.4 names a failed runtime file).
+  readonly failedFiles?: readonly string[];
   readonly buildFiles: readonly unknown[];       // build-info.json, build-evidence.json, replay-hashes.json as served
 }
 
@@ -232,6 +235,7 @@ function prepare(index: ContentIndex, sources: TextSources): Prepared {
   const resultJson = new Set<string>();
   for (const r of sources.results) addValues(r, fills, resultJson, index.months);
   for (const l of index.listings) addValues(l, fills, resultJson, index.months);
+  for (const file of sources.failedFiles ?? []) fills.add(collapse(file));
   for (const e of sources.checkErrors) {
     if (e.exitCode !== null) fills.add(String(e.exitCode));
     if (e.errorClass !== null) fills.add(collapse(e.errorClass));
