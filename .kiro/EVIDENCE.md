@@ -158,3 +158,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-02T05:25:28Z | pbt-failure | `P4.6 P4.6 / Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7 / The report carries every fired reason, the law and the disclaimer, and no clinician clai...` | P4.6 failed at da57034+dirty with counterexample Test timed out in 5000ms. If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".; no issue opened (no GitHub remote yet). |
 | 2026-12-02T06:08:05Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10` | Task 10 done: Deploy and the performance budget (Needed for Dec 4) |
 | 2026-12-02T06:08:05Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.5` | Task 10.5 done: Checkpoint for the needed tasks |
+| 2026-12-02T06:13:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#8.1` | Task 8.1 done: Write the property test P4.12 |
