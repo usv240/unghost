@@ -597,14 +597,19 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
 - [ ] 7. The spec 02 change for answers 3 and 4 (Needed for Dec 4)
   - Runs after task 11, before task 12.
   - This task touches spec 02 files (`.kiro/specs/02-ghost-check/`, `services/pipeline/src/unghost/check/`, `scripts/check_demo_synthetic.py`, `fixtures/check-demo/`, `properties/02-ghost-check/`) and runs spec 02's suites as well as spec 04's.
-  - [~] 7.1 Write spec 02 requirements revision 8 and design revision 7
+  - [x] 7.1 Write spec 02 requirements revision 8 and design revision 7
     - In `.kiro/specs/02-ghost-check/requirements.md` and `design.md`: a structured deactivation date on the `npi_deactivated` reason (its real name fixed there; this spec calls it `deactivated_on`), ISO 8601 `YYYY-MM-DD`, set only when the reason fires; two recorded lookups by number for 3000000067 and 3000000075 in the demo set, one giving `RECORDS_MATCH` and the other not, with their expected labels and scores in the demo manifest; the property and example tests that move with them (P2.18 and the demo set tests). Revision rows added; `validate_spec_format` run on both.
     - Done: both files validate with no errors.
     - _Requirements: 04:4.13, 04:5.8_
-  - [~] 7.2 Stop for the user's approval of the spec 02 change
+    - Notes, Dec 2, 2026:
+      - The field's name in spec 02 is `deactivated_on` (02:3.7). Requirements revision 8 adds 02:3.7 and 02:13.24. The design change is numbered revision 8, not 7, because spec 04 task 3.2 had already used design revision 7 (Nov 26, 2026) for the six `Reason.source` values; its content is the one approved as "design revision 7".
+      - Design revision 8: `Reason.deactivated_on` in "Data models" and "Registry signals"; P2.3 and P2.13 extended (no property added or renumbered; P2.18 needs no new expectation, because it compares runs with each other, not with stored bytes); candidate 3000000067 moved to the listing's address and phone in the search reply; two replies, two pick listings and `picks` in the demo manifest, pick 3000000067 `RECORDS_MATCH` 0 and pick 3000000075 `UNKNOWN` 35 (address 25 and phone 10); the 02:13.24 example; traceability 86 criteria.
+      - `validate_spec_format` is not available in this environment (as in earlier tasks). `copy_lint.py` on both files printed no findings, exit 0. The spec comparisons are logged with `evidence.py --kind spec`, because the spec-change hook does not fire on these edits.
+  - [x] 7.2 Stop for the user's approval of the spec 02 change
     - Ask the user to approve spec 02 requirements revision 8 and design revision 7. Write no code until both are approved, and record the approval date in their revision rows.
     - Done: both rows say approved, with the date.
     - _Requirements: 04:4.13, 04:5.8_
+    - Notes, Dec 2, 2026: approved in advance by the user, Dec 2, 2026, on one condition: the six demo verdicts and scores stay the same except where the change adds the date or resolves the pick. Both revision rows record it. If any other verdict or score changes, the work stops and the user gets the revision texts.
   - [~] 7.3 Add the change as a task in spec 02's task list
     - Only after 7.2 (answer 6). In `.kiro/specs/02-ghost-check/tasks.md`: add task 12, "The spec 04 change: the structured deactivation date and the two candidate lookups", following requirements revision 8 and design revision 7, with "Before starting: requirements revision 8 and design revision 7 are approved", and the date the user gave. Its subtasks name the work of 7.4 and 7.5 below (the failing spec 02 tests, then the change and the one regeneration of the demo set), and its last subtask holds spec 02's own traceability rows: each spec 02 criterion revision 8 adds or changes, and each property it moves (P2.18 and any added), mapped to the spec 02 subtasks and the passing tests. Extend that file's "Generated from" sentence with task 12 and its revisions, and add the new subtasks to its dependency graph.
     - Done: `validate_spec_format` on that `tasks.md` reports no errors, and the task's traceability has no gap.

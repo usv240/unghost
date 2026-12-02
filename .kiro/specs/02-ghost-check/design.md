@@ -11,6 +11,7 @@
 | 5 | Nov 16, 2026 | For requirements revision 6: the 02:11.3 example in "Not property tested" counts only the check itself, the whole call less `deactivation_load_ms` from `run.json`, timed with a clock that keeps fixed dates and reports real elapsed time. No property added, changed or renumbered. Approved Nov 16, 2026 by the user's reviewer |
 | 6 | Nov 22, 2026 | For requirements revision 7 (requirement 13, 02:13.1 to 02:13.23): replay mode and the demo set, in the new section "Replay mode and the demo set". `check/replay.py` (replay manifest validation, `ReplayTransport`, `ReplayClock`, the replay note); `check/run_kind.py` (a `run-kind.json` marker under `--out`, checked before anything is written); `Taxonomy.load_synthetic`; new keywords `NppesClient(reuse_stored=...)` and `run_check(evidence_clock=..., replay=...)`; a `replay` object in replay results only. Two clocks in replay mode: the check clock's `now()` is `as_of` and its `monotonic()` is real; evidence lines, log lines and `deactivation_load_ms` use the wall clock. The demo set under `fixtures/check-demo/` (six listings, 5 recorded replies for 6 request URLs, a Deactivation File, synthetic classes, two manifests), `scripts/check_demo_synthetic.py`, the synthetic sidecar form in `scripts/kiro/fixture_check.py`, and the six demo commands in the README. `RECORDS_MATCH` is reachable in replay mode (see "Demo listings"). New properties P2.17 (replay transport) and P2.18 (replay result independent of run date, zone and earlier runs). P2.1 to P2.16 unchanged; the live path keeps one clock, so P2.14 and P2.15 hold as written. Review changes: a live run writes the `live` marker (02:13.9); manifest validation rows for classes-file errors and for request NPIs starting with 1 or 2; the synthetic sidecar only under `fixtures/check-demo/`, without `generator_sha256`; the 02:13.16 test walks every field; 02:13.22 tested with no `AWS_` variables and an empty home directory; the 02:13.2 example only in `test_demo_set.py`, with `no_network` on only; `LoadedReplay` and `write_run_kind(store, out, kind)` as in the code; no byte reproducibility, and the generator writes the workbook with `openpyxl`; P2.18 at `max_examples=10` (ci) and 5 (dev), marked `slow`. Approved Nov 26, 2026 by the user |
 | 7 | Nov 26, 2026 | Records what the code already does, with no change to code or requirements: `Reason.source` takes six values, `state-licence` (the `licence_expired` reason) and `directory` (the `many_addresses` reason) added to the four the data model listed ("Data models"). Found by spec 04 task 3.2. No property added, changed or renumbered. Open question 4 (`uv run` offline) stays open. Approved Nov 26, 2026 by the user |
+| 8 | Dec 2, 2026 | For requirements revision 8 (02:3.7, 02:13.24), spec 04 task 7. Written as "design revision 7" in spec 04's task list and the user's approval; numbered 8 because revision 7 above was already taken. `Reason.deactivated_on` (`YYYY-MM-DD`), present only on a fired `npi_deactivated` reason ("Data models", "Registry signals"). P2.3 extended to the new field; P2.13's field list allows it. Demo set: the `707 Synthetic Way` and `541-555-0107` of candidate 3000000067 in the search reply become the listing's own `606 Synthetic Ln` and `541-555-0106`; two new replies, `reply-3000000067-synthetic.json` and `reply-3000000075-synthetic.json` (7 reply files for 8 request URLs); two pick listings; `picks` in the demo manifest with their commands and outcomes (pick 3000000067 `RECORDS_MATCH` 0, pick 3000000075 `UNKNOWN` 35). The six demo outcomes are unchanged. No property added or renumbered. Approved in advance by the user, Dec 2, 2026, on the condition that the six demo verdicts and scores stay the same except where the change adds the date or resolves the pick |
 
 ## Overview
 
@@ -175,6 +176,8 @@ class Reason(TypedDict):
                                # "state-licence" (licence_expired), "directory" (many_addresses)
     source_record_ref: list[RecordRef]   # empty only when status is not_checked or not_applicable for want of a record
     detail: str                # one plain sentence, US English, no em dashes
+    deactivated_on: NotRequired[str]     # revision 8, 02:3.7: only on a fired npi_deactivated reason, the cited
+                                         # Deactivation File row's date as YYYY-MM-DD; absent from every other reason
 
 class CheckResult(TypedDict):
     check_id: str
@@ -247,6 +250,8 @@ An NPI that fails the check digit is not an input to this table (revision 3, 02:
 | passes | empty | not_loaded | none | not_checked | not_checked |
 | passes | failed | any | any | not_checked (error class) | not_checked (error class) |
 | no valid NPI (none, malformed or failing the check digit) and not resolved | none | any | any | not_checked (the resolution reason, 02:5.8) | not_checked (the resolution reason, 02:5.8) |
+
+In both "fired" rows the reason carries `deactivated_on`, the entry's date as `YYYY-MM-DD` (revision 8, 02:3.7); the index already stores dates in that form. No other row and no other reason has the key, so a live or replay result without a fired `npi_deactivated` has the same bytes as before revision 8.
 
 "Active" means the API returned a record for the number; NPPES returns nothing for a deactivated NPI. A record with a deactivation entry is the reactivated case, and the live record wins.
 
@@ -505,13 +510,15 @@ All under `fixtures/check-demo/`, every file name containing `synthetic`, each f
 
 | File | Content |
 |---|---|
-| `replay-synthetic.json` | the replay manifest, 6 requests |
-| `demo-synthetic.json` | the demo manifest: one entry per demo listing |
+| `replay-synthetic.json` | the replay manifest, 8 requests (6 until revision 8) |
+| `demo-synthetic.json` | the demo manifest: one entry per demo listing, and `picks` on the `unknown-two-candidates` entry (revision 8) |
 | `taxonomy-classes-synthetic.csv` | the 3 synthetic codes above |
 | `deactivation-synthetic.zip` | one entry `deactivation-synthetic.xlsx` in the verified layout |
 | `listings/ghost-deactivated-synthetic.json` and 5 more | the six demo listings below |
+| `listings/unknown-two-candidates-pick-3000000067-synthetic.json`, `listings/unknown-two-candidates-pick-3000000075-synthetic.json` | revision 8: the `unknown-two-candidates` listing with `npi` set to each candidate |
 | `replies/reply-empty-synthetic.json` | `{"result_count":0,"results":[]}`, named by two requests |
 | `replies/reply-3000000034-synthetic.json`, `replies/reply-3000000042-synthetic.json`, `replies/reply-3000000059-synthetic.json` | one active record each |
+| `replies/reply-3000000067-synthetic.json`, `replies/reply-3000000075-synthetic.json` | revision 8: one active record each, equal to that candidate's record in the search reply |
 | `replies/reply-search-jordan-synthetic.json` | two active records |
 
 No `README.md` inside the demo set, because every file there needs a sidecar.
@@ -525,7 +532,7 @@ Synthetic NPIs, each the first 9 digits plus the Luhn check digit of `check/list
 | 3000000034 | listed in `ghost-specialty-mismatch` |
 | 3000000042 | listed in `likely-ghost` |
 | 3000000059 | listed in `records-match` |
-| 3000000067, 3000000075 | the two candidates in the search reply |
+| 3000000067, 3000000075 | the two candidates in the search reply, and (revision 8) listed in the two pick listings |
 | 3000000083 | only in the Deactivation File, `06/01/2005`, so the earliest date is on or before Dec 31, 2005 and the file is cumulative (02:4.1 applies, 02:4.3 does not) |
 
 The Deactivation File worksheet: row 1 the title "Synthetic NPPES Deactivated Records as of Nov 09 2026" (the title regex in `check/deactivation.py` reads `Nov 09 2026`, so the file is 11 days old at `as_of`), row 2 the header `NPI`, `NPPES Deactivation Date`, then the two rows above as shared-string text cells.
@@ -543,7 +550,16 @@ Every person's last name is `Synthetic`; every street line contains `Synthetic`;
 | `ghost-specialty-mismatch` | Taylor Synthetic, NPI 3000000034, Psychiatrist, 303 Synthetic Rd, Salem, OR 97301, (503) 555-0103, updated 2026-10-01 | active; one taxonomy `SYNNM0001X` "Synthetic Dermatology"; LOCATION address and phone equal to the listing's; record updated 2026-06-15 | `specialty_mismatch` only. Registry signals clear (active record); address, phone, name and staleness clear | hard, soft 0: 90, `GHOST` |
 | `likely-ghost` | Morgan Synthetic, NPI 3000000042, Psychologist, 404 Synthetic Blvd, Salem, OR 97301, (503) 555-0104, updated 2026-05-01 (203 days), accepting | active; `SYNMH0001X`; LOCATION 9 Synthetic Ridge Rd, Eugene, OR 97401, (541) 555-0144; record updated 2021-06-01 (1,998 days) | `address_mismatch` 25, `phone_mismatch` 10, `listing_stale` 15, `accepting_old_record` 10. Specialty and name clear; no hard signal | soft 60: 60, `LIKELY_GHOST` |
 | `records-match` | Jamie Synthetic, NPI 3000000059, Psychologist, 505 Synthetic St, Portland, OR 97205, (503) 555-0105, updated 2026-11-01 (19 days), accepting | active; `SYNMH0001X`; LOCATION 505 Synthetic St, Portland, OR 97205, (503) 555-0105; record updated 2026-06-15 (158 days) | none | 0, `RECORDS_MATCH` |
-| `unknown-two-candidates` | Jordan Synthetic, no NPI, Psychologist, 606 Synthetic Ln, Bend, OR 97701, (541) 555-0106, updated 2026-10-15 (36 days) | search; two active records, Jordan Synthetic 3000000067 (`SYNMH0001X`) and Jordan Synthetic 3000000075 (`SYNUC0001X`) | none; resolution `ambiguous`, total 2, both candidates listed, sorted by NPI | 0, `UNKNOWN` |
+| `unknown-two-candidates` | Jordan Synthetic, no NPI, Psychologist, 606 Synthetic Ln, Bend, OR 97701, (541) 555-0106, updated 2026-10-15 (36 days) | search; two active records, Jordan Synthetic 3000000067 (`SYNMH0001X`; LOCATION 606 Synthetic Ln, Bend, OR 97701, (541) 555-0106 since revision 8) and Jordan Synthetic 3000000075 (`SYNUC0001X`; LOCATION 808 Synthetic Way, Bend, OR 97701, (541) 555-0108); both updated 2026-06-15 | none; resolution `ambiguous`, total 2, both candidates listed, sorted by NPI | 0, `UNKNOWN` |
+
+Revision 8 adds the two picks (02:13.24). Each pick listing is the `unknown-two-candidates` listing with `npi` set, checked with the demo Deactivation File as spec 04 checks a pasted listing. Neither NPI is in the file, and the lookup returns an active record, so both registry signals are clear (first row of the registry table):
+
+| Pick | Recorded reply | Fired | Score and label |
+|---|---|---|---|
+| 3000000067 | `reply-3000000067-synthetic.json`: the record above, at the listing's address and phone | none. Specialty clear (`SYNMH0001X`), address, phone and name clear, `listing_stale` clear (36 days); `accepting_old_record` not_checked (the listing has no accepting value), which is not among the six of 02:8.4 | 0, `RECORDS_MATCH` |
+| 3000000075 | `reply-3000000075-synthetic.json`: the record above | `address_mismatch` 25, `phone_mismatch` 10. Specialty not fired (`SYNUC0001X` is `unclear`); no hard signal; soft 35, under 50, and two signals fired, so neither `LIKELY_GHOST` nor `RECORDS_MATCH` | 35, `UNKNOWN` |
+
+Moving candidate 3000000067 to the listing's address changes the bytes of the search reply and of the `unknown-two-candidates` result (its candidate list holds only NPI and name, so the result's reasons, score and label are unchanged; only the cited body's SHA-256 moves).
 
 `RECORDS_MATCH` is reachable. `check/score.py` requires that no signal fired and that the six signals of 02:8.4 (`npi_deactivated`, `specialty_mismatch`, `address_mismatch`, `phone_mismatch`, `listing_stale`, `name_mismatch`) are `clear`. `licence_expired` and `many_addresses` are always not_checked in this spec, but they are not among the six, and not_checked is not fired, so they do not block it. `specialty_mismatch` can be `clear` only when taxonomy classes are loaded and the record has a `mental_health` code, which is why replay mode needs the synthetic classes. In the `records-match` listing the remaining signals are `no_such_provider` clear and `accepting_old_record` clear.
 
@@ -563,7 +579,11 @@ https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000026
 https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000034
 https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000042
 https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000059
+https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000067
+https://npiregistry.cms.hhs.gov/api/?version=2.1&number=3000000075
 ```
+
+The last two (revision 8) are sent only by the two pick commands.
 
 The `unknown-two-candidates` listing sends exactly one request. `split_name("Jordan Synthetic")` gives one split, `("jordan", "synthetic")`, because only two tokens remain (a second split needs three). The query plan starts with first name, last name and state; the reply holds 2 results, fewer than 200, so the page is not full and the resolver stops before the taxonomy, city and postal code steps:
 
@@ -571,7 +591,7 @@ The `unknown-two-candidates` listing sends exactly one request. `split_name("Jor
 https://npiregistry.cms.hhs.gov/api/?version=2.1&first_name=jordan&last_name=synthetic&state=OR&limit=200&skip=0
 ```
 
-Six requests in all; the empty reply file is named twice. A change to `split_name`, `_steps` or `search_url` that changes this URL makes the demo test fail with `NOT_RECORDED`, which is the intended alarm.
+Eight requests in all (six until revision 8) for seven reply files; the empty reply file is named twice. A change to `split_name`, `_steps` or `search_url` that changes this URL makes the demo test fail with `NOT_RECORDED`, which is the intended alarm.
 
 ### Demo manifest and commands (02:13.19, 02:13.20)
 
@@ -589,6 +609,21 @@ Six requests in all; the empty reply file is named twice. A change to `split_nam
   ]
 }
 ```
+
+Revision 8 (02:13.24): the `unknown-two-candidates` entry also holds `picks`, in NPI order:
+
+```json
+"picks": [
+  {"npi": "3000000067",
+   "listing": "fixtures/check-demo/listings/unknown-two-candidates-pick-3000000067-synthetic.json",
+   "command": "uv run unghost check --listing fixtures/check-demo/listings/unknown-two-candidates-pick-3000000067-synthetic.json --replay fixtures/check-demo --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/unknown-two-candidates-pick-3000000067",
+   "expected_label": "RECORDS_MATCH", "expected_score": 0,
+   "expected_first_line": "Ghost Score 0 (RECORDS_MATCH). 10 reasons; see below."},
+  {"npi": "3000000075", "...": "the same form, UNKNOWN, 35"}
+]
+```
+
+The pick commands follow the same shell-safe pattern. They are not among the six commands of the README (02:13.20 is unchanged); the README test compares the README with the six `listings[].command` values only.
 
 The six commands, in this order:
 
@@ -667,8 +702,8 @@ Validates: 02:1.2, 02:1.3 | Files: `test_listing.py` (the digit laws), `test_che
 **P2.2 Listing normalization.** For any listing, every field keeps its raw value, an absent or unreadable field is `None` with a reason and never `""`, the state is a USPS code or `None`, and normalizing the normalized listing changes nothing.
 Validates: 02:1.1, 02:1.4, 02:1.5 | File: `test_listing.py`
 
-**P2.3 The registry table.** For any combination of NPI field (valid, absent, malformed, failing the check digit), lookup outcome (active, empty, failed, not sent), index state (loaded, not cumulative, not loaded) and entry (date or none), `npi_deactivated` and `no_such_provider` take the statuses in the registry table; in particular neither fires when the API returned an active record, `no_such_provider` never fires from a failed lookup, a missing file, a file that is not cumulative or a failed check digit, and an NPI with no valid value takes the last row unless name resolution supplied a record.
-Validates: 02:2.4, 02:3.2, 02:3.3, 02:3.4, 02:3.6, 02:4.1, 02:4.2, 02:4.3, 02:11.1 | File: `test_registry_signals.py`
+**P2.3 The registry table.** For any combination of NPI field (valid, absent, malformed, failing the check digit), lookup outcome (active, empty, failed, not sent), index state (loaded, not cumulative, not loaded) and entry (date or none), `npi_deactivated` and `no_such_provider` take the statuses in the registry table; in particular neither fires when the API returned an active record, `no_such_provider` never fires from a failed lookup, a missing file, a file that is not cumulative or a failed check digit, and an NPI with no valid value takes the last row unless name resolution supplied a record. Revision 8: in every combination, the `npi_deactivated` reason holds `deactivated_on` iff it fired, and then it equals the entry's date as `YYYY-MM-DD`; `no_such_provider` never holds it.
+Validates: 02:2.4, 02:3.2, 02:3.3, 02:3.4, 02:3.6, 02:3.7, 02:4.1, 02:4.2, 02:4.3, 02:11.1 | File: `test_registry_signals.py`
 
 **P2.4 Deactivation File round trip.** For any generated file in the verified layout (title row, header, text NPIs, `MM/DD/YYYY` dates, any order), the index maps exactly the NPIs written to their latest dates, reports the row count and date range, and `cumulative` iff the earliest date is on or before Dec 31, 2005; a file with a changed header or any malformed row is refused naming the row.
 Validates: 02:3.1, 02:3.5, 02:4.3 | File: `test_deactivation.py`
@@ -699,8 +734,8 @@ Validates: 02:8.2, 02:8.3, 02:8.4, 02:8.5, 02:9.3 | File: `test_score.py`
 **P2.12 Monotone score.** For any set of reasons, changing one reason from clear or not_checked to fired never lowers the score, and changing one from not_checked to clear never raises it.
 Validates: 02:8.6 | File: `test_score.py`
 
-**P2.13 Every reason cites a record.** For any check run end to end against the fake API and a generated Deactivation File: there is exactly one reason per signal in the signal table's order; every reference resolves to stored bytes whose SHA-256 matches; every source version used is listed; and no result, reason or log line contains any field outside the listing schema (no patient identity, no member id).
-Validates: 02:2.5, 02:9.1, 02:9.2, 02:9.4, 02:9.5 | File: `test_check.py`
+**P2.13 Every reason cites a record.** For any check run end to end against the fake API and a generated Deactivation File: there is exactly one reason per signal in the signal table's order; every reference resolves to stored bytes whose SHA-256 matches; every source version used is listed; and no result, reason or log line contains any field outside the listing schema (no patient identity, no member id). Every reason has exactly the seven fields of `Reason`, plus `deactivated_on` when it is a fired `npi_deactivated` reason (revision 8, 02:3.7).
+Validates: 02:2.5, 02:3.7, 02:9.1, 02:9.2, 02:9.4, 02:9.5 | File: `test_check.py`
 
 **P2.14 Same records, same bytes.** For any listing and stored sources, checking twice with the same check time gives byte-identical canonical JSON, whatever order the stored API bodies were written in; the Scorer gets the same answer from the same inputs.
 Validates: 02:8.1, 02:10.1 | File: `test_check.py`
@@ -750,12 +785,13 @@ Validates: 02:13.7, 02:13.8, 02:13.21 | File: `test_replay.py`
 | 02:13.16 (revision 6) | Example in `test_demo_set.py`: the test walks every field of every demo listing and every recorded reply recursively (`basic` and every entry of `addresses`, `other_names`, `identifiers`, `taxonomies` and, where present, `endpoints`) and checks every name, address, phone, fax, other-name and identifier field by the field-name rules of 02:13.16: every `last_name` or `*_last_name` and the last name a listing `name` splits into contain `Synthetic`; every `organization_name`, `address_1`, `address_2` and listing `address` contains `Synthetic`; every `telephone_number`, `fax_number` and listing `phone` has 10 digits with the last 7 from 5550100 to 5550199; every identifier value (`identifiers[].identifier`, `taxonomies[].license`, `endpoints[].endpoint`, `number`, listing `npi`) contains `SYN` or is a synthetic NPI | Committed fixed data |
 | 02:13.17 (revision 6) | Example in `test_demo_set.py`: every reply has the v2.1 shape, every taxonomy code is in the synthetic classes, and the Deactivation File passes `parse_deactivation` with the verified layout and earliest date 2005-06-01 | Committed fixed data |
 | 02:13.18, 02:13.19, 02:13.20 (revision 6) | Examples in `test_demo_set.py`: each manifest command, split with `shlex` and the `uv run unghost` prefix dropped, run in-process through `main` with `no_network` on only, exits 0 with zero socket calls and the manifest's first line; the label, score and fired signals equal the "Demo listings" table; each command matches the shell-safe pattern; the README lists the same commands in order, character for character | Six fixed listings |
+| 02:13.24 (revision 8) | Examples in `test_demo_set.py`: the replay manifest has the two lookups by number with their replies; each pick's listing equals the `unknown-two-candidates` listing with `npi` set; each pick command, run in-process through `main` with `no_network` on only, exits 0 with zero socket calls and gives the manifest's first line, label and score (`RECORDS_MATCH` 0 and `UNKNOWN` 35); the six demo outcomes are unchanged; the `ghost-deactivated` result's `npi_deactivated` reason holds `deactivated_on` "2025-03-14" | Two fixed picks |
 | 02:13.22 (revision 6) | Example in `test_replay.py`: a replay check runs with every `AWS_` variable removed from the environment and `HOME` and `USERPROFILE` pointed at an empty temporary directory, and it succeeds. No repository tree hash is taken, because a hook writing a file during the run would make it flake | One fixed run |
 | 02:13.23 (revision 6) | Examples in `test_replay.py`: live then replay, replay then live, replay with manifest A then B, and a directory from before revision 6 holding `raw/nppes/` with no marker followed by a replay run: each exits 2, names a new directory, and leaves the tree hash of `--out` unchanged; same-kind reruns are allowed | Four fixed combinations |
 
 ## Traceability
 
-84 criteria in 13 requirements, all active (61 until revision 6 added 02:13.1 to 02:13.23; 56 until revision 4 added 02:5.8, 02:6.5, 02:6.6, 02:11.4 and 02:12.4). Every criterion is covered by a property or an example test.
+86 criteria in 13 requirements, all active (84 until revision 8 added 02:3.7 and 02:13.24; 61 until revision 6 added 02:13.1 to 02:13.23; 56 until revision 4 added 02:5.8, 02:6.5, 02:6.6, 02:11.4 and 02:12.4). Every criterion is covered by a property or an example test.
 
 | Criterion | Properties or tests |
 |---|---|
@@ -775,6 +811,7 @@ Validates: 02:13.7, 02:13.8, 02:13.21 | File: `test_replay.py`
 | 02:3.4 | P2.3 |
 | 02:3.5 | P2.4 |
 | 02:3.6 | P2.3 |
+| 02:3.7 | P2.3, P2.13, example (02:13.24) |
 | 02:4.1 | P2.3 |
 | 02:4.2 | P2.3 |
 | 02:4.3 | P2.3, P2.4 |
@@ -843,6 +880,7 @@ Validates: 02:13.7, 02:13.8, 02:13.21 | File: `test_replay.py`
 | 02:13.21 | P2.18, example (02:13.10, the NUCC folder part) |
 | 02:13.22 | example |
 | 02:13.23 | example |
+| 02:13.24 | example |
 
 ## Testing strategy
 
