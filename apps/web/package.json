@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -19,6 +19,7 @@
     "esbuild": "0.28.2",
     "fast-check": "4.11.0",
     "jsdom": "29.1.1",
+    "lighthouse": "13.6.0",
     "typescript": "7.0.2",
     "vitest": "4.1.12"
   }

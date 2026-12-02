@@ -146,3 +146,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-01T16:59:01Z | task | `.kiro/specs/04-haunted-directory/tasks.md#6` | Task 6 done: The visual style and the signature moment (Needed for Dec 4) |
 | 2026-12-01T17:01:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.1` | Task 10.1 done: Write the failing gate tests |
 | 2026-12-01T17:03:33Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.2` | Task 10.2 done: Implement the gates and the Pages workflow |
+| 2026-12-02T03:03:35Z | task | `.kiro/specs/04-haunted-directory/tasks.md#10.3` | Task 10.3 done: Write the performance tests |

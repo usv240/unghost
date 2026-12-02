@@ -233,7 +233,10 @@ function start(clock: Clock): void {
     heading.scrollIntoView({ block: "start" });
   });
 
-  loadDemo().then(
+  // 04:16.4 (task 10.3): the demo files include the replay manifest, part of the engine payload,
+  // so they are read only after the first screen has painted.
+  const afterFirstPaint = new Promise<void>((done) => requestAnimationFrame(() => window.setTimeout(done, 0)));
+  afterFirstPaint.then(loadDemo).then(
     (demo) => {
       dispatch = setup(demo);
       if (directoryAsked) dispatch({ type: "checkDirectory" });

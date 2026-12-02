@@ -47,6 +47,9 @@ const MANIFEST = "replay-synthetic.json";
 // the temporary file into place. The gate hashes every replay set file as placed in MEMFS.
 // The check runs unghost.cli.main.main with stdout and stderr captured, reads the exit code,
 // catches anything escaping main, reads the evidence lines, then removes --out and the listing.
+// Task 10.3: the last line imports unghost.cli.main while the engine loads, so the first check
+// carries no import time and meets the per-check budget of 04:16.6 like every later check; the
+// import of a missing module fails the "shims" step before ready.
 const PY_ENGINE = `
 import errno, hashlib, io, json, os, re, shutil, sys
 
@@ -117,6 +120,8 @@ def _unghost_engine_check(argv, out, listing):
     if os.path.lexists(listing):
         os.remove(listing)
     return json.dumps({"code": code, "errorClass": error_class, "stdout": stdout.getvalue(), "evidence": evidence})
+
+import unghost.cli.main
 `;
 
 class EngineFailure extends Error {
