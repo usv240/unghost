@@ -648,7 +648,7 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - Done: the examples pass and `copy_lint.py` exits 0.
     - _Requirements: 04:19.1, 04:19.5, 04:19.6, 04:19.9, 04:19.13, 04:19.14_
 
-- [ ] 9. Accessibility proved in CI (Needed for Dec 4)
+- [x] 9. Accessibility proved in CI (Needed for Dec 4)
   - [x] 9.1 Complete P4.1 and the live region
     - Extend `render.test.ts` P4.1 to its full statement: a polite live region announces the listing's name, plain label, score and fired count when a verdict appears or changes (04:14.3), and the open panel exposes every reason, status, source, date and hash in the accessibility tree (04:14.4), with the full generator ranges of 04:15.2. Run it and see the live region part fail.
     - Implement the live region in `src/ui/announce.ts` and join it to verdict landing and candidate picks.
