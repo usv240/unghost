@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "web"))
 sys.path.insert(0, str(ROOT / "scripts" / "kiro"))
 
-import build_evidence as be  # noqa: E402
+import build_evidence as be
 
 HEADER = "| Timestamp (UTC) | Kind | Reference | What happened |\n|---|---|---|---|\n"
 KINDS = ["spec", "property", "hook", "crew", "pbt-failure", "surface", "task",
@@ -56,9 +56,10 @@ PLANTED = {
 }
 
 safe_text = st.text(
-    alphabet=st.characters(min_codepoint=0x20, max_codepoint=0x7E, blacklist_characters="|`\\@"),
+    # No digits (so no accidental phone, SSN or NUCC code), no pipe, backtick, backslash or "@".
+    alphabet=st.characters(min_codepoint=0x20, max_codepoint=0x7E, blacklist_characters="|`\\@0123456789"),
     min_size=1, max_size=40,
-).map(str.strip).filter(lambda s: s != "" and not any(c.isdigit() for c in s))
+).map(str.strip).filter(lambda s: s != "")
 
 
 @st.composite

@@ -454,6 +454,14 @@ async function main() {
   await copyInto(demoDir, replay.demoFiles, join(distDir, "demo"));
   await writeFile(join(distDir, "replay-hashes.json"), `${JSON.stringify(replay.hashes, null, 2)}\n`, "utf8");
 
+  // Task 8.2 (04:19.2 to 04:19.12): the Build_Panel's counts and last ten evidence rows, read from
+  // HEAD by scripts/web/build_evidence.py. It exits 1 on a ship-gate finding, or in CI on a working
+  // copy that differs from HEAD, and then this build fails and publishes nothing.
+  execFileSync("uv", ["run", "python", "scripts/web/build_evidence.py", "--out", join(distDir, "build-evidence.json")], {
+    cwd: repoRoot,
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+
   // design.md "Data models", build-info.json. The font hashes are the locked ones, which the font
   // gate checks against dist/fonts/; the measured sizes and timings stay null until the budget
   // tasks measure them.
