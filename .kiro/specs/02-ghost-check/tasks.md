@@ -1,6 +1,6 @@
 # Implementation plan: 02 ghost-check
 
-Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4; task 10 follows requirements revision 6 and design revision 5; task 11 follows requirements revision 7 and design revision 6.
+Generated from `requirements.md` (revision 2) and `design.md` (revision 1). Task 7.3 follows requirements revision 4 and design revision 3; task 9 follows requirements revision 5 and design revision 4; task 10 follows requirements revision 6 and design revision 5; task 11 follows requirements revision 7 and design revision 6; task 12 follows requirements revision 8 and design revision 8 (approved as design revision 7, Dec 2, 2026).
 
 How to work through it:
 
@@ -414,19 +414,43 @@ How to work through it:
 
       Gaps: none. Every one of 02:13.1 to 02:13.23 and P2.17 and P2.18 has at least one passing test.
 
+- [ ] 12. The spec 04 change: the structured deactivation date and the two candidate lookups
+  - From requirements revision 8 (02:3.7, 02:13.24) and design revision 8, which the user approved as "design revision 7" (that number was already taken; see the design's revision row). Scheduled by spec 04 task 7.3.
+  - Before starting: requirements revision 8 and design revision 7 are approved. Both were approved in advance by the user, Dec 2, 2026, on the condition that the six demo verdicts and scores stay the same except where the change adds the date or resolves the pick. If any other verdict or score changes, stop and report it with the revision texts.
+  - Test first, as in task 11. Under the user's test rules of Dec 2, 2026, only the test files a subtask touches run locally; the whole default and slow suites run in the ci workflow on GitHub, and its green run URL completes the task.
+  - [ ] 12.1 Write the failing spec 02 tests
+    - `test_registry_signals.py`, P2.3: the `npi_deactivated` reason holds `deactivated_on` iff it fired, equal to the entry's date as `YYYY-MM-DD`; `no_such_provider` never holds it.
+    - `test_check.py`, P2.13: every reason has exactly the seven `Reason` fields, plus `deactivated_on` only on a fired `npi_deactivated` reason.
+    - `test_demo_set.py`: eight request URLs and seven reply files, the two new lookups by number; the two pick listings equal the `unknown-two-candidates` listing with `npi` set; `picks` in the demo manifest with the command form of the design; each pick runs offline through `main` and gives `RECORDS_MATCH` 0 and `UNKNOWN` 35; the `ghost-deactivated` result carries `deactivated_on` "2025-03-14"; the synthetic rules of 02:13.15 and 02:13.16 cover the new files. P2.18 compares runs with each other, so it needs no new expectation.
+    - Run each changed file at `HYPOTHESIS_PROFILE=ci` and see the new tests fail.
+    - _Requirements: 02:3.7, 02:13.24_
+    - _Properties: P2.3, P2.13_
+  - [ ] 12.2 Implement the change and regenerate the demo set once
+    - `check/signals.py`: `deactivated_on` on the fired `npi_deactivated` reason only. `scripts/check_demo_synthetic.py`: candidate 3000000067 at the listing's address and phone, the two replies, the two pick listings, the two lookups and `picks`. Run the Demo_Generator once and commit its output. The README keeps the six commands.
+    - Run the changed test files, `uv run lint-imports`, `uv run python scripts/kiro/pii_lint.py --all`, `uv run python scripts/kiro/copy_lint.py` and `uv run python scripts/kiro/fixture_check.py` locally; the whole suites run on GitHub.
+    - Done: the six demo outcomes are GHOST 90, GHOST 90, GHOST 90, LIKELY_GHOST 60, RECORDS_MATCH 0 and UNKNOWN 0, as before; the picks give RECORDS_MATCH 0 and UNKNOWN 35.
+    - _Requirements: 02:3.7, 02:13.24_
+  - [ ] 12.3 Traceability for revision 8
+    - Fill the table below from the JUnit report of the green ci run, and record its URL.
+    - _Requirements: 02:3.7, 02:13.24_
+
+      | Criterion or property | Passing tests |
+      |---|---|
+      | 02:3.7 | to be filled in 12.3 |
+      | 02:13.24 | to be filled in 12.3 |
+      | P2.3 | to be filled in 12.3 |
+      | P2.13 | to be filled in 12.3 |
+
 ## Task Dependency Graph
 
-Tasks 1 to 10 are done; only the subtasks of task 11 are scheduled. They run in order, because each builds on the one before and 11.1, 11.3 and 11.6 all touch `properties/02-ghost-check/`.
+Tasks 1 to 11 are done; only the subtasks of task 12 are scheduled. They run in order, because each builds on the one before and all touch `properties/02-ghost-check/`.
 
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["11.1"] },
-    { "id": 1, "tasks": ["11.2"] },
-    { "id": 2, "tasks": ["11.3"] },
-    { "id": 3, "tasks": ["11.4"] },
-    { "id": 4, "tasks": ["11.5"] },
-    { "id": 5, "tasks": ["11.6"] }
+    { "id": 0, "tasks": ["12.1"] },
+    { "id": 1, "tasks": ["12.2"] },
+    { "id": 2, "tasks": ["12.3"] }
   ]
 }
 ```

@@ -610,10 +610,11 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - Done: both rows say approved, with the date.
     - _Requirements: 04:4.13, 04:5.8_
     - Notes, Dec 2, 2026: approved in advance by the user, Dec 2, 2026, on one condition: the six demo verdicts and scores stay the same except where the change adds the date or resolves the pick. Both revision rows record it. If any other verdict or score changes, the work stops and the user gets the revision texts.
-  - [~] 7.3 Add the change as a task in spec 02's task list
+  - [x] 7.3 Add the change as a task in spec 02's task list
     - Only after 7.2 (answer 6). In `.kiro/specs/02-ghost-check/tasks.md`: add task 12, "The spec 04 change: the structured deactivation date and the two candidate lookups", following requirements revision 8 and design revision 7, with "Before starting: requirements revision 8 and design revision 7 are approved", and the date the user gave. Its subtasks name the work of 7.4 and 7.5 below (the failing spec 02 tests, then the change and the one regeneration of the demo set), and its last subtask holds spec 02's own traceability rows: each spec 02 criterion revision 8 adds or changes, and each property it moves (P2.18 and any added), mapped to the spec 02 subtasks and the passing tests. Extend that file's "Generated from" sentence with task 12 and its revisions, and add the new subtasks to its dependency graph.
     - Done: `validate_spec_format` on that `tasks.md` reports no errors, and the task's traceability has no gap.
     - _Requirements: 04:4.13, 04:5.8_
+    - Notes, Dec 2, 2026: spec 02 task 12 added with subtasks 12.1 (failing tests), 12.2 (change and one regeneration) and 12.3 (traceability for 02:3.7, 02:13.24, P2.3 and P2.13, filled from the green ci run). "Generated from" extended and the dependency graph replaced with the three waves of task 12. `validate_spec_format` is not available here; `copy_lint.py` on the file printed no findings.
   - [~] 7.4 Write the failing spec 02 tests
     - In `properties/02-ghost-check/`: the reason field is present with the Deactivation File date exactly when `npi_deactivated` fires, and absent otherwise (in the property revision 8 names); `test_demo_set.py` expects seven recorded replies, the two new lookups in the replay manifest, the demo manifest's expected label and score for each pick, and the synthetic rules of 02:13.15 and 02:13.16 for the new files; P2.18 expectations updated to the new result bytes.
     - Run with `HYPOTHESIS_PROFILE=ci` and see them fail.

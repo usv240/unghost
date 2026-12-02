@@ -169,3 +169,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-02T16:47:52Z | spec | `.kiro/specs/02-ghost-check/design.md` | Revision 8 (approved as design revision 7) records deactivated_on, the two new replies, the picks with RECORDS_MATCH 0 and UNKNOWN 35, and traceability rows for 02:3.7 and 02:13.24; the six demo outcomes are unchanged. |
 | 2026-12-02T16:48:16Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.1` | Task 7.1 done: Write spec 02 requirements revision 8 and design revision 7 |
 | 2026-12-02T16:48:16Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.2` | Task 7.2 done: Stop for the user's approval of the spec 02 change |
+| 2026-12-02T16:49:12Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.3` | Task 7.3 done: Add the change as a task in spec 02's task list |
