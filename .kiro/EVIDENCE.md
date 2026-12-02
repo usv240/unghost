@@ -161,3 +161,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-02T06:13:10Z | task | `.kiro/specs/04-haunted-directory/tasks.md#8.1` | Task 8.1 done: Write the property test P4.12 |
 | 2026-12-02T06:22:50Z | task | `.kiro/specs/04-haunted-directory/tasks.md#8.2` | Task 8.2 done: Implement the extractor and its gates |
 | 2026-12-02T06:49:25Z | task | `.kiro/specs/04-haunted-directory/tasks.md#8.3` | Task 8.3 done: The Build_Panel |
+| 2026-12-02T07:01:09Z | task | `.kiro/specs/04-haunted-directory/tasks.md#8.4` | Task 8.4 done: Name a missing Pyodide runtime file within 10 seconds |

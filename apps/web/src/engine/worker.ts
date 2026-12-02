@@ -30,6 +30,8 @@ interface Pyodide {
 }
 interface WorkerScope {
   location: { href: string };
+  // Task 8.4: wrapped while Pyodide loads, to name a runtime file that fails.
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   importScripts(...urls: string[]): void;
   loadPyodide(options: { indexURL: string; stdout?: (s: string) => void; stderr?: (s: string) => void }): Promise<Pyodide>;
   postMessage(message: FromWorker): void;
@@ -173,20 +175,56 @@ async function step<T>(name: FailedStep, run: () => Promise<T> | T): Promise<T> 
   }
 }
 
+// Task 8.4 (04:8.6): Pyodide 0.27.8 only logs a warning when its WebAssembly runtime cannot be
+// fetched, and its load never settles. While a step loads Pyodide files, the worker watches its own
+// fetches of files under pyodide/: the first one that fails (a network error or a status that is not
+// OK) fails the step at once, naming the file, instead of waiting for the page's engine timeout.
+async function watchingPyodideFetches<T>(name: FailedStep, run: () => Promise<T>): Promise<T> {
+  const base = siteUrl("pyodide/");
+  const nativeFetch = scope.fetch.bind(scope);
+  let fail: (error: EngineFailure) => void = () => {};
+  const failed = new Promise<never>((_, reject) => { fail = reject; });
+  failed.catch(() => {}); // a failure after the step settled is not an unhandled rejection
+  const fileOf = (input: RequestInfo | URL): string | null => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, base);
+    return url.href.startsWith(base) ? decodeURIComponent(url.pathname.split("/").pop() ?? "") : null;
+  };
+  scope.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const file = fileOf(input);
+    try {
+      const response = await nativeFetch(input, init);
+      if (!response.ok && file) fail(new EngineFailure(name, file));
+      return response;
+    } catch (error) {
+      if (file) fail(new EngineFailure(name, file));
+      throw error;
+    }
+  };
+  try {
+    return await Promise.race([run(), failed]);
+  } finally {
+    scope.fetch = nativeFetch;
+  }
+}
+
 async function start(): Promise<Engine> {
   scope.postMessage({ type: "progress", loadedBytes: 0, totalBytes: TOTAL_BYTES });
-  const pyodide = await step("loadPyodide", async () => {
-    scope.importScripts(siteUrl("pyodide/pyodide.js"));
+  const pyodide = await step("loadPyodide", () => watchingPyodideFetches("loadPyodide", async () => {
+    try {
+      scope.importScripts(siteUrl("pyodide/pyodide.js"));
+    } catch {
+      throw new EngineFailure("loadPyodide", "pyodide.js");
+    }
     const quiet = () => {};
     return scope.loadPyodide({ indexURL: siteUrl("pyodide/"), stdout: quiet, stderr: quiet });
-  });
+  }));
   progress(PAYLOAD.bytes.runtime);
 
-  await step("loadPackage", async () => {
+  await step("loadPackage", () => watchingPyodideFetches("loadPackage", async () => {
     let failed = false;
     await pyodide.loadPackage(PAYLOAD.packages, { messageCallback: () => {}, errorCallback: () => { failed = true; } });
     if (failed) throw new Error("loadPackage");
-  });
+  }));
   progress(PAYLOAD.bytes.packages);
 
   await step("installWheels", async () => {
