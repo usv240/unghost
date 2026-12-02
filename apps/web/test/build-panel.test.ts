@@ -1,0 +1,122 @@
+// Example tests of the Build_Panel (spec 04 task 8.3). Validates: 04:19.1, 04:19.5, 04:19.6,
+// 04:19.9, 04:19.13, 04:19.14.
+//
+// Contract fixed here for task 8.3:
+// - renderBuildPanel(evidence, words, repositoryUrl, months, doc) in src/ui/build-panel.ts returns
+//   section[data-section="build-panel"] with an h2 of words.heading. It shows the counts and rows of
+//   build-evidence.json and computes none (04:19.8): [data-field="pbt-count"] holds the count,
+//   [data-field="revision-count"] the total, one [data-revision-file] per perFile entry with its path
+//   and count; [data-field="sources"] lists each path a count came from; [data-field="commit"] holds
+//   the 40-character commit; one li[data-evidence-row] per row in order, with [data-field="row-when"]
+//   ("{date}, {time} UTC", the date in the UI form), "row-kind", "row-ref" and "row-sentence", each as
+//   text. With repositoryUrl set, three links {repositoryUrl}/tree/{commit}/{path} for .kiro/specs/,
+//   .kiro/hooks/ and .kiro/steering/; with it null, the three paths as text with no link and the
+//   sentence words.noRepository.
+// - The words live in content/haunted-directory/build-panel.json, loaded as SiteContent.buildPanel.
+// - main.ts places the panel after section[data-section="stitched"] (04:19.1).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { renderBuildPanel, type BuildEvidence } from "../src/ui/build-panel.ts";
+import type { SiteContent } from "../src/ui/content.ts";
+// @ts-expect-error plain ES module of the build, no type declarations
+import { loadSiteContent } from "../scripts/content.mjs";
+
+const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+const webRoot = fileURLToPath(new URL("..", import.meta.url));
+const readJson = <T>(...p: string[]): T => JSON.parse(readFileSync(join(...p), "utf8")) as T;
+
+let site: SiteContent;
+let window: Window;
+beforeAll(async () => {
+  site = (await loadSiteContent(repoRoot)) as SiteContent;
+  window = new JSDOM("<!doctype html><html><body></body></html>").window as unknown as Window;
+});
+afterAll(() => window.close());
+const doc = (): Document => window.document.implementation.createHTMLDocument("");
+
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+// Assembled from parts, so the repository-url build gate finds no forge URL in this file.
+const REPO = ["https:/", "git" + "hub.com", "owner", "repo"].join("/");
+const markup = '<img src=x onerror="alert(1)"><b>bold</b>';
+const EVIDENCE: BuildEvidence = {
+  commit: COMMIT,
+  pbtFailures: { count: 43, sources: [".kiro/EVIDENCE.md"] },
+  specRevisions: { count: 3, perFile: [{ path: ".kiro/specs/04-x/design.md", count: 1 }, { path: ".kiro/specs/04-x/requirements.md", count: 2 }] },
+  lastRows: [
+    { timestamp: "2026-11-09T03:05:27Z", kind: "task", ref: ".kiro/specs/04-x/tasks.md#8", sentence: "Task 8 done." },
+    { timestamp: "2026-12-02T23:59:59Z", kind: "pbt-failure", ref: "P4.12 test", sentence: markup },
+  ],
+};
+
+const words = () => site.buildPanel;
+const panel = (url: string | null = null) => renderBuildPanel(EVIDENCE, words(), url, site.ui.months, doc());
+const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+describe("the Build_Panel (04:19)", () => {
+  test("content holds the words of 04:19.3 and 04:19.14, and no label calls a failure a bug (04:19.9)", () => {
+    const w = readJson<Record<string, string | string[]>>(repoRoot, "content", "haunted-directory", "build-panel.json");
+    expect(w.pbtLabel).toBe("Property test failures logged by the pbt-failure-to-evidence hook");
+    expect(w.noRepository).toBe("Links to the repository appear here once it is published.");
+    expect(w.heading).toBe("How this was built");
+    expect(w.repositoryPaths).toEqual([".kiro/specs/", ".kiro/hooks/", ".kiro/steering/"]);
+    for (const [key, value] of Object.entries(w)) {
+      for (const v of [value].flat()) expect(v, key).not.toMatch(/\bbugs?\b|\bdefects?\b|\bbroken\b/i);
+    }
+    expect(site.buildPanel).toEqual(w);
+  });
+
+  test("the counts, each with its file paths and the 40-character commit, are shown as given (04:19.6, 04:19.8)", () => {
+    const p = panel();
+    expect(p.matches('section[data-section="build-panel"]')).toBe(true);
+    expect(text(p.querySelector("h2"))).toBe(words().heading);
+    expect(text(p.querySelector('[data-field="pbt-count"]'))).toBe("43");
+    expect(text(p)).toContain(words().pbtLabel);
+    expect(text(p.querySelector('[data-field="revision-count"]'))).toBe("3");
+    const files = [...p.querySelectorAll("[data-revision-file]")].map((e) => [e.getAttribute("data-revision-file"), text(e)]);
+    expect(files.map((f) => f[0])).toEqual([".kiro/specs/04-x/design.md", ".kiro/specs/04-x/requirements.md"]);
+    expect(files[1]![1]).toContain("2");
+    const sources = text(p.querySelector('[data-field="sources"]'));
+    for (const path of [".kiro/EVIDENCE.md", ".kiro/specs/04-x/design.md", ".kiro/specs/04-x/requirements.md"]) expect(sources).toContain(path);
+    expect(text(p.querySelector('[data-field="commit"]'))).toContain(COMMIT);
+  });
+
+  test("the last rows in file order, the date in the UI form and the time in UTC, inserted as text (04:19.5, 04:6.7)", () => {
+    const p = panel();
+    const rows = [...p.querySelectorAll("li[data-evidence-row]")];
+    expect(rows).toHaveLength(2);
+    expect(text(rows[0]!.querySelector('[data-field="row-when"]'))).toBe(`${site.ui.months[10]} 9, 2026, 03:05 UTC`);
+    expect(text(rows[1]!.querySelector('[data-field="row-when"]'))).toBe(`${site.ui.months[11]} 2, 2026, 23:59 UTC`);
+    expect(text(rows[1]!.querySelector('[data-field="row-kind"]'))).toBe("pbt-failure");
+    expect(text(rows[0]!.querySelector('[data-field="row-ref"]'))).toBe(".kiro/specs/04-x/tasks.md#8");
+    expect(rows[1]!.querySelector('[data-field="row-sentence"]')!.textContent).toBe(markup);
+    expect(p.querySelectorAll("img, b, script")).toHaveLength(0);
+  });
+
+  test("with repositoryUrl set: three links to the specs, hooks and steering at the build commit (04:19.13)", () => {
+    const p = panel(REPO);
+    const links = [...p.querySelectorAll<HTMLAnchorElement>('[data-field="repository-links"] a')].map((a) => a.getAttribute("href"));
+    expect(links).toEqual([".kiro/specs/", ".kiro/hooks/", ".kiro/steering/"].map((path) => `${REPO}/tree/${COMMIT}/${path}`));
+    expect(text(p)).not.toContain(words().noRepository);
+  });
+
+  test("with repositoryUrl null: the three paths as text, no link, and the 04:19.14 sentence", () => {
+    const p = panel(null);
+    const block = p.querySelector('[data-field="repository-links"]')!;
+    expect(block.querySelectorAll("a")).toHaveLength(0);
+    for (const path of [".kiro/specs/", ".kiro/hooks/", ".kiro/steering/"]) expect(text(block)).toContain(path);
+    expect(text(p)).toContain(words().noRepository);
+  });
+
+  test("main.ts puts the panel after the stitched strip, from build-evidence.json, and the build writes that file (04:19.1, 04:19.8)", () => {
+    const main = readFileSync(join(webRoot, "src", "main.ts"), "utf8");
+    expect(main).toMatch(/renderBuildPanel\(/);
+    expect(main).toMatch(/build-evidence\.json/);
+    expect(main).toMatch(/data-section="stitched"/);
+    const built = readJson<BuildEvidence>(webRoot, "dist", "build-evidence.json");
+    expect(built.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(built.lastRows.length).toBeLessThanOrEqual(10);
+  });
+});

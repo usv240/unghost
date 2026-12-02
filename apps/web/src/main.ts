@@ -37,6 +37,7 @@ import type { ReportClipboard } from "./report/builder.js";
 import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
 import { fill, type SiteContent } from "./ui/content.js";
 import { announcement, renderLiveRegion } from "./ui/announce.js";
+import { renderBuildPanel, type BuildEvidence } from "./ui/build-panel.js";
 import { createFadeQueue } from "./ui/fade.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { bindInfoDots } from "./ui/infodot.js";
@@ -44,7 +45,7 @@ import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states, report, guide } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report, guide, buildPanel } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states };
 
 // The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
@@ -237,6 +238,20 @@ function start(clock: Clock): void {
   // 04:16.4 (task 10.3): the demo files include the replay manifest, part of the engine payload,
   // so they are read only after the first screen has painted.
   const afterFirstPaint = new Promise<void>((done) => requestAnimationFrame(() => window.setTimeout(done, 0)));
+  // Task 8.3 (04:19.1, 04:19.8): "How this was built", after section[data-section="stitched"], from
+  // the static build-evidence.json and the repositoryUrl of build-info.json, both written at build
+  // time. A file that cannot be read leaves the panel out; nothing is computed here.
+  afterFirstPaint.then(async () => {
+    const [evidence, info] = await Promise.all([getJson("build-evidence.json"), getJson("build-info.json")]);
+    const repositoryUrl = typeof (info as { repositoryUrl?: unknown }).repositoryUrl === "string" ? (info as { repositoryUrl: string }).repositoryUrl : null;
+    const built = renderBuildPanel(evidence as BuildEvidence, buildPanel, repositoryUrl, ui.months, document);
+    const stitched = main!.querySelector('[data-section="stitched"]');
+    if (stitched) stitched.after(built);
+    else main!.append(built);
+  }).catch(() => {
+    // No panel: the page works without it.
+  });
+
   afterFirstPaint.then(loadDemo).then(
     (demo) => {
       dispatch = setup(demo);

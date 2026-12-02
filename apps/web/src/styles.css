@@ -866,6 +866,86 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   font-weight: 700;
 }
 
+/* ---------------------------------------------------------------- how this was built (task 8.3) */
+
+.build-panel {
+  margin-top: 64px;
+}
+
+@media (min-width: 768px) {
+  .build-panel {
+    margin-top: 120px;
+  }
+}
+
+.build-panel h2 {
+  margin-bottom: 8px;
+}
+
+.build-panel h3 {
+  margin: 24px 0 8px;
+}
+
+.build-counts {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+@media (min-width: 768px) {
+  .build-counts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.build-counts > div {
+  padding: 16px;
+  background: var(--surface);
+}
+
+.build-counts dd {
+  margin: 4px 0 0;
+}
+
+.build-count {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* A repository link stands alone in its list item, so it is a 44px target (04:14.5). */
+.build-panel [data-field="repository-links"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* References and paths are not code blocks: the page's own face and size (design-system.md). */
+.build-panel code {
+  font: inherit;
+}
+
+.build-files,
+.evidence-rows {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+.build-files {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.evidence-rows li {
+  margin-bottom: 8px;
+}
+
+.evidence-rows [data-field="row-when"],
+.evidence-rows [data-field="row-kind"] {
+  font-weight: 600;
+}
+
 /* ---------------------------------------------------------------- reduced motion */
 
 /* No drift, fade, blur or press scale; every end state at once, with its opacity kept

@@ -1,0 +1,14 @@
+{
+  "heading": "How this was built",
+  "intro": "These numbers and lines come from the repository's own records at the commit this page was built from.",
+  "pbtLabel": "Property test failures logged by the pbt-failure-to-evidence hook",
+  "revisionsLabel": "Spec revisions, counted from the revision history of each spec file",
+  "revisionFile": "{count} in {path}",
+  "sourcesLabel": "Counted from these files:",
+  "commit": "Build commit {commit}",
+  "rowsHeading": "The last ten lines of the Kiro evidence log",
+  "rowWhen": "{date}, {time} UTC",
+  "linksHeading": "The specs, hooks and steering files",
+  "repositoryPaths": [".kiro/specs/", ".kiro/hooks/", ".kiro/steering/"],
+  "noRepository": "Links to the repository appear here once it is published."
+}

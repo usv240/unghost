@@ -3,6 +3,7 @@
 // Types only: this file holds no visitor-facing text. A template holds its placeholders in
 // braces, for example "{score}".
 import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
+import type { BuildPanelWords } from "./build-panel.js";
 
 export type Label = CheckResult["label"];
 export type Source = Reason["source"];
@@ -205,6 +206,8 @@ export interface SiteContent {
   readonly report: ReportWords;
   // guide.json (task 5.2).
   readonly guide: GuideWords;
+  // build-panel.json (task 8.3).
+  readonly buildPanel: BuildPanelWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

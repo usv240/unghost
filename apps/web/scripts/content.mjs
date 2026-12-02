@@ -161,6 +161,30 @@ function loadStates(data) {
   };
 }
 
+// build-panel.json (task 8.3): the words of the Build_Panel, the BuildPanelWords of
+// src/ui/build-panel.ts. Every key required non-empty with its placeholders, no other key; the
+// 04:19.3 label and the 04:19.14 sentence exact; no label calls a logged failure a bug (04:19.9).
+const BUILD_PANEL_KEYS = {
+  heading: [], intro: [], pbtLabel: [], revisionsLabel: [], revisionFile: ["count", "path"], sourcesLabel: [],
+  commit: ["commit"], rowsHeading: [], rowWhen: ["date", "time"], linksHeading: [], noRepository: [],
+};
+
+function loadBuildPanel(data) {
+  const problems = [];
+  for (const [k, names] of Object.entries(BUILD_PANEL_KEYS)) {
+    if (!nonEmpty(data[k])) problems.push(`no entry for "${k}"`);
+    else for (const n of names) if (!data[k].includes(`{${n}}`)) problems.push(`"${k}" must hold the placeholder {${n}}`);
+  }
+  const paths = data.repositoryPaths;
+  if (!Array.isArray(paths) || JSON.stringify(paths) !== JSON.stringify([".kiro/specs/", ".kiro/hooks/", ".kiro/steering/"])) problems.push('"repositoryPaths" must be the three paths of 04:19.13');
+  for (const k of Object.keys(data)) if (!(k in BUILD_PANEL_KEYS) && k !== "repositoryPaths") problems.push(`"${k}" is not a Build_Panel entry`);
+  if (data.pbtLabel !== "Property test failures logged by the pbt-failure-to-evidence hook") problems.push('"pbtLabel" must be the label of 04:19.3');
+  if (data.noRepository !== "Links to the repository appear here once it is published.") problems.push('"noRepository" must be the sentence of 04:19.14');
+  for (const [k, v] of Object.entries(data)) if (typeof v === "string" && /\bbugs?\b/i.test(v)) problems.push(`"${k}" calls a logged failure a bug (04:19.9)`);
+  if (problems.length) throw new Error(`content/haunted-directory/build-panel.json: ${problems.join("; ")}`);
+  return { ...Object.fromEntries(Object.keys(BUILD_PANEL_KEYS).map((k) => [k, data[k]])), repositoryPaths: [...paths] };
+}
+
 // technical.json (task 3.5): the words of the Simple and Technical view, the TechnicalWords of
 // src/ui/content.ts. Every key required non-empty, no other key; no entry holds a placeholder.
 // The SafeTransport sentence must say the class is present in the wheel and never constructed on
@@ -449,6 +473,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const technical = loadTechnical(await readObject(contentDir, "technical.json"));
   const report = await loadReport(repoRoot, await readObject(contentDir, "report.json"));
   const guide = loadGuide(await readObject(contentDir, "guide.json"));
+  const buildPanel = loadBuildPanel(await readObject(contentDir, "build-panel.json"));
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -504,6 +529,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
     states,
     report,
     guide,
+    buildPanel,
     candidates: {
       prompt: s("candidates.prompt"),
       pick: s("candidates.pick"),
