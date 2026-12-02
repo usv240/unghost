@@ -130,8 +130,18 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Engine and parity tests
+      # Spec 04 task 10.4: the budget gate on every build (04:16.9), then every Playwright spec,
+      # perf.spec.ts included (04:16.1, 04:16.3 to 04:16.6, 04:16.10), Lighthouse (04:16.2) and the
+      # budgets in the job summary (04:16.7).
+      - name: Engine payload budget gate
+        run: node scripts/deploy-gates.mjs budget
+      - name: Engine, parity, performance and every other browser test
         run: npx playwright test --project=chromium
+      - name: Lighthouse performance (04:16.2)
+        run: node scripts/lighthouse.mjs
+      - name: Budgets in the job summary (04:16.7)
+        if: always()
+        run: node scripts/budget-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the test report
         if: always()
