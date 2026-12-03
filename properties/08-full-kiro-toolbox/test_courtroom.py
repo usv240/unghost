@@ -85,6 +85,19 @@ def test_the_juror_prompt_asks_for_one_ruling_line():
         assert label in prompt
 
 
+@pytest.mark.parametrize("demo_id", ["ghost-deactivated", "records-match"])
+def test_saved_courtroom_rulings_equal_the_checker(demo_id):
+    """08:4.4, 08:4.5 | Each saved transcript's last RULING line equals the demo's checker label."""
+    manifest = json.loads((ROOT / "fixtures/check-demo/demo-synthetic.json").read_text(encoding="utf-8"))
+    label = next(e["expected_label"] for e in manifest["listings"] if e["id"] == demo_id)
+    found = sorted((ROOT / "docs/agent-runs").glob(f"courtroom-*-{demo_id}.md"))
+    assert found, f"no courtroom transcript for {demo_id}"
+    text = found[-1].read_text(encoding="utf-8")
+    juror = text[text.index("## Turn 4: juror"):text.index("## Agent hooks")]
+    assert compare(parse_ruling(juror), label)["agrees"]
+    assert text.count('"hook": "Stop"') == 4 and text.count('"hook": "SessionStart"') == 4
+
+
 @pytest.mark.skipif(shutil.which("kiro-cli") is None, reason="kiro-cli is not on the path (CI)")
 @pytest.mark.parametrize("name", AGENTS)
 def test_kiro_cli_validates_each_agent(name):

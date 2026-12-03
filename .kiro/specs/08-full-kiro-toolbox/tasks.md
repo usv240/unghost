@@ -36,14 +36,16 @@ How to work through it:
     - `docs/agent-runs/power-2026-12-03.md`.
     - _Requirements: 08:3.5, 08:3.6_
 
-- [-] 4. The courtroom
+- [x] 4. The courtroom
   - [x] 4.1 Write the property test P8.7 and the agent file tests
     - _Requirements: 08:4.1, 08:4.2, 08:4.5, 08:4.6_
     - _Properties: P8.7_
   - [x] 4.2 Convert prosecutor, defender, verifier and juror to the CLI JSON format, with prompts, the `SessionStart` and `Stop` hooks, `courtroom_context.py`, `agent_stop.py`, `courtroom.py` and the manual steering file `courtroom.md`
     - A probe with a temporary agent (deleted after) showed that SessionStart, agentSpawn and UserPromptSubmit all fire in `kiro-cli chat --agent <name> --no-interactive --agent-engine v3`, and their output reaches the agent. The first SessionStart run of `courtroom_context.py` failed on Windows: it wrote to the cp1252 console code page and met a byte order mark. It now reads `utf-8-sig` and writes UTF-8 bytes.
     - _Requirements: 08:4.1, 08:4.2, 08:4.3, 08:4.6, 08:4.7_
-  - [-] 4.3 Run the courtroom on `ghost-deactivated` and `records-match`; save the transcripts; record and test any disagreement
+  - [x] 4.3 Run the courtroom on `ghost-deactivated` and `records-match`; save the transcripts; record and test any disagreement
+    - Both juror rulings equal the checker (GHOST, RECORDS_MATCH), so there is no disagreement finding. `test_saved_courtroom_rulings_equal_the_checker` pins the saved transcripts to the checker labels and to 4 SessionStart and 4 Stop hook lines each.
+    - Findings about the courtroom itself, recorded and not changed: the verifier struck D1 of ghost-deactivated ("the provider was real" from a record that says only "issued"), and in records-match struck P2 (a count of practice locations the result does not hold) and D5 (the 90-day threshold, which the `clear` detail does not state; the threshold is in `data-rules.md`, so this strike is stricter than the rules require). In the ghost-deactivated defender session the CLI printed "MCP servers were still connecting after 30000ms; continuing without their tools"; the tools loaded later in the same turn.
     - _Requirements: 08:4.4, 08:4.5_
 
 - [ ] 5. Check a real NPI
