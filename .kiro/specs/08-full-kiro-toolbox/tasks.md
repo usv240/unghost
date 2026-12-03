@@ -85,8 +85,8 @@ How to work through it:
     - `spec-change-regenerate-properties` fired on the save of this spec's requirements.md (evidence line 2026-12-03T16:24:09Z). `pbt-failure-to-evidence` and `phi-pii-linter` fired on every shell command. `task-complete-commit` is kept: it has IDE runs, and in this CLI run `task_commit.py` was run by hand after each task, since tasks were checked by editing tasks.md, not by the spec task tool that sends Post Task Execution.
     - _Requirements: 08:7.1, 08:7.2_
 
-  - [-] 7.3 Make the stitched-strip screenshots independent of the commit under test
-    - Found in this spec's ci runs: `e2e/visual.spec.ts` masked the commit in the stitched strip, but the 40-character hash, set in a proportional face, changed the strip's line breaks with every commit: ci run 47156407715 (e5c805a) failed by 1 pixel at 1440 px dark, ci run 47161341441 (a63e6ed) by 13,805 pixels at 390 px, and 5cdc3b4 passed. The test now writes 40 zeros into the commit before the screenshot (the mask still hides it). The six Linux stitched baselines are removed for the `visual-baselines-linux` job to write again with that text; the win32 baselines are left as they were (CI runs Linux only).
+  - [x] 7.3 Make the stitched-strip screenshots independent of the commit under test
+    - Found in this spec's ci runs: `e2e/visual.spec.ts` masked the commit in the stitched strip, but the 40-character hash, set in a proportional face, changed the strip's line breaks with every commit: ci run 47156407715 (e5c805a) failed by 1 pixel at 1440 px dark, ci run 47161341441 (a63e6ed) by 13,805 pixels at 390 px, and 5cdc3b4 passed. The test now writes 40 zeros into the commit before the screenshot (the mask still hides it). The six Linux stitched baselines are removed for the `visual-baselines-linux` job to write again with that text; the win32 baselines are left as they were (CI runs Linux only). The six new Linux baselines are the ones the `visual-baselines-linux` job of ci run 47163996986 (workflow_dispatch on f60a289) wrote and uploaded; no local screenshot was committed.
     - _Requirements: 08:7.3_
 
 - [ ] 8. The write-up
