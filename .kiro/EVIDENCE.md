@@ -216,3 +216,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T08:01:39Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.6` | Task 15.6 done: The judge audit |
 | 2026-12-03T08:19:52Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 9 compared with design revision 11: 19 added (04:4.18 to 04:4.20, 04:6.11, 04:8.15, 04:9.11, 04:9.12, 04:12.10, 04:24.1 to 04:24.7, 04:25.1 to 04:25.4), 0 removed, 2 changed (P4.7 for 04:10.2 and 04:10.9, P4.8 for 04:12.10); design revision 12 covers them under the user's advance approval of Dec 3, 2026. |
 | 2026-12-03T08:25:29Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.0` | Task 16.0 done: Write requirements revision 9, design revision 12 and this task, and fix the axe miss at 390 and 768 px |
+| 2026-12-03T08:29:05Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.2` | Task 16.2 done: The opening never covers the lower sections |

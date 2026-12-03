@@ -1141,9 +1141,15 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
   - [ ] 16.1 Check a real listing
     - `content/haunted-directory/real-listing.json`, checked by `content.mjs`; the static section from `landing.mjs` after the top row; `main.ts` puts the paste box before it; its styles. Tests first: `first-screen.test.ts`, `copy-source.spec.ts`, `privacy.spec.ts`.
     - _Requirements: 04:24.1 to 04:24.4_
-  - [ ] 16.2 The opening never covers the lower sections
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): it would cross the first-screen budget (condition 2). Measured by adding the section's markup, with the words of the prompt and the filled repository URL, to the built `index.html` at e3dad35: `index.html` grows from 2,829 to 3,405 bytes (gzip level 9), 576 more, before any style, against 63 bytes left (199,937 of 200,000). No font subset and no lazily loaded file, by the condition, so the user decides: a budget decision for 04:16.1, or the words elsewhere.
+  - [x] 16.2 The opening never covers the lower sections
     - Test first, `visual.spec.ts`: at 1440 by 900 and 1920 by 1080, after the six checks, each of the paste heading, the paste text area, the real listing heading, the stitched heading and the Build_Panel heading scrolled to 120 px from the top does not intersect the first screen. The `div.top-row` of task 15.5 is the wrapper; the sticky `min-height` is measured again after 16.3.
     - _Requirements: 04:9.10_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - The cause the review found was already fixed by task 15.5 (`div.top-row`, design "Layout found in task 15.5"), after the review's captures at 15252ae. So the new test passed on its first run: 2 of 2 at 1440 by 900 and 1920 by 1080. To show it can fail, the built stylesheet was given the old layout once (the grid on `main`, `.top-row { display: contents }`, the sticky first screen a grid item of `main`): both tests failed with ".paste h2 at 120 px, the first screen at 0 to 878 px". The build was then run again.
+      - The wrapper keeps its name `top-row`, not the prompt's `.opening`, so the Info_Button run's work is not restyled; no CSS or `main.ts` change. The `.real-listing h2` target is measured once 16.1 builds the section; until then the test allows only that one to be absent.
+      - The sticky `min-height` stays as task 15.5 measured it (906 px at 1200 and 1280 px wide, 878 px from 1440 px, plus 16 px), because 16.3, after which it was to be measured again, is not built.
+      - Bytes: unchanged, 199,936 (no page file changed; the commit hash in `index.html` moves the total by a byte or two).
   - [ ] 16.3 Open on the person, then the product answer
     - `page.json` `h1`, `first-screen.json` story, answer lead, statement, privacy and numbers lead; `landing.mjs` order; styles. Tests first: `first-screen.test.ts`, `first-screen.spec.ts` (viewport at 390 by 844, 768 by 1024, 1440 by 900), `copy-source.spec.ts`.
     - _Requirements: 04:9.1, 04:9.2, 04:9.11, 04:9.12_

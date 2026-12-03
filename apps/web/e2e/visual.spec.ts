@@ -763,6 +763,38 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
     expect(offOrigin).toEqual([]);
     await context.close();
   });
+
+  // Task 16.2 (04:9.10, requirements revision 9): the sticky first screen ends with the directory.
+  // The section "Check a real listing" is measured once task 16.1 has built it.
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+    test(`at ${viewport.width} by ${viewport.height} no later section scrolls under the first screen`, async ({ browser }, testInfo) => {
+      test.setTimeout(300_000);
+      const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport });
+      await checkTheDirectory(page);
+      await fadesDone(page);
+      const targets = [".paste h2", ".paste textarea", ".real-listing h2", ".stitched h2", ".build-panel h2"];
+      let measured = 0;
+      for (const selector of targets) {
+        if ((await page.locator(selector).count()) === 0) {
+          expect(selector, "only the section of task 16.1 may be absent").toBe(".real-listing h2");
+          continue;
+        }
+        const overlap = await page.locator(selector).first().evaluate((el) => {
+          const r0 = el.getBoundingClientRect();
+          window.scrollTo(0, Math.round(window.scrollY + r0.top - 120));
+          const r = el.getBoundingClientRect();
+          const fs = document.querySelector(".first-screen")!.getBoundingClientRect();
+          const hit = r.left < fs.right && r.right > fs.left && r.top < fs.bottom && r.bottom > fs.top;
+          return { hit, top: Math.round(r.top), fsTop: Math.round(fs.top), fsBottom: Math.round(fs.bottom) };
+        });
+        expect(overlap.hit, `${selector} at ${overlap.top} px, the first screen at ${overlap.fsTop} to ${overlap.fsBottom} px`).toBe(false);
+        measured += 1;
+      }
+      expect(measured).toBeGreaterThanOrEqual(4);
+      expect(offOrigin).toEqual([]);
+      await context.close();
+    });
+  }
 });
 // Task 13.5: every changed state at 390, 768 and 1440 px in both themes. The payoff block and the
 // stitched strip are kept as screenshots (the unghost commit masked, since it changes with every
