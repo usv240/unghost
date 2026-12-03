@@ -19,6 +19,32 @@
 // Every word comes from content/ through scripts/content.mjs; the Pyodide version and the commit
 // are the values build-info.json gets. Every value is escaped.
 
+// 04:13.6 (design revision 15): the light theme's --ground and --ink, from the first :root block of
+// src/styles/tokens.css, so the icon is drawn in the page's own colours. The build fails when
+// either is missing or not a hex colour.
+export function lightTokens(tokensCss) {
+  const root = /:root\s*\{([^}]*)\}/.exec(tokensCss);
+  const read = (name) => {
+    const m = root ? new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6});`).exec(root[1]) : null;
+    if (!m) throw new Error(`src/styles/tokens.css: no light --${name} hex colour (04:13.6)`);
+    return m[1];
+  };
+  return { ground: read("ground"), ink: read("ink") };
+}
+
+// 04:13.6: the page's icon, a ghost in --ink on a square of --ground (square corners, as
+// --radius is 0), with two eyes cut in --ground. It is a data: URI in the link itself, so the
+// browser draws it from the page's own bytes and never requests /favicon.ico.
+export function faviconLink({ ground, ink }) {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+    `<rect width="32" height="32" fill="${ground}"/>` +
+    `<path d="M7 28V14a9 9 0 0 1 18 0v14l-3-3-3 3-3-3-3 3-3-3-3 3z" fill="${ink}"/>` +
+    `<circle cx="12.5" cy="14.5" r="2" fill="${ground}"/><circle cx="19.5" cy="14.5" r="2" fill="${ground}"/>` +
+    "</svg>";
+  return `<link rel="icon" type="image/svg+xml" href="${escapeHtml(`data:image/svg+xml,${encodeURIComponent(svg)}`)}">`;
+}
+
 export function escapeHtml(text) {
   return String(text)
     .replaceAll("&", "&amp;")
@@ -138,7 +164,7 @@ export function laterSlotHtml({ name, className, headingId, heading, tag = "sect
 // Task 16.12: later.html, a whole document of the page's own origin with the static later sections
 // in its body. later.js reads it with DOMParser, so nothing in it runs; it carries the robots
 // noindex element and the page's CSP in case someone opens it.
-export function laterHtml({ title, csp, sections }) {
+export function laterHtml({ title, csp, icon, sections }) {
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -147,6 +173,7 @@ export function laterHtml({ title, csp, sections }) {
     '<meta charset="utf-8">',
     '<meta name="robots" content="noindex">',
     `<title>${escapeHtml(title)}</title>`,
+    icon,
     "</head>",
     "<body>",
     ...sections,

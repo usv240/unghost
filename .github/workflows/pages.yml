@@ -70,8 +70,8 @@ jobs:
         run: npx vitest --run
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: Parity, accessibility, privacy and performance tests
-        run: npx playwright test --project=chromium e2e/parity.spec.ts e2e/a11y.spec.ts e2e/privacy.spec.ts e2e/perf.spec.ts
+      - name: Parity, accessibility, privacy, console and performance tests
+        run: npx playwright test --project=chromium e2e/parity.spec.ts e2e/a11y.spec.ts e2e/privacy.spec.ts e2e/console.spec.ts e2e/perf.spec.ts
       - name: Lighthouse performance (04:16.2)
         run: node scripts/lighthouse.mjs
       - name: Budgets in the job summary (04:16.7)

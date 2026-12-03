@@ -18,7 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { loadLanding, loadSiteContent } from "./content.mjs";
-import { directoryHtml, escapeHtml, firstScreenHtml, laterHtml, laterSlotHtml, stitchedHtml } from "./landing.mjs";
+import { directoryHtml, escapeHtml, faviconLink, firstScreenHtml, laterHtml, laterSlotHtml, lightTokens, stitchedHtml } from "./landing.mjs";
 import { formatFindings, runGates, zipEntries } from "./gates.mjs";
 import { ensurePinned, fileMatches, sha256File } from "./download.mjs";
 
@@ -41,7 +41,9 @@ const CSP_DIRECTIVES = [
   "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self'",
   "connect-src 'self'",
-  "img-src 'self'",
+  // 04:13.6 (design revision 15): data: for the inline icon only, so the browser asks for no
+  // /favicon.ico; an SVG loaded as an image runs no script and loads nothing.
+  "img-src 'self' data:",
   "style-src 'self'",
   "font-src 'self'",
   "object-src 'none'",
@@ -75,6 +77,8 @@ function indexHtml(page, landing, info, site) {
     '<meta name="referrer" content="strict-origin-when-cross-origin">',
     '<meta name="robots" content="noindex">',
     `<title>${escapeHtml(page.title)}</title>`,
+    // 04:13.6: the icon, drawn inline, so the browser requests no /favicon.ico.
+    faviconLink(info.colours),
     '<link rel="stylesheet" href="styles.css">',
     // The Pages URL of build.config.json, when set (Dec 2, 2026).
     ...(info.pagesUrl ? [`<link rel="canonical" href="${escapeHtml(info.pagesUrl)}">`] : []),
@@ -113,6 +117,7 @@ function laterPageHtml(page, landing, info) {
   return laterHtml({
     title: page.title,
     csp: CSP_DIRECTIVES.join("; "),
+    icon: faviconLink(info.colours),
     sections: [
       stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit, infoDots: landing.infoDots, glossaryButton: landing.glossaryButton }),
     ],
@@ -374,7 +379,7 @@ async function main() {
   await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
   await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));
   // The same commit and Pyodide version build-info.json records below (04:11.3).
-  const pageInfo = { commit, pyodideVersion: lock.pyodide.version, pagesUrl: buildConfig.pagesUrl ?? null };
+  const pageInfo = { commit, pyodideVersion: lock.pyodide.version, pagesUrl: buildConfig.pagesUrl ?? null, colours: lightTokens(tokensCss) };
   await writeFile(`${distDir}index.html`, indexHtml(page, landing, pageInfo, site), "utf8");
   await writeFile(`${distDir}later.html`, laterPageHtml(page, landing, pageInfo), "utf8");
 

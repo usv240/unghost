@@ -243,3 +243,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T13:12:34Z | task | `.kiro/specs/04-haunted-directory/tasks.md#17.2` | Task 17.2 done: A hard finding says why the score is 90 |
 | 2026-12-03T13:20:37Z | task | `.kiro/specs/04-haunted-directory/tasks.md#17` | Task 17 done: Fixes from the live page |
 | 2026-12-03T13:32:07Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 12 re-derived against design revision 14: 2 added (04:13.6, 04:15.8, no property and no Not property tested row yet), 0 removed, 0 changed; design revision 15 adds both as Not property tested rows. |
+| 2026-12-03T13:43:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#18.1` | Task 18.1 done: An inline icon in every page's head, and a test for zero console errors |

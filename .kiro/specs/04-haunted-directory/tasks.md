@@ -1290,10 +1290,15 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
 
 - [ ] 18. The icon and a clean console
   - From the user's fix asked for in Kiro CLI, Dec 3, 2026: the live page logged a 404 for `/favicon.ico`. Requirements revision 12, design revision 15. Conditions: the byte budgets kept, no request beyond the page's own built files. Test first, a green ci run and a complete pages run on the last commit complete the task.
-  - [ ] 18.1 An inline icon in every page's head, and a test for zero console errors
+  - [x] 18.1 An inline icon in every page's head, and a test for zero console errors
     - `faviconLink` in `scripts/landing.mjs`: a ghost in the light `--ink` on the light `--ground` of `tokens.css`, square, as a `data:image/svg+xml` URI, in the head of `index.html` and `later.html`. `img-src 'self' data:` in the policy. Tests first: `smoke.test.ts` (the icon in each page, the policy), `e2e/console.spec.ts` (04:15.8), run in `ci.yml` and before the deploy in `pages.yml`.
     - _Requirements: 04:13.1, 04:13.6, 04:15.8_
-
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Measured first: in Chromium, a `data:` icon under `img-src 'self'` is blocked and logs a console error, so the policy gains `data:` in `img-src` only (design revision 15). Chromium's headless shell asks for no `/favicon.ico` on its own, so `console.spec.ts` also checks the icon link in the live DOM, and `smoke.test.ts` checks the markup and colours.
+      - Red first: `smoke.test.ts` 3 of 6 failed (no icon in `index.html` or `later.html`, the old `img-src`); `console.spec.ts` 2 of 2 failed (no `link[rel=icon]`).
+      - Built: `lightTokens` and `faviconLink` in `scripts/landing.mjs`: a 32 by 32 square of `#F4F5F7` with a ghost in `#0B0D12` and two eyes in `#F4F5F7`, read from the first `:root` block of `tokens.css`, URI-encoded in the `href`, in the head of both built pages. `pages.yml` runs `console.spec.ts` before the deploy; `ci.yml` runs every spec already.
+      - Runs, one worker: tsc; every Vitest file at the ci profile, 361 of 361; the build and its gates; every Playwright spec, 117 of 117.
+      - Bytes (gzip level 9): the first screen 178,398 (178,168 before, so 230 more), within 200,000. No new request: the icon is in `index.html`.
 ## Traceability
 
 Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
