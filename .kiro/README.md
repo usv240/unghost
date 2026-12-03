@@ -1,15 +1,15 @@
 # What is in .kiro/
 
-A map for reviewers. Counts here are typed by hand until the `readme-evidence-table` job exists; the Auditor agent checks them. Spec numbers follow decision 0002 (`docs/decisions/0002-spec-order-after-scope-cut.md`, accepted Nov 15, 2026), which replaced the first plan's 14 specs with 7.
+A map for reviewers, refreshed Dec 3, 2026 (UTC) at commit 443b340 and kept current by hand: the `readme-evidence-table` job does not exist. Every count here was taken from the files named beside it; the auditor agent checks them. Spec numbers follow decision 0002 (`docs/decisions/0002-spec-order-after-scope-cut.md`, accepted Nov 15, 2026), which replaced the first plan's 14 specs with 7.
 
 | Path | What it is |
 |---|---|
 | `steering/` | 10 steering files. Always loaded: product, data-rules, testing, aws, copy, security. Loaded on file match: design-system, api, legal, calling-rules |
-| `specs/` | One folder per vertical slice: `01-ingest-cms-puf` and `02-ghost-check`, each with requirements, design and tasks. State below |
-| `hooks/` | 7 hooks, listed below. Command hooks run the scripts in `scripts/kiro/` (Python standard library only) |
+| `specs/` | 3 spec folders, one per vertical slice: `01-ingest-cms-puf`, `02-ghost-check` and `04-haunted-directory`, each with requirements, design and tasks. State below |
+| `hooks/` | 8 hook files, listed below. Command hooks run the scripts in `scripts/kiro/` (Python standard library only) |
 | `agents/` | 7 custom agents: verifier, scribe, haunter, auditor, juror, prosecutor, defender |
-| `settings/mcp.json` | MCP servers: the project's own server, AWS, GitHub (full and read-only), Playwright, Context7 |
-| `EVIDENCE.md` | The Kiro evidence log. Append-only, written by hooks through `scripts/kiro/evidence.py` |
+| `settings/mcp.json` | 6 MCP servers: the project's own server, AWS, GitHub (full and read-only), Playwright, Context7 |
+| `EVIDENCE.md` | The Kiro evidence log. Append-only, written only through `scripts/kiro/evidence.py` |
 
 ## Steering
 
@@ -25,54 +25,73 @@ A map for reviewers. Counts here are typed by hand until the `readme-evidence-ta
 
 | Spec | State | Source |
 |---|---|---|
-| `01-ingest-cms-puf` | Reduced scope. Tasks 1 to 8 done, and 9.1 and 9.2 done. Task 9.3 (report a failed anchor publish, added in revision 5) is open, so task 9 is not checked. Tasks 10 to 18 (index probing, findings, handoff, CLI, AWS) are deferred until after submission | `specs/01-ingest-cms-puf/tasks.md`, decision 0002. `docs/status.md` says "tasks 1 to 9 done" |
-| `02-ghost-check` | Complete. Requirements revision 6, design revision 5. Tasks 1 to 10 done; task 10 holds a traceability table of the 61 criteria and properties P2.1 to P2.16, each with passing tests | `specs/02-ghost-check/tasks.md`, `docs/status.md`, commit e4f3cb6 |
+| `01-ingest-cms-puf` | Reduced scope. Requirements revision 7. Tasks 1 to 8 done, and 9.1 and 9.2 done. Task 9.3 (report a failed anchor publish, added in revision 5) is open, so task 9 is not checked. Tasks 10 to 18 (index probing, findings, handoff, CLI, AWS) are deferred until after submission. Properties numbered up to P1.62 | `specs/01-ingest-cms-puf/tasks.md`, decision 0002 |
+| `02-ghost-check` | Requirements revision 8 and design revision 8 (Dec 2, 2026, for spec 04 task 7). Tasks 1 to 11 done, and 12.1 and 12.2 done. Task 12.3 (the traceability table for revision 8) is open, so task 12 is not checked. Properties P2.1 to P2.18 | `specs/02-ghost-check/tasks.md` |
+| `04-haunted-directory` | Requirements revision 7 and design revision 10 (Dec 2, 2026, design review round 2). Tasks 1 to 10, 13 and 14 done. Open: 11.2 to 11.4 (the design inspector's firing attempt, one inspection run, its fixes) and 12 (this check's evidence lines in the Technical view, cut until after Dec 4 if time runs out). Properties P4.1 to P4.15. The page is live at https://usv240.github.io/unghost/ | `specs/04-haunted-directory/tasks.md` |
 
-Next under decision 0002: 03 paste-mode, 04 haunted-directory (the web interface), 05 one-insurer-audit, 06 letters, 07 one-recorded-call.
+Next under decision 0002, after submission: 03 paste-mode (screenshots), 05 one-insurer-audit, 06 letters, 07 one-recorded-call.
 
 ## Hooks
 
 | Hook | Trigger | Action | Run so far |
 |---|---|---|---|
-| `spec-change-regenerate-properties` | a spec's `requirements.md` saved | agent: re-derive properties, list added, removed and changed against `design.md`, log the counts | Ran. One `spec` line in `EVIDENCE.md` (2026-11-16T18:27:18Z, spec 02 requirements revision 6: 0 added, 0 removed, 1 changed). Agent hooks do not write to the trace |
-| `pbt-failure-to-evidence` | after a shell command | `pbt_evidence.py`: new property counterexamples in `reports/junit/` become `pbt-failure` lines and, once a GitHub remote exists, issues | Ran. 10 `pbt-failure` lines in `EVIDENCE.md`, Nov 8 to Nov 15, 2026 (P1.43, P1.57, P1.58, P2.7, P2.9, P2.10, P2.13, P2.14). The trace has 39 runs from Nov 16 to Nov 18, each "logged 0 property failure(s)". No issue opened: the repository has no GitHub remote |
-| `schema-validate-fixtures` | a file under `fixtures/` saved | `fixture_check.py --hook`: sidecars, hashes, redacted workbook rules, index file shape | No hook run is recorded: `fixture_check.py` does not write to the trace and writes no evidence line. The script was run by hand in spec 02 tasks 9.7 and 10 (4 fixture files, no problems) |
-| `task-complete-commit` | a spec task completed | `task_commit.py`: log the task, run the checks, one conventional commit with spec and task ids | Ran. Spec 01: `task` lines on Nov 8, 9 and 15, 2026, and commits 2380636, 5ef70e9, 0a91fac and 7ea0098. Spec 02: one `task` line (task 10, 2026-11-18T22:22:43Z), the trace line "tasks 10: committed" (2026-11-18T22:22:46Z) and commit e4f3cb6. Spec 02 tasks 1 to 9 were committed by hand; see "Known issues in the evidence log" |
-| `phi-pii-linter` | before a shell command | `pii_lint.py --hook`: blocks a `git commit` whose staged files contain secrets or personal data | Ran. The trace has 39 runs from Nov 16 to Nov 18, 2026, each "not a git commit; allowed". No blocked commit is recorded |
-| `copy-rules` | product copy or letter template saved | `copy_lint.py`: dashes, emojis, exclamation marks, words to avoid, glossary references | Never fired. It watches `content/` and `services/letters/templates/`, and neither exists yet. `copy_lint.py` was run by hand in spec 02 tasks 9.7 and 10 (exit 0, no findings) |
-| `call-script-change-reverify` | the call script saved | agent: rerun the call script properties and log a sample transcript reference | Waiting. It watches `services/calls/script/`, which does not exist; it waits for the calls spec, 07 one-recorded-call under decision 0002. Its prompt still names "spec 12" and `.kiro/specs/12-verification-calls/design.md`, numbers that decision 0002 retired; the prompt needs that update when spec 07 is written |
+| `task-complete-commit` | PostTaskExec, a spec task completed | `task_commit.py`: log the task, run the checks, one conventional commit with `Spec:` and `Task:` trailers | Ran in the Kiro IDE: spec 01 commits 2380636, 5ef70e9, 0a91fac and 7ea0098, and spec 02 task 10 (commit e4f3cb6). It does not fire in the Kiro CLI. On Dec 2 and 3 the trace holds 31 runs of `task_commit.py` with no hook input, each run by hand, as the spec 04 task notes of tasks 7, 11.1, 13 and 14 say |
+| `pbt-failure-to-evidence` | PostToolUse on a shell command | `pbt_evidence.py`: new property counterexamples in `reports/junit/` become `pbt-failure` lines and GitHub issues | Fires on its own in the Kiro CLI. 52 `pbt-failure` lines in `EVIDENCE.md` to Dec 3, 2026. Issues #1 to #7 were opened by it; all are closed, each with a comment naming the commit that explains or fixes it (see "Known issues in the evidence log") |
+| `phi-pii-linter` | PreToolUse on a shell command | `pii_lint.py --hook`: blocks a `git commit` whose staged files contain secrets or personal data | Fires on its own in the Kiro CLI. It blocked one commit on 2026-12-03T00:23:05Z (2 findings, spec 04 task 7.6: a content-addressed storage path over the entropy limit; one narrow allowlist entry was added) |
+| `spec-change-regenerate-properties` | PostFileSave of a spec's `requirements.md` | agent: re-derive properties, list added, removed and changed against `design.md`, log the counts | 15 `spec` lines in `EVIDENCE.md`. In the Kiro CLI the save hooks do not run the agent, so the spec lines of Dec 2 and 3 were written with `evidence.py --kind spec` after the same comparison (tasks 7.1 and 13.0) |
+| `copy-rules` | PostFileSave of copy under `content/`, `apps/web/` or letter templates | `copy_lint.py --hook`: dashes, emojis, exclamation marks, words to avoid, glossary references | Watches `content/` and `apps/web/` since spec 04 task 5.3. `copy_lint.py` writes no trace line. In the Kiro CLI it was run by hand after each copy change, as the task notes record |
+| `schema-validate-fixtures` | PostFileSave under `fixtures/` | `fixture_check.py --hook`: sidecars, hashes, redacted workbook rules, index file shape | No hook run is recorded: `fixture_check.py` writes no trace line and no evidence line. Run by hand in spec 02 tasks 9.7 and 10 |
+| `call-script-change-reverify` | PostFileSave under `services/calls/script/` | agent: rerun the call script properties and log a sample transcript reference | Waiting for spec 07 (one recorded call). Its prompt still names the retired "spec 12"; it needs that update when spec 07 is written |
+| `design-inspector` (`design-inspector.kiro.hook`) | userTriggered, started by hand | agent: act as the haunter agent, capture every page state at 1440, 768 and 390 px in both themes plus reduced motion with the Playwright MCP server, run axe on each capture, log one line | Written in spec 04 task 11.1 (Dec 3, 2026). Not seen to fire yet: task 11.2, the firing attempt in the Kiro IDE, is open. If it is not seen to fire, 11.2 deletes the file and adds the command that runs the haunter agent by hand |
 
-The trace is `.cache/kiro-hooks/trace.log` (gitignored), added in commit 5ffa5af (Nov 15, 2026). Only `task_commit.py`, `pbt_evidence.py` and `pii_lint.py --hook` write to it, and its first line is from 2026-11-16T18:25:57Z, so hook runs before then show only in `EVIDENCE.md` and in commits.
+The trace is `.cache/kiro-hooks/trace.log` (gitignored), added in commit 5ffa5af (Nov 15, 2026). Only `task_commit.py`, `pbt_evidence.py` and `pii_lint.py` write to it. A line with hook input keys was started by Kiro; a line with none was a run by hand.
 
-Not created yet, on purpose:
+### The Kiro CLI runs of Dec 2 and 3, 2026
 
-- `design-inspector` waits for spec 04 (haunted-directory, the web interface). It needs `apps/web/` and the tasteskill inspector, and a hook that runs a missing tool would only pretend.
-- `readme-evidence-table` runs on push to `main`, which is not a Kiro hook trigger. It will be a GitHub Actions job once the repository has a GitHub remote; it has none yet.
+The last stretch, spec 04 tasks 7, 11.1, 13 and 14 and spec 02 task 12, was driven from the Kiro CLI. From 2026-12-02T02:53Z to the task 14 commit at 2026-12-03T05:37Z the trace shows:
+
+| Hook | Fired on its own | Run by hand |
+|---|---|---|
+| `phi-pii-linter` | 499 times, before each shell command: 32 commits allowed, 1 blocked | none |
+| `pbt-failure-to-evidence` | 498 times, after each shell command; 8 of them logged failures, among them the P2.3, P2.13 and P4.13 lines that opened issues #1, #2 and #3 | 18 runs; 2 logged failures (the P4.14 and P4.15 red-phase lines, issues #4 to #7) |
+| `task-complete-commit` | never | 31 runs of `task_commit.py`, one per finished task |
+| `spec-change-regenerate-properties`, `copy-rules`, `schema-validate-fixtures` | never; their file-save triggers do not run in the CLI | their checks were run by hand (`evidence.py --kind spec`, `copy_lint.py`) |
+| `design-inspector` | never; a user-triggered hook is started from the Kiro IDE | not run yet (task 11.2) |
 
 Commits made outside Kiro skip the `phi-pii-linter` hook. Run `python scripts/kiro/pii_lint.py --staged` before committing by hand; CI runs `--all`.
 
-## Agents
+Not created yet, on purpose: `readme-evidence-table` runs on push to `main`, which is not a Kiro hook trigger. It would be a GitHub Actions job; it does not exist yet, so the counts in this file and the root README are kept by hand.
 
-No agent run is recorded: there is no `crew` or `surface` line in `EVIDENCE.md`, no commit message names an agent run, and no agent report is committed.
+## Agents
 
 | Agent | Run so far | Waits for |
 |---|---|---|
 | `verifier` | Not run yet | Spec review of specs 03 to 05. It uses the NPPES API through `web_fetch` until the MCP server exists |
 | `scribe` | Not run yet | Spec 06 letters |
-| `haunter` | Not run yet | Spec 04 haunted-directory (`apps/web/` does not exist yet) |
-| `auditor` | Not run yet | The README and submission draft |
-| `juror` | Not run yet | The submission draft |
-| `prosecutor`, `defender` | Not run yet | A listing to debate, or a pull request; pull requests need a GitHub remote |
+| `haunter` | Not run yet. The `design-inspector` hook tells the agent to follow `haunter.md` | Task 11.2 and 11.3 of spec 04 |
+| `auditor` | See `docs/agent-runs/` | The submission draft and the README |
+| `juror` | See `docs/agent-runs/` | The submission draft |
+| `prosecutor`, `defender` | Not run yet | A listing to debate, or a pull request |
 
 ## MCP servers
 
 | Server | State | Why |
 |---|---|---|
-| `unghost` | disabled | The public API and MCP server are deferred until after submission (decision 0002; the first plan's spec 10). The verifier uses the NPPES API through `web_fetch` until then |
-| `aws-mcp` | enabled | AWS MCP Server through `mcp-proxy-for-aws`, pinned |
-| `github`, `github-readonly` | disabled | Enable after the GitHub repository exists and `GITHUB_PERSONAL_ACCESS_TOKEN` is approved under "Mcp Approved Env Vars". The debate agents and the auditor get the read-only one |
-| `playwright` | enabled | Screenshots for the haunter agent; output under `.taste-skill/playwright/` |
-| `context7` | enabled | Library documentation lookups |
+| `unghost` | disabled | The public API and MCP server are deferred until after submission (decision 0002). The verifier uses the NPPES API through `web_fetch` until then |
+| `aws-mcp` | enabled | AWS MCP Server through `mcp-proxy-for-aws`, pinned to 1.8.0. No AWS resource exists yet: the page is static on GitHub Pages |
+| `github`, `github-readonly` | disabled | Need `GITHUB_PERSONAL_ACCESS_TOKEN` approved under "Mcp Approved Env Vars". The GitHub remote exists (https://github.com/usv240/unghost); the hooks and the CLI runs reach it through the `gh` command instead |
+| `playwright` | enabled | `@playwright/mcp` 0.0.84, headless, output under `.taste-skill/playwright/`. For the haunter agent's captures. No run is recorded |
+| `context7` | enabled | `@upstash/context7-mcp` 4.5.1, library documentation lookups. No run is recorded |
+
+## Design inspector
+
+The hook file is `hooks/design-inspector.kiro.hook`. Until task 11.2 settles whether it fires, the same inspection can be started by hand from the Kiro CLI with the hook's prompt, after `npm run preview` is running in `apps/web`:
+
+```text
+kiro-cli chat --v3 --agent haunter --no-interactive "<the prompt of hooks/design-inspector.kiro.hook>"
+```
+
+A run started this way logs its line with `--kind surface`, as the prompt says.
 
 ## Known issues in the evidence log
 
@@ -90,3 +109,4 @@ No agent run is recorded: there is no `crew` or `surface` line in `EVIDENCE.md`,
 - The P2.3 line of 2026-12-02T16:51:06Z and the P2.13 line of 2026-12-02T16:51:31Z (both at ed90792+dirty) are the expected red phase of spec 02 task 12.1 (spec 04 task 7.4): the properties were extended to require `deactivated_on` on a fired `npi_deactivated` reason before `check/signals.py` wrote it, so they failed on an assertion and not on `NotImplementedError`. They are not bugs. These were the first `pbt-failure` lines after the GitHub remote existed, so the hook also opened issues #1 and #2; both are closed with a comment naming the commit that adds the field.
 - The two P4.14 `pbt-failure` lines of 2026-12-03T01:08:30Z and 01:08:34Z (at ae8ae05+dirty) are the expected red phase of spec 04 task 13.1: `payoffLine` was a stub that threw `NotImplemented`, inside `fc.assert` for the property and directly for the example, and the hook logged both instead of skipping them. They are not bugs. The hook opened issues #4 and #5 for them; both are closed with a comment naming the commit that implements `payoffLine`.
 - The two P4.15 `pbt-failure` lines of 2026-12-03T04:46:01Z and 04:46:03Z are the expected red phase of spec 04 task 13.3: `cutRow` was a stub that threw `NotImplemented`, and the hook logged both. They are not bugs. The hook opened issues #6 and #7 for them; both are closed with a comment naming the commit that implements `cutRow`.
+- The P4.13 `pbt-failure` line of 2026-12-03T00:30:14Z (at 3b0af14) is a test bug, not a code bug: spec 02 task 12.2 regenerated the demo set, which gave the synthetic Deactivation File new zip save times and a new SHA-256, and the P4.13 example table still pinned the old hash. Commit 2bf8e26 refreshes the pinned hashes; the property and its model are unchanged. The hook opened issue #3, now closed with a comment naming 2bf8e26.
