@@ -192,3 +192,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T04:46:03Z | pbt-failure | `P4.15 P4.15 > P4.15 / Validates: 04:19.5 / a real pbt-failure row is cut before its counterexample` | P4.15 failed at e0ebc8b+dirty with counterexample NotImplemented; issue https://github.com/usv240/unghost/issues/7. |
 | 2026-12-03T04:48:13Z | task | `.kiro/specs/04-haunted-directory/tasks.md#13.3` | Task 13.3 done: How this was built as a story |
 | 2026-12-03T04:51:15Z | task | `.kiro/specs/04-haunted-directory/tasks.md#13.4` | Task 13.4 done: Rhythm and the sticky first screen |
+| 2026-12-03T05:28:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#13` | Task 13 done: Design review round 2 (Needed for Dec 4) |
+| 2026-12-03T05:28:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#13.5` | Task 13.5 done: Every changed state at three widths in both themes, and the Linux baselines |

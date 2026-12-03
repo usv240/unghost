@@ -957,4 +957,4 @@ The three font choices of revision 7 wait for the user's review at the end of ta
 
 ## Open questions after revision 10
 
-1. The Linux card baselines of open question 2 after revision 8 are made by task 13.5; the question closes when they are committed.
+1. Closed Dec 3, 2026: task 13.5 committed the 25 Linux baselines (commit 139c965), and the visual spec runs on Linux in CI (ci run 47041741019, 66 browser tests passed, none skipped). This also closes open question 2 after revision 8.
