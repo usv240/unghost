@@ -19,7 +19,7 @@ What each label on the page means:
 | Records match | Every record check agrees with the listing. It does not mean anyone confirmed the office answers or takes patients. |
 | Unknown | The records could not settle it, for example because two providers share the name and Unghost will not guess between them. |
 
-Nothing about a real provider is shown. Every listing, NPI, registry reply and code on the page is synthetic: the NPIs start with 3, which NPPES never issues, the names and streets contain the word Synthetic, and the phones are in the fictional 555-0100 to 555-0199 range. The page sends no request beyond its own files and stores nothing but your theme and view choice.
+Nothing about a real provider is shown. Every listing, NPI, registry reply and code on the page is synthetic: the NPIs start with 3, which NPPES never issues, the names and streets contain the word Synthetic, and the phones are in the fictional 555-0100 to 555-0199 range. The page sends no request beyond its own files. It stores only your theme and view choice, and, for the browser session, whether you closed the "New here?" steps.
 
 ## Check a real listing
 
