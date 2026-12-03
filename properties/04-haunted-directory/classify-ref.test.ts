@@ -16,23 +16,28 @@ import { fcParams, profile } from "./fc-settings.ts";
 // ---------------------------------------------------------------------------------------------
 // The real replay set and the real ghost-deactivated references (design.md, table under
 // "Where an evidence hash comes from"; result of the demo command run with --json, Nov 26, 2026).
+// Refreshed Dec 2, 2026 (spec 04 task 7.7) to the demo set the spec 02 change regenerated: two
+// more replies, a new replay manifest and search reply, and a Deactivation File with new zip save
+// times, so a new version= segment and built index hash. Each reference keeps its case of the table.
 
 const REAL_REPLAY_HASHES: ReplayHashes = {
-  "deactivation-synthetic.zip": "f0b2f19d30e3f091eb343831d8307bedc0ce518cb5b095b0b0851f04b344ccd1",
-  "replay-synthetic.json": "fd1980ad593ced0204a13ca364a4240a17481872bca319d698305f147d5aca2c",
+  "deactivation-synthetic.zip": "b198fd15ea290e5900009325131d037e845803f2a96cfddd3fb0a864cdda0650",
+  "replay-synthetic.json": "c20a6f61d503efbe00854180160cbda3c84ad0590c2a86e2dc01847fd7048012",
   "replies/reply-3000000034-synthetic.json": "580843818297566a90337c52c040c3544e16aabdfb2914a361f2b86acae58bdd",
   "replies/reply-3000000042-synthetic.json": "2273e2e90d239962e7f7d532b324d7961027af56c3a9dfa3259081d6153085d9",
   "replies/reply-3000000059-synthetic.json": "d06758bdb9e785304c7164b3c335f253eea821c8ed8a5ad662b3c969f29022e1",
+  "replies/reply-3000000067-synthetic.json": "7edce5d2058168e937ff938bec45639aff5321475d96eaeaa0769f4022c5a02e",
+  "replies/reply-3000000075-synthetic.json": "0d37dc6bf86601013de85954326487bcbefb06ef5a39ec369c762d3689487dc9",
   "replies/reply-empty-synthetic.json": "e37d0c9306deca4d4e711795a5fe3d2ec9e9801ad1ecb4baf6d029facb463804",
-  "replies/reply-search-jordan-synthetic.json": "f8e47ccc5dd4973ccb496c393ab924732abf16c8b647017cd45deb409f1cae8b",
+  "replies/reply-search-jordan-synthetic.json": "9114f8d22eeba2b6e2598dafeb62dfcc31c25f6a043b238c538400001b4c4c75",
   "taxonomy-classes-synthetic.csv": "48c9ba2d3db2e6c296da2ad93666e9bfa4a1da87003cdfb4ec1a9d688cea7773",
 };
 
 const REAL_CHECK_ID = "6695e6a0b6877af2";
 
 const REAL_DEACTIVATION_REF: RecordRef = {
-  key: "sources/nppes/deactivation/version=f0b2f19d30e3f091eb343831d8307bedc0ce518cb5b095b0b0851f04b344ccd1/index.json",
-  sha256: "b2ac22a6c41a193a2f7e90fd0292ed604773f891f414152dcef2c7b9be4cfd7f",
+  key: "sources/nppes/deactivation/version=b198fd15ea290e5900009325131d037e845803f2a96cfddd3fb0a864cdda0650/index.json",
+  sha256: "5e28b02c733f564b9a759a1675fbcdf6a67db1760c81dc85d2b59b1d6fa36002",
   locator: "row 3",
 };
 const REAL_API_REF: RecordRef = {
@@ -56,8 +61,8 @@ const REAL_SOURCE_VERSIONS: CheckResult["source_versions"] = [
   {
     url: "file:deactivation-synthetic.zip",
     fetched_at: "2026-11-20T12:00:00Z",
-    sha256: "f0b2f19d30e3f091eb343831d8307bedc0ce518cb5b095b0b0851f04b344ccd1",
-    bytes: 4511,
+    sha256: "b198fd15ea290e5900009325131d037e845803f2a96cfddd3fb0a864cdda0650",
+    bytes: 4512,
   },
 ];
 
@@ -84,7 +89,7 @@ const REAL_TABLE: readonly (readonly [RecordRef, RefOrigin])[] = [
   [REAL_DEACTIVATION_REF, {
     case: "built",
     sourceFile: "deactivation-synthetic.zip",
-    sourceSha256: "f0b2f19d30e3f091eb343831d8307bedc0ce518cb5b095b0b0851f04b344ccd1",
+    sourceSha256: "b198fd15ea290e5900009325131d037e845803f2a96cfddd3fb0a864cdda0650",
   }],
   [REAL_API_REF, { case: "replayFile", file: "replies/reply-empty-synthetic.json" }],
   [REAL_LISTING_REF, { case: "storedListing" }],
@@ -163,9 +168,9 @@ const lookalikeName = fc.oneof(
 );
 
 // A replay set: unique names and distinct hashes, as the build writes replay-hashes.json for
-// content-addressed files (the real set has 8 distinct hashes).
+// content-addressed files (the real set has 10 distinct hashes).
 const replaySet = fc
-  .uniqueArray(fc.tuple(replayName, sha), { selector: ([name]) => name, minLength: 0, maxLength: 8 })
+  .uniqueArray(fc.tuple(replayName, sha), { selector: ([name]) => name, minLength: 0, maxLength: 10 })
   .map((pairs) => {
     const seen = new Set<string>();
     const kept = pairs.filter(([, h]) => (seen.has(h) ? false : (seen.add(h), true)));
