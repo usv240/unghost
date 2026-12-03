@@ -93,7 +93,15 @@ function reasonItem(doc: Document, reason: Reason, result: CheckResult, content:
 
   const source = el(doc, "p", content.sources[reason.source] ?? reason.source);
   source.setAttribute("data-field", "source");
-  item.append(head, detail, source);
+  item.append(head);
+  // Task 17.2 (04:2.15): a fired hard reason adds no points but sets the score; this says how, from
+  // the scoring rule of 02:8.2, with the score the result gives. The page computes nothing.
+  if (reason.kind === "hard" && reason.status === "fired") {
+    const rule = el(doc, "p", fill(content.panel.hardRule, { score: String(result.score) }));
+    rule.setAttribute("data-field", "hard-rule");
+    item.append(rule);
+  }
+  item.append(detail, source);
 
   const origins = reason.source_record_ref.map((ref) => classifyRef(ref, result, replayHashes));
   if (reason.source_record_ref.length === 0) {

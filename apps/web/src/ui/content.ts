@@ -90,6 +90,8 @@ export interface UiContent {
     readonly points: string;      // "{points}"
     readonly sourceDate: string;  // "{date}", the date of the source version a reason cites
     readonly noRecord: string;    // a reason that cites no record (04:2.7)
+    // Task 17.2 (04:2.15): the scoring rule of 02:8.2 on a fired hard reason, "{score}".
+    readonly hardRule: string;
     readonly origin: {
       readonly replayFile: string;        // "{file}"
       readonly storedListing: string;

@@ -94,6 +94,7 @@ const PLACEHOLDERS = {
   "card.announceNoName": ["label", "score", "count"],
   "panel.points": ["points"],
   "panel.sourceDate": ["date"],
+  "panel.hardRule": ["score"],
   "panel.origin.replayFile": ["file"],
   "panel.origin.built": ["file"],
   "panel.origin.builtSourceSha256": ["sha"],
@@ -624,6 +625,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
         points: s("panel.points"),
         sourceDate: s("panel.sourceDate"),
         noRecord: s("panel.noRecord"),
+        hardRule: s("panel.hardRule"),
         origin: {
           replayFile: s("panel.origin.replayFile"),
           storedListing: s("panel.origin.storedListing"),

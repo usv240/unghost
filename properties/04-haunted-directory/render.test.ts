@@ -155,7 +155,7 @@ function labelWord(label: string): RegExp {
 // ---------------------------------------------------------------------------------------------
 // P4.1
 
-test(`P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2 | Every reason, its source and the origin of each hash appear in the accessible text ${RUNS}`, () => {
+test(`P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:2.15, 04:14.3, 04:14.4, 04:15.2 | Every reason, its source and the origin of each hash appear in the accessible text ${RUNS}`, () => {
   // The live region of 04:14.3 is the next property (task 9.1). Design revision 9: the exact label
   // is in the DOM in both views and shown by CSS in the Technical view only.
   fc.assert(
@@ -180,6 +180,16 @@ test(`P4.1 | Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3
         expect(text, `${where}: plain name`).toContain(c.signals[reason.signal]);
         expect(text, `${where}: status word`).toContain(c.statuses[reason.status]);
         expect(text, `${where}: source name`).toContain(c.sources[reason.source]);
+
+        // 04:2.15 (task 17.2): a fired hard reason carries the scoring rule with the result's
+        // score; no other reason carries it.
+        const rule = el.querySelectorAll('[data-field="hard-rule"]');
+        if (reason.kind === "hard" && reason.status === "fired") {
+          expect(rule.length, `${where}: one scoring rule sentence`).toBe(1);
+          expect(rule[0]!.textContent, `${where}: the rule with the score`).toBe(fill(c.panel.hardRule, { score: String(result.score) }));
+        } else {
+          expect(rule.length, `${where}: no scoring rule sentence`).toBe(0);
+        }
 
         if (reason.source_record_ref.length === 0) {
           // 04:2.7: no record was used, and why, from detail.

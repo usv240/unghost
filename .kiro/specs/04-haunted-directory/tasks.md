@@ -1275,10 +1275,16 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Built: `listingLines` in `builder.ts` and `_listing_lines` in `report.py` print the eight fields of `FIELDS` in order from `raw` (a `MISSING` reason, a null raw or an absent field prints in the not-listed words), and skip every other key. `content.mjs` requires the new words. `copy_lint.py` on `page.json`: exit 0.
       - Runs, one worker: `test_cli_report.py` 15 of 15, ruff clean; tsc; every Vitest file, 357 of 357; the spec 04 properties at the ci profile, 52 of 52; the build; `parity.spec.ts` 16 of 16 (the pasted listing included), `copy-source.spec.ts` and `a11y.spec.ts`, 23 of 23.
       - Bytes: the first screen is unchanged; the new words are in `later.js` only.
-  - [ ] 17.2 A hard finding says why the score is 90
+  - [x] 17.2 A hard finding says why the score is 90
     - `page.json` `panel.hardRule`, drawn by `reason-panel.ts` on each fired hard reason with the result's score. Tests first: P4.1, a `cards.test.ts` example on the `ghost-no-such-provider` shape, `parity.spec.ts`.
     - _Requirements: 04:2.15_
     - _Properties: P4.1_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - No spec 02 wording changed: the verdict, the score, the status word "Found", "0 points" and every `detail` stay as they were; the page adds one sentence under the reason's head. So the run did not stop.
+      - Red first: P4.1 failed on "one scoring rule sentence" (logged as a `pbt-failure` line at 2026-12-03T13:04:02Z by the pbt-failure-to-evidence script, run by hand), and the two new `cards.test.ts` examples failed (no `hard-rule` element, no `panel.hardRule`). The example runs on `ghost-deactivated`, whose fired hard reason is `npi_deactivated`; the parity test covers `ghost-no-such-provider` and `ghost-specialty-mismatch` on the built page.
+      - Built: `panel.hardRule` "On its own, this finding makes the listing a ghost. A ghost scores 90. The points of the other reasons found raise the score only when they add up to more than 90, up to 100. This listing's Ghost Score is {score}.", checked against `score.py` (`HARD_FLOOR = 90`, `min(100, max(HARD_FLOOR, soft))`) and 02:8.2. `reasonItem` draws `p[data-field="hard-rule"]` after the head of a reason with `kind` `hard` and status `fired`, filled with `result.score`. `first-screen.test.ts` (04:9.7) records its three numbers with 02:8.2 as their source. `copy_lint.py` on `page.json`: exit 0.
+      - Runs, one worker: tsc; `cards.test.ts` and `first-screen.test.ts`, 47 of 47; the spec 04 properties at the ci profile, 52 of 52; the build; `parity.spec.ts`, `copy-source.spec.ts`, `a11y.spec.ts` (390, 768 and 1440 px in both themes), `visual.spec.ts` and `states.spec.ts`, 66 of 66. No baseline changed: the card snapshots are taken with the reason panels closed.
+      - Bytes: the first screen is unchanged; the sentence is in `later.js` only.
 
 ## Traceability
 

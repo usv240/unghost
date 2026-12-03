@@ -166,8 +166,8 @@ const word = fc
   .map((parts) => parts.join(" "));
 
 // Labels, signals, statuses, sources, months, then the 14 card and panel entries, the two
-// epitaph entries (task 6.2) and the two announcement entries (task 9.1).
-const WORDS_NEEDED = LABELS.length + SIGNALS.length + STATUSES.length + SOURCES.length + 12 + 14 + 2 + 2;
+// epitaph entries (task 6.2), the two announcement entries (task 9.1) and the hard rule (task 17.2).
+const WORDS_NEEDED = LABELS.length + SIGNALS.length + STATUSES.length + SOURCES.length + 12 + 14 + 2 + 2 + 1;
 
 function template(words: string[], placeholder: string, i: number): string {
   // Even i: "<word> {p}"; odd i: "{p} <word>".
@@ -204,6 +204,7 @@ export const contentArb: fc.Arbitrary<UiContent> = fc
         points: template(t, "points", 7),
         sourceDate: template(t, "date", 6),
         noRecord: t[8] ?? "",
+        hardRule: template(t, "score", 18),
         origin: {
           replayFile: template(t, "file", 9),
           storedListing: t[10] ?? "",

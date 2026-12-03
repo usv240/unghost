@@ -115,6 +115,7 @@
     "points": "{points} points",
     "sourceDate": "Record version of {date}",
     "noRecord": "No record was used for this reason.",
+    "hardRule": "On its own, this finding makes the listing a ghost. A ghost scores 90. The points of the other reasons found raise the score only when they add up to more than 90, up to 100. This listing's Ghost Score is {score}.",
     "origin": {
       "replayFile": "from the recorded file {file}",
       "storedListing": "the listing as shown",

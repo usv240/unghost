@@ -42,7 +42,7 @@ const REPLAY_NOTE = "These NPPES replies are recorded synthetic data, checked as
 const HEX64 = /^[0-9a-f]{64}$/;
 
 interface RecordRef { key: string; sha256: string; locator: string | null }
-interface Reason { signal: string; status: string; points: number; source: string; detail: string; source_record_ref: RecordRef[] }
+interface Reason { signal: string; kind: "hard" | "soft"; status: string; points: number; source: string; detail: string; source_record_ref: RecordRef[] }
 interface CheckResult { check_id: string; label: string; score: number; reasons: Reason[]; notes: string[] }
 interface ManifestEntry { id: string; expected_label: string; expected_score: number; picks?: { npi: string; expected_label: string; expected_score: number }[] }
 interface Tapped { type: string; id: string; result: unknown; evidenceLines: string[] }
@@ -192,6 +192,13 @@ test.describe("parity with the command line", () => {
         const detail = shown.locator('[data-field="detail"]');
         await expect(detail, where).toHaveCount(1);
         expect(await detail.textContent(), where).toBe(reason.detail);
+        // 04:2.15 (task 17.2): a fired hard reason says why the score is what the command line gave.
+        const rule = shown.locator('[data-field="hard-rule"]');
+        if (reason.kind === "hard" && reason.status === "fired") {
+          await expect(rule, where).toHaveText(((pageContent.panel as Record<string, string>).hardRule!).replace("{score}", String(cli.score)));
+        } else {
+          await expect(rule, where).toHaveCount(0);
+        }
 
         const hashes = shown.locator("[data-evidence-hash]");
         await expect(hashes, where).toHaveCount(reason.source_record_ref.length);

@@ -321,3 +321,40 @@ describe("the directory says once that its listings are made up (04:8.15)", () =
     expect(statesJson.status.engineLoading).toBe("You can read the listings while the checker loads.");
   });
 });
+
+// Task 17.2 (04:2.15): a fired hard reason says why the score is what it is, from the scoring rule
+// of 02:8.2 (score.py), filled with the result's score; its points, status word and detail stay.
+describe("a hard finding says why the score is 90 (04:2.15)", () => {
+  const pageJson = readJson<{ panel: { hardRule: string; points: string } }>(join(contentDir, "page.json"));
+
+  test("ghost-deactivated: the fired hard reason carries the rule with the score, and no other reason does", () => {
+    const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
+    const result = readJson<CheckResult>(join(fixtures, "ghost-deactivated-result-synthetic.json"));
+    const listing = readJson<Record<string, unknown>>(join(demoDir, "listings", "ghost-deactivated-synthetic.json"));
+    const doc = newDoc();
+    const card = renderCard("ghost-deactivated", result, listing, site.ui, {}, doc);
+    doc.body.append(card);
+    const rows = Array.from(card.querySelectorAll<HTMLElement>("[data-reason-signal]"));
+    expect(rows).toHaveLength(10);
+    for (const [i, row] of rows.entries()) {
+      const reason = result.reasons[i]!;
+      const rule = row.querySelectorAll('[data-field="hard-rule"]');
+      if (reason.kind === "hard" && reason.status === "fired") {
+        expect(rule, reason.signal).toHaveLength(1);
+        expect(rule[0]!.textContent).toBe(pageJson.panel.hardRule.replace("{score}", "90"));
+        expect(row.querySelector('[data-field="points"]')?.textContent).toBe(pageJson.panel.points.replace("{points}", "0"));
+        expect(row.querySelector('[data-field="detail"]')?.textContent).toBe(reason.detail);
+      } else {
+        expect(rule, reason.signal).toHaveLength(0);
+      }
+    }
+  });
+
+  test("the rule's numbers are spec 02's: a ghost scores 90 and the score is capped at 100", () => {
+    const scorePy = readFileSync(join(checkDir, "score.py"), "utf8");
+    expect(scorePy).toMatch(/HARD_FLOOR = 90/);
+    expect(scorePy).toMatch(/min\(100, max\(HARD_FLOOR, soft\)\)/);
+    expect(pageJson.panel.hardRule).toContain("{score}");
+    expect(pageJson.panel.hardRule.match(/\d+/g)).toEqual(["90", "90", "100"]);
+  });
+});
