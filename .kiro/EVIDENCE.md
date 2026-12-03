@@ -199,3 +199,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T05:31:22Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14.3` | Task 14.3 done: How Kiro built this |
 | 2026-12-03T05:37:38Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14` | Task 14 done: Rules compliance in the root README (Needed for Dec 4) |
 | 2026-12-03T05:57:52Z | surface | `docs/agent-runs/auditor-2026-12-03.md` | Auditor agent run from the Kiro CLI on the Devpost draft at 15252ae: verdict BLOCK, 9 claims with no evidence and 23 stale; the draft was not edited. |
+| 2026-12-03T06:04:47Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 8 checked against design revision 10 by the spec-change hook, which fired on the save in the Kiro CLI: 21 added (04:21.1 to 04:21.9, 04:22.1 to 04:22.6, 04:23.1 to 04:23.6), 0 removed, 3 changed (04:9.8, 04:12.6 under P4.8, 04:15.6); design revision 11 covers them under the user's advance approval of Dec 3, 2026. |
+| 2026-12-03T06:08:15Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.0` | Task 15.0 done: Write requirements revision 8, design revision 11 and this task |

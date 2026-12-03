@@ -16,6 +16,7 @@ Spec 04, haunted-directory. Design for requirements revision 5.
 | 8 | Dec 1, 2026 | Tasks 6.2 to 6.4, the visual style and the signature moment ("What tasks 6.2 to 6.4 built"): the spec 04 token values with measured contrast, the type scale and layout, the card surface as `::before`, the fade queue, the figures, the theme toggle, and the two open questions | Approved Dec 1, 2026 by the user |
 | 9 | Dec 1, 2026 | For requirements revision 6, from the user's design review of task 6 ("Design review fixes"): card states that read at a glance, the card order, the actions row, the guide beside its card, two columns at 1440px, the Senate numbers at display size, a lighter dark surface, a 2px border in place of the 1px asked for (design-system.md), and the Linux snapshot job and skip. P4.3 reworded for 04:2.1; the 04:4.1 example row extended | Approved Dec 1, 2026 by the user |
 | 10 | Dec 2, 2026 | For requirements revision 7, from the user's design review round 2 (task 13, "Design review round 2"): the payoff line from `payoffLine` and its one announcement, the four stitched panels with CSS cross stitches, the Build_Panel as a story with `cutRow`, the section rhythm and the sticky first screen, the visual specs and the Linux baselines. P4.14 and P4.15 added; P4.1 to P4.13 unchanged | Approved in advance by the user, Dec 2, 2026, on four conditions: no verdict, score, reason text or ghost guide wording changes; the first screen stays within the 200,000-byte budget; axe stays at zero violations; no new network request beyond the page's own files |
+| 11 | Dec 3, 2026 | For requirements revision 8, from the user's round 3 review for first-time visitors and judges (task 15, "Round 3: first-time visitors and judges"): one Info_Button component on the toggletip pattern in `src/ui/infodot.ts`, its places and short `tip` texts from `content/glossary.json`, the "New here?" strip with its one session value, the principles table of 04:23.1, and properties P4.16 and P4.17 | Approved in advance by the user, Dec 3, 2026, on the four conditions of requirements revision 8 |
 
 Numbering rule, as in the requirements: a property number is never reused. Properties are numbered `P4.<n>` and each ends with a `Validates:` line citing `04:<req>.<criterion>`, per `testing.md`.
 
@@ -655,6 +656,100 @@ From the user's design review round 2 on Dec 2, 2026 (requirements revision 7). 
 - Sticky first screen (04:9.10). From 1200px wide, `main > .first-screen` is `position: sticky; top: 0; align-self: start`, inside a media query whose `min-height` is the first screen's measured height at 1200px wide plus 16px, recorded in task 13.4. A shorter window scrolls it with the page.
 - Visual specs (task 13.5). `visual.spec.ts` gains tests at 390, 768 and 1440px in both themes for the payoff block, the stitched strip and the Build_Panel: measured assertions (sizes, colours, the stitches' place, closed details, the sticky offset, the gaps) and screenshots of the payoff block and the stitched strip with the commit masked. The Build_Panel gets no screenshot, because its rows and commit change with every commit. The Linux baselines come from the `visual-baselines-linux` job and are committed, which ends the Linux skip of revision 9.
 
+### Round 3: first-time visitors and judges (revision 11, task 15)
+
+From the user's round 3 review on Dec 3, 2026 (requirements revision 8). The goal: a judge who has never heard of this project understands every part of the page without leaving it. The four conditions hold: no verdict, score, reason or legal wording changes; the byte budgets are kept (the first screen at most 200,000 bytes); axe stays at zero violations; the page makes no new request. Where this section and design-system.md disagree, this section follows the user's request and says so below.
+
+#### The Info_Button (requirement 21)
+
+One component, `src/ui/infodot.ts`, on the toggletip pattern:
+
+```html
+<span class="infodot-wrap">
+  <button type="button" class="infodot" data-infodot="ghost-score" aria-label="About Ghost Score"
+          aria-expanded="false" aria-controls="tip-3" aria-describedby="tip-3"><svg aria-hidden="true">...</svg></button>
+  <span class="infodot-tip" id="tip-3" hidden></span>
+</span>
+```
+
+- `infoDot(doc, id, term, words)` builds one wrap at run time; `infoDotHtml` in `scripts/landing.mjs` writes the same markup into `index.html` at build time (ids `tip-b<n>` there, `tip-<n>` at run time, so they never clash). A test compares the two (04:21.8).
+- `bindInfoDots(doc, tips, timers)` binds once, by event delegation on the document, so every Info_Button the page draws later (cards, panels, the paste box, the Build_Panel) works with no second binding. Open: `pointerenter` after 400 ms (at once while another popover is open), `focusin`, and `click` (which covers Enter, Space and a tap). Close: Escape closes all and keeps focus; a `pointerdown` outside the wrap; `focusout` when no pointer rests on the wrap; a `pointerleave` when the button does not hold focus and a click did not open it; a second click on a popover a click opened. Every open writes `aria-expanded="true"`, sets `data-open` on the wrap and fills the popover with the `tip` by `textContent`; every close does the reverse and empties it, so a closed popover holds no text and the text of the element around it is unchanged.
+- The popover has no live region role. It is named by the button's `aria-describedby`, and its text is written before focus handling ends, so a screen reader reads the button's name and the tip on focus; `aria-expanded` tells it the state. This keeps 04:14.3 and 04:14.11 (one polite live region) true.
+- Placement (04:21.5): `position: absolute; top: calc(100% + 4px); left: 0` of the wrap, which sits on the line after the explained text, so the popover opens below that line and never over the text the button follows. After opening, the component measures the popover and shifts it left or right so it keeps 8 px from each viewport edge; its width is at most `min(20rem, 100vw - 16px)`. A card that holds an open popover is raised above its neighbours (`.card:has(.infodot-wrap[data-open])`), because each card is its own stacking context.
+- Text (04:21.6, 04:21.7): each glossary entry gains `tip`, one or two sentences under 30 words. `content.mjs` fails the build on a longer or longer-than-two-sentence `tip`, on an id with no entry, and on a missing `button` template ("About {term}"). Only `term` and `tip` of the used entries reach `main.js`; `plain`, `why`, `technical` and `sources` stay in the repository for the glossary. The four first-screen dots of 04:9.8 now show their `tip`, not `plain` and `why`, so the first screen carries no tooltip text in `index.html`.
+- Deviation from design-system.md ("InfoDot"): it asks for `role="tooltip"` and, for a tap, a `role="dialog"` popover with plain, why and Learn more. The user asked for the toggletip pattern with one short text under 30 words, so the popover is one element for hover, focus and tap, with no role, and the longer `plain` and `why` stay in the glossary file.
+- Size (04:21.9): the 44 by 44 px button with the 16 px glyph and negative margins of task 5.4, unchanged.
+
+#### Info button places
+
+Build time, in `index.html`:
+
+| Glossary id | Place | After |
+|---|---|---|
+| `ghost-network`, `npi`, `nppes`, `in-network` | first screen statement | the term's first appearance (04:9.8) |
+| `synthetic-data` | the synthetic sentence | "synthetic demonstration data" |
+| `secret-shopper` | the citation under the two numbers | "secret shopper study" |
+| `check-directory` | the first screen | the "Check the directory" button |
+| `stitched` | "What is stitched together" | inside its `h2` |
+| `synthetic-stand-in` | each "Synthetic stand-in" badge | the badge |
+
+Run time, by `placeDots(root, ...)` in `src/ui/dot-places.ts`, called after each render and on every DOM change under `main` (a `MutationObserver`), idempotent because a place that already holds its button is skipped:
+
+| Glossary id | Selector | Placed |
+|---|---|---|
+| `demo-directory` | `#directory-heading` | inside, at the end |
+| `technical-view` | `[data-action="toggle-view"]` | after |
+| `label-ghost`, `label-likely-ghost`, `label-records-match`, `label-unknown` | `[data-field="label"] > strong`, by the text of the `.label-code` beside it | after |
+| `ghost-score` | `[data-field="score"]` | inside, at the end |
+| `deactivated` | `[data-field="epitaph"]` | inside, at the end |
+| `reasons-found` | `[data-field="fired-count"]` | inside, at the end |
+| `sha256` | the first `[data-evidence-hash] > .hash` of each reason panel | after |
+| `candidates` | `[data-field="candidates-prompt"]` | inside, at the end |
+| `at-least` | `[data-field="payoff-headline"]` | inside, after its text span |
+| `report` | `[data-action="copy-report"]` | after |
+| `paste` | `#paste-heading` | inside, at the end |
+| `how-built` | `#build-panel-heading` | inside, at the end |
+| `evidence-log` | the Build_Panel `h3` before `.evidence-rows` | inside, at the end |
+
+Left without a button, because the words next to them already explain them or they are everyday words: the h1, the two figures (their meaning sentence follows each), the four stitched panel names (each panel's first sentence says what it is), "Real", "Dark theme", "Show the reasons", "Skip", "Clear the pasted listing" and the progress sentences.
+
+The payoff headline's text moves into a child `span`, so `main.ts` rewrites only that span and the button stays.
+
+#### The Newcomer_Strip (requirement 22)
+
+- In `index.html`, inside the first screen after the synthetic sentence and before "Check the directory": `section.newcomer[data-newcomer]` with `h2` "New here?", an `ol` of the three steps and two buttons in one grid cell, `[data-action="newcomer-close"]` "Close these steps" and `[data-action="newcomer-show"]` "Show the three steps", the second `hidden`. Words in `first-screen.json` `newcomer`.
+- Closing sets `data-closed` on the section: the `ol` and the close button take `visibility: hidden`, so the box keeps its size and nothing below it moves (04:22.5), and the show button, in the same grid cell, is shown and takes focus. Opening reverses it.
+- `src/state/newcomer.ts` is the only code that touches `sessionStorage`: `readNewcomer(storage)` gives `closed` only for the stored value `closed`, and `writeNewcomer(storage, closed)` writes `unghost-newcomer` = `closed` or removes the key. A storage that throws reads as open and writes nothing. `prefs.ts` stays the only code that writes `localStorage`.
+- On load with the stored value the section is closed before the first paint `main.js` makes; the reserved box means even a late close moves nothing.
+- The two buttons are secondary (ink border, no fill), so "Check the directory" stays the one primary action.
+
+#### Bytes
+
+The first screen was 197,468 bytes (task 13.5). The new words are about 3,500 characters of tips and 450 of the strip, plus the component and its styles. Measured in task 15.6 and recorded there; if the total passes 200,000 bytes, the stylesheet is minified by the build (no rule or value changes) before any word is cut, and a word is cut only from a `tip`.
+
+#### Principles and the tests that check them (04:23.1)
+
+| Principle | Where the page meets it | Test |
+|---|---|---|
+| Nielsen 1, visibility of system status | "Loading the checker: {loaded} of {total} MB", "Checked {n} of 6 listings", "Checking this listing" on each card, the polite live region, the payoff line | `states.spec.ts` (04:8.2, 04:8.11, 04:8.5); `a11y.spec.ts` live region writes (04:14.3, 04:14.11) |
+| Nielsen 2, match between the system and the real world | plain labels with the code only in the Technical view, "at least", glossary tips in plain words | `copy_lint.py` in CI; `content.mjs` tip gate; P4.9; `principles.spec.ts` plain label before code |
+| Nielsen 3, user control and freedom | Skip and Go back on candidates, Clear the pasted listing, Close and Show the steps, Escape on popovers, retry controls | `candidates.test.ts`, `paste-box.test.ts`, P4.16, P4.17, `info.spec.ts` |
+| Nielsen 4, consistency and standards | one Info_Button component, one primary style, sentence case, verbs on buttons | `infodot-markup.test.ts` (04:21.8); `principles.spec.ts` one primary; `copy_lint.py` |
+| Nielsen 5, error prevention | the paste is validated before any check, real NPIs are refused, unavailable controls stay visible with their reason | P4.5; `paste.spec.ts`; `states.spec.ts` (04:8.9) |
+| Nielsen 6, recognition rather than recall | an Info_Button beside each unfamiliar word, the example listing in the paste box, labels as words | `info.spec.ts` (every place of the tables above holds its button); `paste-box.test.ts` |
+| Nielsen 7, flexibility and efficiency of use | the Technical view for experts, the skip link, keyboard use throughout | `technical-view.test.ts`; `a11y.spec.ts` keyboard test |
+| Nielsen 8, aesthetic and minimalist design | details closed on load, five type sizes at most, one idea per section | `visual.spec.ts` (five sizes, closed details) |
+| Nielsen 9, help users recognize, diagnose and recover from errors | paste errors with line and column, the engine failure naming the file, retry | P4.5; `engine-failure.spec.ts` |
+| Nielsen 10, help and documentation | Info_Buttons in context, the Newcomer_Strip, the ghost guide | P4.16, P4.17, P4.10; `info.spec.ts` |
+| WCAG 2.2, 2.5.8 target size (minimum) | every control at least 24 by 24 px, 44 px where 04:14.5 asks | `principles.spec.ts` (24 px for every control); `visual.spec.ts` (44 px) |
+| WCAG 2.2, 2.4.11 focus not obscured | the sticky first screen sits beside the cards, a popover closes when focus leaves it | `principles.spec.ts`: each focused control is in view and is the top element at a point of its box, at 390 and 1440 px |
+| WCAG 2.2, 1.4.3 contrast | tokens at 7:1 body and 4.5:1 notes in both themes | `a11y.spec.ts` axe `color-contrast` in every state and theme; `style-lint.test.ts` |
+| WCAG 2.2, 1.4.10 reflow | one column from 320 px | `principles.spec.ts`: no horizontal overflow and every control visible at 320 px |
+| One primary action per screen | "Check the directory" is the only accent fill | `principles.spec.ts`: exactly one `.primary` and one element with the accent background |
+| Plain language first, details on demand | the plain label first, reasons in a closed panel, raw values in the Technical view, off by default | `principles.spec.ts` (04:23.6); P4.9 |
+
+Not checked by a test: whether the tip wording is clear to a newcomer. Only a reading by a person can show that; the copy rules and the 30-word limit are what a test can hold.
+
 ## Security and privacy
 
 ### Content Security Policy and meta headers
@@ -824,6 +919,18 @@ For any sentence of up to 2,000 characters, with full stops, colons, question an
 
 **Validates: 04:19.5**
 
+### P4.16: An Info_Button opens and closes by the toggletip rules, and its text is only text
+
+For any one to three Info_Buttons with generated tips (markup characters, non-ASCII letters, up to 200 characters) and any sequence of up to 30 actions (pointer enter and leave, the 400 ms timer, focus and blur, click, Escape, a pointer press outside), after each action: `aria-expanded` is `"true"` exactly when the popover is not hidden; an open popover's text equals its tip and creates no element, and a closed one holds no text; focus or a click opens; Escape closes every popover and moves no focus; a press outside closes the popovers it is outside of; a second click closes a popover a click opened; a pointer enter opens after 400 ms, or at once while another popover is open. (Added in design revision 11.)
+
+**Validates: 04:21.2, 04:21.3, 04:21.4, 04:21.6**
+
+### P4.17: The strip's closed state is the only session value, and it follows the visitor
+
+For any stored session value (absent, `closed`, another string, or a storage that throws on read or write) and any sequence of up to 20 close and show actions, the strip reads as closed only when the stored value is `closed` or the last action closed it; every write is `setItem("unghost-newcomer", "closed")` on a close or `removeItem("unghost-newcomer")` on a show; no other key and no other value is ever written; and a throwing storage changes only what is remembered, not what the strip shows. (Added in design revision 11.)
+
+**Validates: 04:22.2, 04:22.3, 04:22.4, 04:12.6**
+
 ### Property reflection
 
 Removed before writing the final list: an earlier "adding a pasted card grows the card list" was subsumed by P4.3 (the card renders the result) and P4.5 (acceptance), and a separate "score 0 to 100" was subsumed by P4.3, which takes the score from the result unchanged. P4.1 and P4.3 were kept separate: P4.1 is about accessible text presence, P4.3 about faithfulness and card state. P4.7 and P4.8 were kept separate: one is about the report, the other about any action sequence. In design revision 2, P4.13 and the change to P4.1 were kept apart: P4.13 tests the pure classification against the rule, and P4.1 tests that whatever origin is found reaches the accessible text. 04:2.14 is validated by both, its classification by P4.13 and its sentence by P4.1. 04:2.9 stays an example, because it is a claim about the six committed demo results.
@@ -839,7 +946,7 @@ Removed before writing the final list: an earlier "adding a pasted card grows th
 
 ## Testing strategy
 
-Properties first, per `testing.md`: write the property test, watch it fail, then implement. The dual approach pairs the fifteen properties above (P4.14 and P4.15 added in revision 10) with example and integration tests for the parts a property cannot express.
+Properties first, per `testing.md`: write the property test, watch it fail, then implement. The dual approach pairs the seventeen properties above (P4.14 and P4.15 added in revision 10, P4.16 and P4.17 in revision 11) with example and integration tests for the parts a property cannot express.
 
 - Parity (requirement 3): a Playwright test runs each of the six demo listings in the built site in headless Chromium and compares the page result against `uv run unghost check ... --json` of the same demo command, byte for byte in canonical JSON (RFC 8785), and asserts label, score and every reason field equal the command line and the demo manifest's expected label and score (04:3.1, 04:3.2, 04:3.3). It runs both candidate picks before and after the spec 02 change (04:3.6). Every request to an origin other than the own origin fails the test (04:3.4). Under the build-time fallback it compares shipped results against fresh runs (04:1.17).
 - Accessibility: `@axe-core/playwright` runs on every page state in light and dark, failing on any violation of any impact (04:15.1). Visual regression of the listing card states in both themes, per `testing.md`.
@@ -904,6 +1011,13 @@ Every active criterion of requirements revision 4 is covered by a property above
 | 04:11.6, 04:11.7 | `first-screen.test.ts` and `visual.spec.ts` (revision 10): three `span.stitches` hidden from assistive technology, one in each seam; no text under body size and no muted text under 16px in the section; the closing line equals its content entry; screenshots in both themes at three widths | Fixed strip content and drawing |
 | 04:19.17 | `build-panel.test.ts` and `visual.spec.ts` (revision 10): the figures at the h1 size, one sentence each, the details element closed on load and holding the per-file list, the sources and the commit | Fixed layout |
 | 04:19.16 | Build scan: no repository URL under `apps/web/` outside `build.config.json` | One static scan |
+| 04:21.1, 04:21.5, 04:21.9, 04:9.8 | `info.spec.ts` (revision 11): every place of the "Info button places" tables holds exactly one button named "About {term}" after all six demo checks, an opened reason panel and a candidate prompt; each popover opens below its button, overlaps neither the button nor the node it follows, and stays 8 px inside the viewport at 320, 390, 768 and 1440 px; each button is 44 by 44 px | Places and layout measured in a browser |
+| 04:21.7 | `content.mjs` build gate and `infodot-markup.test.ts`: every tip is one or two sentences of fewer than 30 words, every place names an entry, `copy_lint.py` passes the glossary | A check of fixed content |
+| 04:21.8 | `infodot-markup.test.ts`: the build-time wraps in `index.html` and `infoDot()` give the same elements, attributes and order, ids aside | Two fixed writers |
+| 04:22.1, 04:22.5, 04:22.6 | `info.spec.ts`: the strip's heading and three steps above the action at 320, 390, 768 and 1440 px; closing and opening move no other element of the page by one pixel and record no layout shift; the strip's buttons are not `.primary` | Layout measured in a browser |
+| 04:15.6 (revision 8) | `privacy.spec.ts`: the run closes and reopens the strip, and the only writes allowed are the two `localStorage` choices and `sessionStorage` `unghost-newcomer` = `closed` and its removal | CI wiring |
+| 04:23.1 | The principles table above | A document |
+| 04:23.2, 04:23.3, 04:23.4, 04:23.5, 04:23.6 | `principles.spec.ts` (revision 11): every control at least 24 by 24 px; each focused control in view and on top at a point of its box at 390 and 1440 px; no overflow at 320 px; exactly one primary action; the plain label before the code, reasons closed and the Technical view off on load | Layout and focus measured in a browser |
 
 
 ## Open questions of revision 1, all closed in revision 2

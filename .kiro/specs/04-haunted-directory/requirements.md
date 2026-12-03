@@ -13,6 +13,7 @@ Spec 04, haunted-directory.
 | 5 | Nov 26, 2026 | From the user's decision 2 of Nov 26, 2026: 04:2.6 names the two other `source` values spec 02 emits, `state-licence` and `directory`, with the words already in `content/haunted-directory/sources.json` (04:2.6 changed) | Approved Nov 26, 2026 by the user |
 | 6 | Dec 1, 2026 | From the user's design review of task 6 (design revision 9): the exact spec 02 label value shows only in the Technical view (04:2.1 changed), and in the Simple view a state that the address already holds is not shown again on its own (04:4.1 changed). No criterion retired | Approved Dec 1, 2026 by the user (design review of task 6) |
 | 7 | Dec 2, 2026 | From the user's design review round 2 (task 13, design revision 10). The payoff line once every demo check has finished (04:8.14) and its one announcement (04:14.11). "What is stitched together" as four stitched panels, each with what it is, what it adds to a verdict and a "Real" or "Synthetic stand-in" badge, and one closing line (04:11.1, 04:11.2 changed; 04:11.6, 04:11.7 added). "How this was built" as a story: two display figures with one sentence each, the file breakdown in a closed details element, tidy evidence rows (04:19.5, 04:19.13 changed; 04:19.17 added). Equal section rhythm (04:14.12) and the first screen kept in view beside the directory on wide screens when it fits (04:9.10). No criterion retired | Approved in advance by the user, Dec 2, 2026, on four conditions: no verdict, score, reason text or ghost guide wording changes; the first screen stays within the 200,000-byte budget; axe stays at zero violations; no new network request beyond the page's own files |
+| 8 | Dec 3, 2026 | From the user's round 3 review for first-time visitors and judges (task 15, design revision 11). An Info_Button, one shared toggletip component, after every term, label, verdict name, figure, badge, section heading and control a newcomer might not know, each with a short text from `content/glossary.json` (requirement 21; 04:9.8 changed to it). A "New here?" strip of three steps above "Check the directory", which can be closed, stays closed for the browser session and moves nothing when it closes (requirement 22; 04:12.6 and 04:15.6 changed for its one session value). Established usability principles, each tied to a test in the design (requirement 23). No criterion retired | Approved in advance by the user, Dec 3, 2026, on the four conditions of revision 7: no verdict, score, reason or legal wording changes; byte budgets kept; axe at zero violations; no new network request |
 
 Numbering rule, as in spec 02: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired.
 
@@ -98,6 +99,8 @@ Plain word first, the technical term second, as `copy.md` asks.
 - **engine state**: one of `loading`, `ready`, `checking` and `failed`.
 - **page state**: one of the states listed in 04:8.1.
 - **live region**: an element that screen readers announce when its text changes (`aria-live`).
+- **Info_Button**: the small "i" button of requirement 21, after a term, label or control, that opens a short popover with the term's `tip` from `content/glossary.json`; the toggletip pattern. It replaces the InfoDot of revision 2. (Added in revision 8.)
+- **Newcomer_Strip**: the "New here?" region of requirement 22 on the first screen. (Added in revision 8.)
 
 ## Requirements
 
@@ -283,7 +286,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 5. THE first screen SHALL cite under the two numbers the source as "Senate Finance Committee, secret shopper study of 12 Medicare Advantage plans in 6 states, 120 calls, released at the committee hearing of May 3, 2023 (S.Hrg. 118-574)", with a link to the URL recorded in `docs/sources/senate-finance-2023-secret-shopper.md`. (Changed in revision 2: the date is given as the hearing date with its record.)
 6. THE first screen SHALL offer one primary action, "Check the directory", which starts the six checks by 04:8.11 or 04:8.12 and moves focus and the view to the Listing_Cards. (Changed in revision 2: the action starts the checks and is renamed from "Check the six demo listings".)
 7. THE Haunted_Directory SHALL show no world number other than those of 04:9.4, 04:9.5 and 04:10.4 unless its primary source is recorded in a file under `docs/sources/` or in a row of `.kiro/steering/legal.md` marked verified.
-8. THE first screen SHALL carry an InfoDot whose id exists in `content/glossary.json` on the first appearance of each of these terms: ghost network, NPI, federal provider registry (NPPES), in-network.
+8. THE first screen SHALL carry an Info_Button of requirement 21 whose id exists in `content/glossary.json` on the first appearance of each of these terms: ghost network, NPI, federal provider registry (NPPES), in-network. (Changed in revision 8: the InfoDot is the Info_Button of requirement 21, and it shows the entry's short `tip`.)
 9. THE Haunted_Directory SHALL leave the line "One therapist. Ten offices. Zero appointments." off every page state, because product.md's opening-line rule waits for a source recorded under `docs/sources/` and a decision record in `docs/decisions/`. (Changed in revision 2: the line is left off this page.)
 10. WHERE the viewport is at least 1200 px wide and at least as tall as the first screen, THE first screen SHALL stay in view beside the Listing_Cards while they scroll (`position: sticky`); WHERE the first screen is taller than the viewport, it SHALL scroll with the page. (Added in revision 7.)
 
@@ -335,7 +338,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 3. THE Haunted_Directory SHALL keep pasted text and every result in memory only, and SHALL write no result, listing or pasted text to `localStorage`, `sessionStorage`, IndexedDB, the Cache API, cookies or the Pyodide persistent file system.
 4. THE Haunted_Directory SHALL load no analytics, tracking, advertising or error-reporting script, and SHALL send no request other than GET requests for its own static files.
 5. THE Haunted_Directory SHALL keep listings and results out of the URL: no query string, fragment or history entry SHALL carry a listing, an NPI, a pasted text or a result.
-6. THE Haunted_Directory SHALL store only the visitor's theme and Simple or Technical choice (design-system.md), and SHALL store nothing else.
+6. THE Haunted_Directory SHALL store only the visitor's theme and Simple or Technical choice (design-system.md) in `localStorage`, and the one value of 04:22.4 in `sessionStorage`, and SHALL store nothing else. (Changed in revision 8: the session value of the "New here?" strip is added.)
 7. THE Haunted_Directory SHALL send `noindex` in a `<meta name="robots" content="noindex">` element on every page. (Changed in revision 2: GitHub Pages sends no `X-Robots-Tag`, as 04:13.3 records.)
 8. THE Haunted_Directory SHALL write nothing about a listing or a result to the browser console.
 9. THE Haunted_Directory SHALL send no request to a third-party origin: every HTML, script, style, font, image, WebAssembly and data file, Pyodide and its packages included, comes from the own origin. (Added in revision 2.)
@@ -382,7 +385,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 3. THE property test of 04:15.2 SHALL also assert that every generated string that contains markup characters appears in the rendered output as text and creates no element.
 4. THE Web_Build SHALL write the Vitest results as JUnit XML to `reports/junit/vitest.xml`, so that the `pbt-failure-to-evidence` hook reads them (testing.md).
 5. THE Web_Build SHALL run the parity test of requirement 3 and the accessibility check of 04:15.1 in the CI workflow `.github/workflows/ci.yml` or a workflow beside it, on every push and pull request.
-6. THE Web_Build SHALL run a test that fails when, during the six demo checks and one pasted check, the page writes to any storage of 04:12.3 other than the two choices of 04:12.6, or changes the URL.
+6. THE Web_Build SHALL run a test that fails when, during the six demo checks, one pasted check and closing and reopening the "New here?" strip, the page writes to any storage of 04:12.3 other than the choices of 04:12.6, or changes the URL. (Changed in revision 8: the strip's session value is allowed, and the test closes and reopens the strip.)
 7. THE Web_Build SHALL run a test that fails when, during page load, the six demo checks and one pasted check, the page sends any request to an origin other than the own origin.
 
 ### Requirement 16: Performance budget
@@ -475,6 +478,54 @@ Priority: scheduled last in spec 04, and the first part cut if time runs short.
 3. WHERE the Technical view is on, THE Reason_Panel SHALL show under that heading the sentence "These lines were kept in memory for this check and discarded with it. They are not the product evidence chain."
 4. WHERE the Technical view is off, THE Reason_Panel SHALL show no evidence line.
 5. THE Haunted_Directory SHALL keep the evidence lines in memory only, by 04:12.3, and SHALL remove them with their result.
+
+### Requirement 21: Info buttons for every word a newcomer might not know
+
+**User Story:** As a first-time visitor or a judge who has never heard of ghost networks, I want a small "i" button next to every term, label and control I might not know, so that I understand each part of the page without leaving it.
+
+Added in revision 8.
+
+#### Acceptance criteria
+
+1. THE Haunted_Directory SHALL place one Info_Button right after each place listed in the design's "Info button places" table: the terms, labels, verdict names, figures, badges, section headings and controls a newcomer might not know, on the first screen, the stitched panels, the directory, every Listing_Card and Reason_Panel, the candidate prompt, the payoff line, the report control, the paste box and the Build_Panel.
+2. THE Info_Button SHALL be a `button` element of type `button` whose accessible name is "About {term}", filled from the `button` template of `content/glossary.json` and the entry's `term`, with `aria-expanded` and `aria-controls` naming its popover, and with no `title` attribute.
+3. WHEN the pointer rests on an Info_Button for 400 ms, or at once while another popover is open, WHEN it receives keyboard focus, WHEN the visitor presses Enter or Space on it, or WHEN the visitor taps or clicks it, THE Info_Button SHALL open its popover and set `aria-expanded` to `true`.
+4. WHEN the visitor presses Escape, THE Haunted_Directory SHALL close every open popover and leave focus where it is; WHEN a pointer press lands outside an open Info_Button and its popover, or the Info_Button loses focus while no pointer rests on it, THE Haunted_Directory SHALL close that popover; WHEN the visitor taps or clicks an Info_Button whose popover a tap or click opened, THE Haunted_Directory SHALL close it.
+5. THE popover SHALL open below the line of its Info_Button, SHALL not overlap the element or text the Info_Button follows, and SHALL stay inside the viewport from 320 px wide up.
+6. THE popover SHALL hold, as text and only while it is open, the `tip` of the entry of `content/glossary.json` whose `id` the Info_Button carries, and the Info_Button SHALL name the popover in `aria-describedby`.
+7. EACH `tip` SHALL be plain words in one or two sentences of fewer than 30 words, SHALL pass `scripts/kiro/copy_lint.py`, and THE Web_Build SHALL fail when a `tip` breaks this or an Info_Button names an id with no entry.
+8. THE Haunted_Directory SHALL draw every Info_Button and its popover with one component in `apps/web/src/ui/infodot.ts`, and the Web_Build SHALL write the build-time Info_Buttons of `index.html` with the same markup.
+9. THE Info_Button SHALL be a target of at least 44 by 44 CSS pixels with the focus ring of 04:14.2, and SHALL not move the text it sits in.
+
+### Requirement 22: The "New here?" strip
+
+**User Story:** As a first-time visitor, I want three short steps above the main action that say what the page does, what to press and how to read the result, so that I can start without reading the whole page.
+
+Added in revision 8.
+
+#### Acceptance criteria
+
+1. THE first screen SHALL show, above "Check the directory", a region with the heading "New here?" and three numbered steps from `content/haunted-directory/first-screen.json`: what this page does, what to press, and how to read the result.
+2. THE region SHALL offer the control "Close these steps", and WHEN the visitor activates it, THE Haunted_Directory SHALL hide the three steps, show the control "Show the three steps" in its place, and move focus to it.
+3. WHEN the visitor activates "Show the three steps", THE Haunted_Directory SHALL show the three steps again, remove the value of 04:22.4, and move focus to "Close these steps".
+4. WHEN the region is closed, THE Haunted_Directory SHALL write the value `closed` under the key `unghost-newcomer` in `sessionStorage`, and WHEN the page loads with that value, THE Haunted_Directory SHALL show the region closed, so it stays closed for the browser session.
+5. THE region SHALL keep its size when it closes or opens, so that no other element of the page moves.
+6. THE region SHALL not be a primary action: "Check the directory" stays the first screen's one primary action (04:9.6).
+
+### Requirement 23: Established usability principles, checked by tests
+
+**User Story:** As a judge, I want the page to follow established usability and accessibility principles, with each one checked by a test where a test can express it, so that the design is intentional and not a claim.
+
+Added in revision 8.
+
+#### Acceptance criteria
+
+1. THE spec 04 design SHALL hold one table of the principles applied: Nielsen's ten usability heuristics, WCAG 2.2 AA (target size, focus not obscured, contrast, reflow at 320 px), one primary action per screen, and plain-language results first with details on demand; for each, where the page meets it and the test that checks it, or why no test can.
+2. THE Haunted_Directory SHALL give every interactive target at least 24 by 24 CSS pixels (WCAG 2.2, 2.5.8) and keep 04:14.5.
+3. WHEN any control receives keyboard focus, THE Haunted_Directory SHALL keep it at least partly in view and not covered by another element of the page (WCAG 2.2, 2.4.11).
+4. THE Haunted_Directory SHALL show no horizontal overflow and lose no content at 320 px wide (WCAG 2.2, 1.4.10).
+5. THE Haunted_Directory SHALL have exactly one primary action, "Check the directory", styled as the one accent fill.
+6. THE Listing_Card SHALL show the plain label before any technical value, with the reasons in a closed Reason_Panel and the raw values in the Technical view, which is off by default.
 
 ## Not in scope
 

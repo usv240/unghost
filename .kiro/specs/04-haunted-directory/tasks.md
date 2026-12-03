@@ -1065,6 +1065,37 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - One line each for specs, hooks, steering, the seven custom agents, MCP settings, property-based tests and `EVIDENCE.md`, and that the last stretch was driven from the Kiro CLI.
     - Notes, Dec 3, 2026 (UTC, Kiro CLI): "How Kiro built this" sits after "What the output means", so the README keeps the order proof, product, build story. Each line was checked against the folder it names: 3 spec folders, 8 hook files, 10 steering files, 7 agent files, the six servers of `mcp.json` with their enabled state, `properties/` and `.kiro/EVIDENCE.md`. `copy_lint.py` on README.md exit 0.
 
+- [ ] 15. Round 3: first-time visitors and judges (Needed for Dec 4)
+  - From the user's round 3 review of Dec 3, 2026: requirements revision 8 and design revision 11, approved in advance on the four conditions (no verdict, score, reason or legal wording changes; byte budgets kept; axe at zero violations; no new network request). If a change would break one, stop and report.
+  - Test first where a test can express it. Local runs only for the touched test files, with one worker, waiting while the machine has under 2 GB of commit headroom; the whole sets run in CI. A green ci run completes the task.
+  - [x] 15.0 Write requirements revision 8, design revision 11 and this task
+    - Requirements: 04:21.1 to 04:21.9, 04:22.1 to 04:22.6, 04:23.1 to 04:23.6 added; 04:9.8, 04:12.6, 04:15.6 changed. Design: "Round 3: first-time visitors and judges", the places tables, the principles table, P4.16, P4.17, rows in "Not property tested". The spec-change hook result logged with `evidence.py`.
+    - _Requirements: 04:21.1 to 04:21.9, 04:22.1 to 04:22.6, 04:23.1 to 04:23.6, 04:9.8, 04:12.6, 04:15.6_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI): the spec-change hook fired on each save of requirements.md in this Kiro CLI session (it reached the agent as a post-file-save instruction). Its comparison against design revision 10 found 21 added, 0 removed and 3 changed (04:9.8; 04:12.6, under P4.8; 04:15.6), logged with `evidence.py --kind spec` at 2026-12-03T06:04:47Z. Design revision 11 covers them under the advance approval. `copy_lint.py` on both files exit 0.
+  - [ ] 15.1 Write the failing tests
+    - `properties/04-haunted-directory/infodot.test.ts` (P4.16) and `newcomer.test.ts` (P4.17) over stubs that throw `NotImplemented`; `apps/web/test/infodot-markup.test.ts` (04:21.7, 04:21.8); `apps/web/e2e/info.spec.ts` (04:21.1, 04:21.5, 04:21.9, 04:9.8, 04:22.1, 04:22.5, 04:22.6); `apps/web/e2e/principles.spec.ts` (04:23.2 to 04:23.6); `privacy.spec.ts` closes and reopens the strip (04:15.6). Run red.
+    - _Requirements: 04:21.1 to 04:21.9, 04:22.1 to 04:22.6, 04:23.2 to 04:23.6, 04:15.6_
+    - _Properties: P4.16, P4.17_
+  - [ ] 15.2 The words
+    - `content/glossary.json`: the `button` template and a `tip` on every entry the places tables name, new entries with `plain`, `why`, `technical` and `sources` for each new term; `first-screen.json` `newcomer`. `content.mjs` checks them and passes only `term` and `tip` to `main.js`.
+    - _Requirements: 04:21.6, 04:21.7, 04:22.1_
+  - [ ] 15.3 The Info_Button and its places
+    - `src/ui/infodot.ts` (`infoDot`, `bindInfoDots`), `src/ui/dot-places.ts` (`placeDots`), `landing.mjs` build-time wraps, `main.ts` wiring and the payoff text span, `styles.css` placement and stacking.
+    - Done: 15.1's Info_Button tests pass.
+    - _Requirements: 04:21.1 to 04:21.9, 04:9.8_
+    - _Properties: P4.16_
+  - [ ] 15.4 The Newcomer_Strip
+    - `src/state/newcomer.ts`, the strip in `landing.mjs`, its two buttons in `main.ts`, `styles.css`; the sticky media query of 04:9.10 set again from the measured first screen height.
+    - Done: 15.1's strip and privacy tests pass.
+    - _Requirements: 04:22.1 to 04:22.6, 04:12.6, 04:15.6_
+    - _Properties: P4.17_
+  - [ ] 15.5 Principles, captures, budgets and baselines
+    - `principles.spec.ts` green; look at the changed states at 390, 768 and 1440 px in both themes; Windows and Linux visual baselines rewritten for the cards that gained buttons; the first screen measured against 200,000 bytes; axe clean.
+    - _Requirements: 04:23.1 to 04:23.6, 04:16.1, 04:15.1_
+  - [ ] 15.6 The judge audit
+    - Run the juror agent (`.kiro/agents/juror.md`) on the live site, the README and `.kiro/` against the five judging criteria and every submission requirement of the hackathon rules; save `docs/agent-runs/judge-audit-2026-12-03.md` with each criterion's score out of 5 and its reason, every place a judge could take points off, what was fixed and what is left; log one `surface` line.
+    - _Requirements: 04:23.1_
+
 ## Traceability
 
 Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
