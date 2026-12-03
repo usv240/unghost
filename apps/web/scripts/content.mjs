@@ -86,6 +86,7 @@ const PLACEHOLDERS = {
   "listing.lastUpdated": ["date"],
   "listing.accepting": ["accepting"],
   "card.score": ["score"],
+  "card.reportScore": ["score"],
   "card.firedCount.one": ["count"],
   "card.firedCount.other": ["count"],
   "card.epitaph.dated": ["date"],
@@ -550,6 +551,10 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       listing: { npi: s("listing.npi"), lastUpdated: s("listing.lastUpdated"), accepting: s("listing.accepting") },
       card: {
         score: s("card.score"),
+        // Task 16.5 (04:4.19, 04:4.20): the report keeps its own score words; the next step of a
+        // ghost or likely ghost card.
+        reportScore: s("card.reportScore"),
+        nextStep: s("card.nextStep"),
         firedCount: { one: s("card.firedCount.one"), other: s("card.firedCount.other") },
         showReasons: s("card.showReasons"),
         hideReasons: s("card.hideReasons"),
@@ -580,6 +585,8 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       themeToggle: s("themeToggle"),
       skipToCards: s("skipToCards"),
       cardsHeading: s("cardsHeading"),
+      // Task 16.5 (04:4.18): one sentence per label, in the order of 04:2.1, and the score's range.
+      legend: { GHOST: s("legend.GHOST"), LIKELY_GHOST: s("legend.LIKELY_GHOST"), RECORDS_MATCH: s("legend.RECORDS_MATCH"), UNKNOWN: s("legend.UNKNOWN"), score: s("legend.score") },
       progress: s("progress"),
       // 04:8.14 (task 13.1).
       payoff: { headline: s("payoff.headline"), part: s("payoff.part"), announce: s("payoff.announce") },

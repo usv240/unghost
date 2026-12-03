@@ -55,6 +55,12 @@ function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
+// Task 16.5 (04:4.19): the card shows the score with its words, "Ghost Score {score} of 100".
+const scoreWords = (score: number): string[] => {
+  const tpl = (JSON.parse(readFileSync(join(repoRoot, "content", "haunted-directory", "page.json"), "utf8")) as { card: { score: string } }).card.score;
+  return integersIn(tpl.replace("{score}", String(score)));
+};
+
 function integersIn(text: string): string[] {
   return text.match(/-?\d+/g) ?? [];
 }
@@ -158,7 +164,7 @@ test.describe("parity with the command line", () => {
       expect((await label.textContent()) ?? "").toMatch(new RegExp(`(^|[^A-Z_])${cli.label}([^A-Z_]|$)`));
       const score = card.locator('[data-field="score"]');
       await expect(score).toHaveCount(1);
-      expect(integersIn((await score.textContent()) ?? "")).toEqual([String(cli.score)]);
+      expect(integersIn((await score.textContent()) ?? "")).toEqual(scoreWords(cli.score));
 
       // Open the reason panel.
       const toggle = card.locator('[data-action="toggle-reasons"]');
@@ -251,7 +257,7 @@ test.describe("parity with the command line", () => {
       // On screen: the command line label and score, and the 04:5.4 sentence, chosen from the manifest.
       await expect(card).toHaveAttribute("data-picked-npi", npi);
       expect((await card.locator('[data-field="label"]').textContent()) ?? "").toMatch(new RegExp(`(^|[^A-Z_])${cli.label}([^A-Z_]|$)`));
-      expect(integersIn((await card.locator('[data-field="score"]').textContent()) ?? "")).toEqual([String(cli.score)]);
+      expect(integersIn((await card.locator('[data-field="score"]').textContent()) ?? "")).toEqual(scoreWords(cli.score));
       // After the spec 02 change both lookups are recorded (02:13.24), so the 04:5.3 sentence shows,
       // and the result is the demo manifest's pick (task 7.6, 04:5.8).
       await expect(card.locator('[data-field="pick-outcome"]')).toHaveText(words.picked!.replace("{npi}", npi));

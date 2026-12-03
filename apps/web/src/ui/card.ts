@@ -291,7 +291,16 @@ export function renderCard(
   if (state === "ghost") card.append(ghostShape(doc));
   card.append(verdict, "\n");
   if (inscription) card.append(inscription, "\n");
-  card.append(listingBlock(doc, listing, content), "\n", findings, "\n", actions, "\n", drawnPanel);
+  card.append(listingBlock(doc, listing, content), "\n", findings, "\n");
+  // Task 16.5 (04:4.20): one next step on a ghost or likely ghost card, after the reasons found
+  // and before the actions.
+  if ((result.label === "GHOST" || result.label === "LIKELY_GHOST") && content.card.nextStep) {
+    const next = el(doc, "p", content.card.nextStep);
+    next.className = "next-step";
+    next.setAttribute("data-field", "next-step");
+    card.append(next, "\n");
+  }
+  card.append(actions, "\n", drawnPanel);
   return card;
 }
 

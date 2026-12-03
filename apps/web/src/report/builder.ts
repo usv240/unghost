@@ -97,7 +97,8 @@ export function buildReport(result: CheckResult, content: ReportContent, replayH
   const blocks: string[][] = [
     [report.sampleMarker],
     listingLines(result.listing, ui),
-    [ui.labels[result.label] ?? result.label, fill(ui.card.score, { score: String(result.score) })],
+    // Task 16.5 (04:4.19): the report keeps "Ghost Score {score}", so its text does not change.
+    [ui.labels[result.label] ?? result.label, fill(ui.card.reportScore ?? ui.card.score, { score: String(result.score) })],
     ...result.reasons.filter((r) => r.status === "fired").map((r) => reasonLines(r, result, ui, replayHashes)),
     [report.legalSentence],
     [report.disclaimer],

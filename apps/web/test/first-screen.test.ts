@@ -74,6 +74,10 @@ const NOT_WORLD_NUMBERS: { phrases: string[]; why: string; source: string; evide
   { phrases: ["SHA-256"], why: "the name of the hash algorithm", source: ".kiro/steering/data-rules.md", evidence: ["SHA-256"] },
   { phrases: ["0 to 100"], why: "the range of the Ghost Score (task 15.2, its Info_Button)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["Ghost Score from 0 to 100"] },
   { phrases: ["50 points"], why: "the checker's LIKELY_GHOST threshold (task 15.2, its Info_Button)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["label `LIKELY_GHOST` when that sum is at least 50"] },
+  // Task 16.5 (04:4.18, 04:4.19): the legend's range and thresholds, and the score's top.
+  { phrases: ["of 100"], why: "the top of the Ghost Score (04:4.19)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["capped at 100"] },
+  { phrases: ["90 or more"], why: "the checker's GHOST floor for a hard signal (02:8.2)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["`max(90, soft sum)`"] },
+  { phrases: ["50 or more"], why: "the checker's LIKELY_GHOST threshold (02:8.3)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["when that sum is at least 50"] },
 ];
 
 // Never shown on the page (its own "about" says so).

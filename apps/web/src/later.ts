@@ -45,6 +45,7 @@ import { createFadeQueue } from "./ui/fade.js";
 import { payoffAnnouncement } from "./ui/payoff.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { placeDots } from "./ui/dot-places.js";
+import { renderLegend } from "./ui/legend.js";
 import { fillLater, placeLater } from "./ui/later-sections.js";
 import type { Handoff } from "./handoff.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
@@ -258,6 +259,8 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
   cardsList.className = "cards";
   section.append(heading);
   if (existing === null) section.append(button);
+  // Task 16.5 (04:4.18): the legend of the four labels and the score's range, under the heading.
+  if (page.legend) section.append(renderLegend(page.legend, ui.labels, document));
   section.append(status, payoffEl, failure, guideSlot, cardsList);
   if (!section.isConnected) {
     if (firstScreen) firstScreen.after(section);

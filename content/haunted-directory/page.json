@@ -5,6 +5,13 @@
   "themeToggle": "Dark theme",
   "skipToCards": "Skip to the directory",
   "cardsHeading": "The demo directory",
+  "legend": {
+    "GHOST": "The records say this listing is wrong.",
+    "LIKELY_GHOST": "Several small things do not add up.",
+    "RECORDS_MATCH": "The records agree with this listing. Records cannot show that the office answers.",
+    "UNKNOWN": "The records could not settle this listing.",
+    "score": "The Ghost Score runs from 0 to 100. One record that shows a listing is wrong makes it a ghost at 90 or more; smaller mismatches that add up to 50 or more make it a likely ghost."
+  },
   "progress": "Checked {n} of {total} listings",
   "payoff": {
     "headline": "At least {count} of {total} listings look like ghosts",
@@ -21,7 +28,9 @@
     "accepting": "New patients, as listed: {accepting}"
   },
   "card": {
-    "score": "Ghost Score {score}",
+    "score": "Ghost Score {score} of 100",
+    "reportScore": "Ghost Score {score}",
+    "nextStep": "For a listing like this outside the demo: skip it when you call, and report it to your insurer or your state's Department of Insurance consumer help line.",
     "firedCount": {
       "one": "{count} reason found",
       "other": "{count} reasons found"

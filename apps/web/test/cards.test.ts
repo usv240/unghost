@@ -231,3 +231,61 @@ describe("the tombstone's carved date (04:4.13)", () => {
     );
   });
 });
+
+// Task 16.5 (04:4.18, 04:4.19, 04:4.20, requirements revision 9). Contract: renderLegend of
+// src/ui/legend.ts gives div.legend[data-field="legend"] holding a dl with one dt (the plain label of labels.json)
+// and one dd (page.json legend.<LABEL>) per label in the order Ghost, Likely ghost, Records match,
+// Unknown, and after the dl p.legend-score with legend.score; a verdict card shows "Ghost Score {score} of 100"
+// (page.json card.score) and, on GHOST and LIKELY_GHOST cards only, p.next-step[data-field="next-step"]
+// with card.nextStep after .findings and before .card-actions. The report keeps "Ghost Score {score}"
+// (card.reportScore).
+describe("every verdict explains itself (04:4.18 to 04:4.20)", () => {
+  const pageJson = readJson<{ legend: Record<string, string>; card: { score: string; nextStep: string; reportScore: string } }>(join(contentDir, "page.json"));
+  const ORDER = ["GHOST", "LIKELY_GHOST", "RECORDS_MATCH", "UNKNOWN"] as const;
+
+  test("the legend names the four labels in order, each with its sentence, then the score's range", async () => {
+    const { renderLegend } = await import("../src/ui/legend.ts");
+    const doc = newDoc();
+    const legend = renderLegend(site.page.legend!, site.ui.labels, doc);
+    expect(legend.querySelectorAll("dl")).toHaveLength(1);
+    expect(legend.getAttribute("data-field")).toBe("legend");
+    expect(Array.from(legend.querySelectorAll("dt")).map((d) => d.textContent)).toEqual(ORDER.map((l) => site.ui.labels[l]));
+    expect(Array.from(legend.querySelectorAll("dd")).map((d) => d.textContent)).toEqual(ORDER.map((l) => pageJson.legend[l]));
+    expect(legend.querySelector(".legend-score")?.textContent).toBe(pageJson.legend.score);
+    // The two thresholds are spec 02's (02:8.2, 02:8.3) and the range is 0 to 100.
+    const scorePy = readFileSync(join(checkDir, "score.py"), "utf8");
+    expect(scorePy).toMatch(/HARD_FLOOR = 90/);
+    expect(scorePy).toMatch(/LIKELY_GHOST_MIN = 50/);
+    for (const w of ["0 to 100", "90 or more", "50 or more"]) expect(pageJson.legend.score).toContain(w);
+  });
+
+  const fired = (label: CheckResult["label"], listing: Record<string, unknown>): CheckResult => {
+    const base = syntheticResult(listing);
+    return { ...base, label, score: label === "GHOST" ? 90 : label === "LIKELY_GHOST" ? 55 : 0 };
+  };
+
+  for (const label of ORDER) {
+    test(`${label}: the score reads "of 100", and a next step shows only on a ghost or likely ghost card`, () => {
+      const listing = readJson<Record<string, unknown>>(join(demoDir, "listings", "records-match-synthetic.json"));
+      const doc = newDoc();
+      const result = fired(label, listing);
+      const card = renderCard("x", result, listing, site.ui, {}, doc);
+      expect(pageJson.card.score).toBe("Ghost Score {score} of 100");
+      expect(card.querySelector('[data-field="score"]')?.textContent).toBe(`Ghost Score ${result.score} of 100`);
+      const next = card.querySelectorAll('[data-field="next-step"]');
+      if (label === "GHOST" || label === "LIKELY_GHOST") {
+        expect(next).toHaveLength(1);
+        expect(next[0]!.textContent).toBe(pageJson.card.nextStep);
+        expect(next[0]!.previousElementSibling?.classList.contains("findings"), "after the reasons found").toBe(true);
+        expect(next[0]!.nextElementSibling?.classList.contains("card-actions"), "before the actions").toBe(true);
+      } else {
+        expect(next).toHaveLength(0);
+      }
+    });
+  }
+
+  test("the report keeps its own score words, so the report text does not change", () => {
+    expect(pageJson.card.reportScore).toBe("Ghost Score {score}");
+    expect(site.ui.card.reportScore).toBe("Ghost Score {score}");
+  });
+});

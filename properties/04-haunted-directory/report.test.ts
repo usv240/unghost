@@ -91,7 +91,7 @@ test(`P4.6 | Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7 | The report
         expect(report, `listing field ${field}`).toContain(shownListingValue(field, value, ui.months));
       }
       expect(report, "plain label").toContain(ui.labels[result.label]);
-      expect(report, "score").toContain(fill(ui.card.score, { score: String(result.score) }));
+      expect(report, "score").toContain(fill(ui.card.reportScore ?? ui.card.score, { score: String(result.score) }));
 
       // 04:10.3: each fired reason's plain name, detail, source, date and evidence hashes.
       for (const reason of result.reasons.filter((r) => r.status === "fired")) {

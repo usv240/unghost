@@ -8,6 +8,9 @@ import type { DotWords } from "./infodot.js";
 import type { PayoffWords } from "./payoff.js";
 
 export type Label = CheckResult["label"];
+
+// page.json "legend" (task 16.5, 04:4.18): one sentence per label and the score's range.
+export type LegendWords = Readonly<Record<Label, string>> & { readonly score: string };
 export type Source = Reason["source"];
 
 // The twelve month abbreviations of the UI date form, January first.
@@ -57,6 +60,10 @@ export interface UiContent {
   // page.json "card".
   readonly card: {
     readonly score: string;                                         // "{score}"
+    // Task 16.5 (04:4.19, 04:4.20). Optional in the type for the same reason as `listing`; the
+    // build loader requires both. The report uses `reportScore` ("{score}"), or `score` without it.
+    readonly reportScore?: string;
+    readonly nextStep?: string;
     readonly firedCount: { readonly one: string; readonly other: string }; // "{count}"
     readonly showReasons: string;
     readonly hideReasons: string;
@@ -94,6 +101,9 @@ export interface PageContent {
   readonly themeToggle: string;   // the header button, pressed when the dark theme is on (task 6.3)
   readonly skipToCards: string;   // the skip link, the first focusable element (task 9.3, 04:14.2)
   readonly cardsHeading: string;
+  // Task 16.5 (04:4.18): the legend under "The demo directory". Optional for the render
+  // properties; the build loader requires it.
+  readonly legend?: LegendWords;
   readonly progress: string;      // "{n}", "{total}" (04:8.11)
   readonly payoff: PayoffWords;   // the payoff line (04:8.14, task 13.1)
   readonly notChecked: string;    // 04:8.3
