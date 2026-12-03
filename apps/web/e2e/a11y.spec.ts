@@ -159,7 +159,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     await page.getByRole("button", { name: page04.checkDirectory, exact: true }).press("Enter");
     for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
     // Every focusable control, in document order, is reached by Tab in that order.
-    const expected = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("a[href], button, textarea, input, select, [tabindex]:not([tabindex='-1'])")]
+    const expected = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("a[href], button, summary, textarea, input, select, [tabindex]:not([tabindex='-1'])")]
       .filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert]")).length);
     // Start from the top of the document: a blur alone leaves the sequential focus point at the
     // last control, so Tab would start after it and wrap.
@@ -176,7 +176,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     for (let i = 0; i < expected + 5; i++) {
       await page.keyboard.press("Tab");
       const at = await page.evaluate(() => {
-        const all = [...document.querySelectorAll<HTMLElement>("a[href], button, textarea, input, select, [tabindex]:not([tabindex='-1'])")]
+        const all = [...document.querySelectorAll<HTMLElement>("a[href], button, summary, textarea, input, select, [tabindex]:not([tabindex='-1'])")]
           .filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert]"));
         return all.indexOf(document.activeElement as HTMLElement);
       });

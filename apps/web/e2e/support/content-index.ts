@@ -23,7 +23,9 @@
 //         object as JSON), or of a demo listing, or the exit code or error class of 04:8.7, or the
 //         file of the worker's "failed" message of 04:8.6;
 //       "build" when it equals a value of build-info.json, build-evidence.json or
-//         replay-hashes.json (keys of replay-hashes.json included, being file names);
+//         replay-hashes.json (keys of replay-hashes.json included, being file names), or one of the
+//         two parts of such a value split at its first full stop, question mark, exclamation mark or
+//         colon followed by a space, as the Build_Panel shows a long evidence row (04:19.5, task 13.3);
 //       "content" also when it is a run of such texts with nothing between them but spaces, as
 //         the textContent of a live region (read whole by the test) is;
 //       null otherwise.
@@ -244,6 +246,11 @@ function prepare(index: ContentIndex, sources: TextSources): Prepared {
   const buildFills = new Set<string>();
   const buildJson = new Set<string>();
   for (const b of sources.buildFiles) addValues(b, buildFills, buildJson, index.months);
+  for (const s of [...buildFills]) {
+    const m = /[.?!:](?=\s)/.exec(s);
+    if (m === null) continue;
+    for (const part of [s.slice(0, m.index + 1), s.slice(m.index + 1)].map(collapse)) if (part !== "") buildFills.add(part);
+  }
   const build = new Set([...buildFills, ...buildJson]);
 
   // A placeholder takes a value of the sources, a content entry with no placeholder, or a number.
