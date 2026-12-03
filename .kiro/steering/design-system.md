@@ -26,7 +26,7 @@ Ghosts fade one by one as the checks complete: 400ms, `--ease-in-out`, opacity p
 
 ## Tokens
 
-Components reference tokens only, never raw values. Both themes are first class: `prefers-color-scheme` by default, a visible header toggle, the choice stored per visitor, `data-theme` on `html`.
+Components reference tokens only, never raw values. Both themes are first class: light on every first visit, whatever the system setting; dark through the visible header toggle, stored per visitor; `data-theme` on `html`.
 
 | Token | Dark | Light | Note |
 |---|---|---|---|

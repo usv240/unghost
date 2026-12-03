@@ -9,6 +9,7 @@ Generated from `requirements.md` (revision 3) and `design.md` (revision 2), both
 | 1 | Nov 26, 2026 | First task list: 12 top-level tasks in the order the user gave, a cut line for Dec 4, traceability for every active criterion and P4.1 to P4.13 | Superseded by revision 2 |
 | 2 | Nov 26, 2026 | The eight questions of revision 1 answered (see "Answers from the user, Nov 26, 2026"): `.taste-skill/` added in 2.1 and the design sentence corrected in 1.4; 04:19.7 as changed in requirements revision 4 built and tested in 8.1 and 8.2; the copy-source test of the new 04:7.11 in 5.1; the parity test's `Worker` wrap stated in 2.6; `lighthouse` added in 10.3 and recorded in 1.4; a spec 02 task added by the new 7.3; `scripts/web/build_evidence.py` named in 1.4; no approval stop for the spike's design revision or the font values. Change A: execution order 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12, every task but 12 needed for Dec 4. Task 7's subtasks 7.3 to 7.6 renumbered 7.4 to 7.7 | Approved Nov 26, 2026 by the user |
 | 3 | Dec 2, 2026 | Task 13 (design review round 2, for requirements revision 7 and design revision 10) and task 14 (rules compliance in the root README) added, both needed for Dec 4; their traceability rows and waves added. Tasks 1 to 12 unchanged | Approved in advance by the user, Dec 2, 2026, on the four conditions of requirements revision 7 |
+| 4 | Dec 3, 2026 | Task 16 (design review round 3, for requirements revision 9 and design revision 12) added: 16.0 to 16.6 needed for Dec 4, 16.7 to 16.11 after Dec 4 if time runs out; their traceability rows and the cut line. The prompt called it task 15; task 15 was already the Info_Button run's, which wrote no tasks revision row, so this is task 16 in tasks revision 4. Tasks 1 to 15 unchanged | Approved in advance by the user, Dec 3, 2026, on the six conditions of requirements revision 9 |
 
 ## How to work through it
 
@@ -31,6 +32,8 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
 |---|---|---|---|
 | 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7 | Needed for Dec 4 | none | |
 | 12 | After Dec 4 if time runs out; the first part cut (requirement 20) | 04:20.1, 04:20.2, 04:20.3, 04:20.5 (04:20.4 holds trivially) | The Technical view of task 3.5 shows its fields with no evidence lines. |
+| 16.0 to 16.6 | Needed for Dec 4, each only if it fits the 200,000-byte first screen (04:16.1) | the criteria of a subtask the budget stops, listed under task 16 | The page as task 15 left it for that part |
+| 16.7 to 16.11 | After Dec 4 if time runs out; each stands alone | 04:10.1, 04:10.2, 04:10.8, 04:10.9 as changed (16.7); 04:6.11 (16.8); 04:25.1 to 04:25.4 (16.10); 04:24.5 to 04:24.7 (16.11) | The card's "Copy the report for this listing", the JSON paste box, no footer and no `--report` |
 
 ## Tasks
 
@@ -1123,6 +1126,45 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - _Requirements: 04:23.1_
     - Notes, Dec 3, 2026 (UTC, Kiro CLI): the juror ran twice as a sub-agent: before 15.5 was deployed (13 of 25) and at e8ef6cf (14 of 25: impact 2, implementation 3, design 4, innovation 3, presentation 2). Fixed inside the four conditions: round 3 deployed, the stale README, `.kiro/README.md` and `docs/status.md` lines, the juror row made true by the report itself. Left, with reasons in the report: the demo video and the Devpost draft (outside the repository), agent runs that need the user or real data, Crew, Powers and MCP, real users. One `surface` line logged with `evidence.py`.
 
+- [ ] 16. Design review round 3 (Needed for Dec 4)
+  - From the user's design review round 3 of Dec 3, 2026 (`submission/design-review-unghost.md`, outside the repository). The prompt numbered it task 15; the Info_Button run had already used task 15, requirements revision 8, design revision 11 and requirements 21 to 23, so this is task 16, requirements revision 9, design revision 12, tasks revision 4, and requirements 24 (A real listing) and 25 (The close). Subtask 15.n of the prompt is 16.n here.
+  - Approved in advance by the user, Dec 3, 2026, on six conditions: no verdict, score, label, reason, report or legal wording changes (the report text stays byte for byte the same); the first screen at most 200,000 bytes (04:16.1, measured as in task 13.5), with no font subset and no lazily loaded file; axe at zero violations in every state, both themes and at 390, 768 and 1440 px; no new network request; the copy rules; synthetic data only. If a subtask would break one, it is not built, and its measured numbers are recorded here.
+  - Test first, one subtask one commit, local runs only for the touched test files with one worker; the whole sets run in CI. A green ci run on the last commit completes the task.
+  - [ ] 16.0 Write requirements revision 9, design revision 12 and this task, and fix the axe miss at 390 and 768 px
+    - Requirements: 04:9.1, 04:9.2, 04:9.10, 04:10.1, 04:10.2, 04:10.8, 04:10.9, 04:15.1 changed; 04:4.18 to 04:4.20, 04:6.11, 04:8.15, 04:9.11, 04:9.12, 04:12.10, requirements 24 and 25 added. Design: "Design review round 3", P4.7 and P4.8 changed, rows in "Not property tested". design-system.md "Tokens": light on every first visit.
+    - Then, its own commit: `a11y.spec.ts` runs its axe states at 390 by 844, 768 by 1024 and 1440 by 900 in both themes (red on `scrollable-region-focusable` at `.paste-example pre`), and `.paste-example pre` wraps instead of scrolling.
+    - _Requirements: 04:15.1 and every criterion named above_
+  - [ ] 16.1 Check a real listing
+    - `content/haunted-directory/real-listing.json`, checked by `content.mjs`; the static section from `landing.mjs` after the top row; `main.ts` puts the paste box before it; its styles. Tests first: `first-screen.test.ts`, `copy-source.spec.ts`, `privacy.spec.ts`.
+    - _Requirements: 04:24.1 to 04:24.4_
+  - [ ] 16.2 The opening never covers the lower sections
+    - Test first, `visual.spec.ts`: at 1440 by 900 and 1920 by 1080, after the six checks, each of the paste heading, the paste text area, the real listing heading, the stitched heading and the Build_Panel heading scrolled to 120 px from the top does not intersect the first screen. The `div.top-row` of task 15.5 is the wrapper; the sticky `min-height` is measured again after 16.3.
+    - _Requirements: 04:9.10_
+  - [ ] 16.3 Open on the person, then the product answer
+    - `page.json` `h1`, `first-screen.json` story, answer lead, statement, privacy and numbers lead; `landing.mjs` order; styles. Tests first: `first-screen.test.ts`, `first-screen.spec.ts` (viewport at 390 by 844, 768 by 1024, 1440 by 900), `copy-source.spec.ts`.
+    - _Requirements: 04:9.1, 04:9.2, 04:9.11, 04:9.12_
+  - [ ] 16.4 Light on every first visit
+    - Both `prefers-color-scheme` blocks removed; `stored.theme ?? "light"`; a stored choice applied before first paint; dark e2e tests seed `unghost-theme`. Tests first: `style-lint.test.ts`, P4.8, `visual.spec.ts`.
+    - _Requirements: 04:12.10_
+    - _Properties: P4.8_
+  - [ ] 16.5 Every verdict explains itself
+    - The legend, "Ghost Score {score} of 100" (the report keeps its words), the next step on Ghost and Likely ghost cards. Tests first: `cards.test.ts`, `states.test.ts`, `copy-source.spec.ts`, the report parity check.
+    - _Requirements: 04:4.18, 04:4.19, 04:4.20_
+  - [ ] 16.6 The directory says once that its listings are made up
+    - The demo note with the shared synthetic badge; the shorter loading status. Tests first: `states.test.ts`, `copy-source.spec.ts`.
+    - _Requirements: 04:8.15_
+  - [ ] 16.7 The report opens in the card (After Dec 4 if time runs out)
+    - _Requirements: 04:10.1, 04:10.2, 04:10.8, 04:10.9_
+    - _Properties: P4.7_
+  - [ ] 16.8 A plain form for "Check a listing of your own" (After Dec 4 if time runs out)
+    - _Requirements: 04:6.11_
+  - [ ] 16.9 Stitches, headstone, decoration and toggle state (After Dec 4 if time runs out)
+    - _Requirements: 04:11.6, 04:14.8, 04:23.1 (styles only)_
+  - [ ] 16.10 Motion feedback and the close (After Dec 4 if time runs out)
+    - _Requirements: 04:25.1 to 04:25.4_
+  - [ ] 16.11 A report from the command line (After Dec 4 if time runs out)
+    - _Requirements: 04:24.5 to 04:24.7_
+
 ## Traceability
 
 Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
@@ -1220,6 +1262,17 @@ Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to 
 | 04:11.1, 04:11.2 (changed in revision 7), 04:11.6, 04:11.7 (added) | 13.0, 13.2, 13.5 |
 | 04:19.5, 04:19.13 (changed in revision 7), 04:19.17 (added) | 13.0, 13.3, 13.5 |
 | 04:9.10, 04:14.12 (added in revision 7) | 13.0, 13.4, 13.5 |
+| 04:15.1 (changed in revision 9) | 16.0 |
+| 04:24.1 to 04:24.4 (added in revision 9) | 16.0, 16.1 |
+| 04:9.10 (changed in revision 9) | 16.0, 16.2 |
+| 04:9.1, 04:9.2 (changed in revision 9), 04:9.11, 04:9.12 (added) | 16.0, 16.3 |
+| 04:12.10 (added in revision 9) | 16.0, 16.4 |
+| 04:4.18, 04:4.19, 04:4.20 (added in revision 9) | 16.0, 16.5 |
+| 04:8.15 (added in revision 9) | 16.0, 16.6 |
+| 04:10.1, 04:10.2, 04:10.8, 04:10.9 (changed in revision 9) | 16.0, 16.7 |
+| 04:6.11 (added in revision 9) | 16.0, 16.8 |
+| 04:25.1 to 04:25.4 (added in revision 9) | 16.0, 16.10 |
+| 04:24.5 to 04:24.7 (added in revision 9) | 16.0, 16.11 |
 
 | Property | Test written | Made to pass |
 |---|---|---|
@@ -1236,6 +1289,8 @@ Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to 
 | P4.13 | 2.7 | 2.8 |
 | P4.14 | 13.1 | 13.1 |
 | P4.15 | 13.3 | 13.3 |
+| P4.8 (changed in design revision 12) | 16.4 | 16.4 |
+| P4.7 (the text area of the report panel, design revision 12) | 16.7 | 16.7 |
 
 Gaps: none. Every active criterion and every property maps to at least one subtask. 04:1.14 to 04:1.17 and 04:11.5 map only to the stop rule of 1.4, because the user's rule is that no fallback code is written before an approved decision record.
 

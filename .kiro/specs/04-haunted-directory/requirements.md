@@ -14,6 +14,7 @@ Spec 04, haunted-directory.
 | 6 | Dec 1, 2026 | From the user's design review of task 6 (design revision 9): the exact spec 02 label value shows only in the Technical view (04:2.1 changed), and in the Simple view a state that the address already holds is not shown again on its own (04:4.1 changed). No criterion retired | Approved Dec 1, 2026 by the user (design review of task 6) |
 | 7 | Dec 2, 2026 | From the user's design review round 2 (task 13, design revision 10). The payoff line once every demo check has finished (04:8.14) and its one announcement (04:14.11). "What is stitched together" as four stitched panels, each with what it is, what it adds to a verdict and a "Real" or "Synthetic stand-in" badge, and one closing line (04:11.1, 04:11.2 changed; 04:11.6, 04:11.7 added). "How this was built" as a story: two display figures with one sentence each, the file breakdown in a closed details element, tidy evidence rows (04:19.5, 04:19.13 changed; 04:19.17 added). Equal section rhythm (04:14.12) and the first screen kept in view beside the directory on wide screens when it fits (04:9.10). No criterion retired | Approved in advance by the user, Dec 2, 2026, on four conditions: no verdict, score, reason text or ghost guide wording changes; the first screen stays within the 200,000-byte budget; axe stays at zero violations; no new network request beyond the page's own files |
 | 8 | Dec 3, 2026 | From the user's round 3 review for first-time visitors and judges (task 15, design revision 11). An Info_Button, one shared toggletip component, after every term, label, verdict name, figure, badge, section heading and control a newcomer might not know, each with a short text from `content/glossary.json` (requirement 21; 04:9.8 changed to it). A "New here?" strip of three steps above "Check the directory", which can be closed, stays closed for the browser session and moves nothing when it closes (requirement 22; 04:12.6 and 04:15.6 changed for its one session value). Established usability principles, each tied to a test in the design (requirement 23). No criterion retired | Approved in advance by the user, Dec 3, 2026, on the four conditions of revision 7: no verdict, score, reason or legal wording changes; byte budgets kept; axe at zero violations; no new network request |
+| 9 | Dec 3, 2026 | From the user's design review round 3 of Dec 3, 2026 (task 16, design revision 12; the prompt numbered it task 15, requirements revision 8, design revision 11 and requirements 21 and 22, which the Info_Button run had already used, so each takes the next free number). The first screen opens on the person who stops calling, then names Unghost, then the plain statement, the button and one sentence that the check runs in the browser (04:9.1, 04:9.2, 04:9.10 changed; 04:9.11, 04:9.12 added). Light on every first visit (04:12.10 added). A legend of the four labels and the score's range, "Ghost Score {score} of 100" and a next step on ghost cards (04:4.18 to 04:4.20 added). One note that the demo listings are made up (04:8.15 added). The report shown in the card (04:10.1, 04:10.8, 04:10.9 changed). A form of the eight fields for the pasted listing (04:6.11 added). The axe check at 390, 768 and 1440 px (04:15.1 changed). A real listing (requirement 24) and the close (requirement 25). No criterion retired | Approved in advance by the user, Dec 3, 2026, on six conditions: no verdict, score, label, reason text, report or legal wording changes (the report text stays byte for byte the same); the first screen within 200,000 bytes; axe at zero violations in every state, both themes and at 390, 768 and 1440 px; no new network request; the copy rules; synthetic data only |
 
 Numbering rule, as in spec 02: a criterion number is never reused. A retired criterion keeps its number with the reason it was retired.
 
@@ -188,6 +189,9 @@ Plain word first, the technical term second, as `copy.md` asks.
 15. WHILE a demo listing has not been checked, THE Listing_Card SHALL render opaque and still, as an ordinary directory card with no verdict state, so that the six cards look like an ordinary directory before "Check the directory" is activated. (Added in revision 2.)
 16. WHEN the verdict of a demo listing lands, THE Listing_Card SHALL change from the unchecked card of 04:4.15 to the state of its label: translucent for `GHOST`, a tombstone for `GHOST` with `npi_deactivated` fired, the likely ghost state for `LIKELY_GHOST`, the unknown state for `UNKNOWN`, and unchanged opaque and still for `RECORDS_MATCH`. (Added in revision 2.)
 17. WHERE the visitor's system asks for reduced motion, THE Listing_Card SHALL show the end state of 04:4.16 at once when its verdict lands, with the same label, score, reasons and epitaph as with motion. (Added in revision 2.)
+18. UNDER the heading "The demo directory", THE Haunted_Directory SHALL show a legend of the four labels, each by its plain name of 04:2.1 with one sentence from `content/haunted-directory/page.json`, in the order Ghost, Likely ghost, Records match, Unknown, followed by one sentence giving the Ghost Score's range of 0 to 100 and the two thresholds spec 02 sets (02:8). (Added in revision 9.)
+19. THE Listing_Card SHALL show the score as "Ghost Score {score} of 100", and the live region announcement of 04:14.3 SHALL use the same words; THE Report_Builder SHALL keep its own score words, so that the report text does not change. (Added in revision 9.)
+20. WHEN a result has label `GHOST` or `LIKELY_GHOST`, THE Listing_Card SHALL show one next-step line from `content/` after the reasons found and before its actions, and SHALL show none for any other label. (Added in revision 9.)
 
 ### Requirement 5: Two candidates, pick or skip
 
@@ -220,6 +224,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 8. WHEN a pasted listing is checked, THE Haunted_Directory SHALL replace any earlier pasted listing's card, so that at most one pasted listing is on the page.
 9. WHEN the visitor activates "Clear the pasted listing", THE Haunted_Directory SHALL empty the text field and remove the pasted listing's card and result from memory.
 10. IF a pasted listing passes 04:6.2 and its `npi` value, as a string or a number written in digits, starts with the digit 1 or 2, THEN THE Paste_Reader SHALL run no check, SHALL show the page state "paste refused" of 04:8.1, and SHALL say "This demo checks synthetic listings only, and every synthetic NPI starts with 3." (Added in revision 2.)
+11. THE paste box SHALL offer a form of the eight listing fields of 04:6.2, each with a visible label, filled with the example listing on load; WHEN the visitor activates "Check this listing", THE Haunted_Directory SHALL build the listing from the fields, leaving out each empty field, and pass its JSON text through the Paste_Reader of 04:6.2, so that every validation, refusal and message stays the same; the JSON text field of 04:6.1 SHALL stay available inside a closed `details` element. (Added in revision 9.)
 
 ### Requirement 7: A ghost that guides
 
@@ -272,6 +277,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 12. WHEN the visitor activates "Check the directory" while the engine state is `loading`, THE Haunted_Directory SHALL queue the six checks, show the page state "checks queued" with the progress sentence of 04:8.2, and start the checks by 04:8.11 when the engine state becomes `ready`. (Added in revision 2.)
 13. IF the engine state becomes `failed` while the six checks are queued, THEN THE Haunted_Directory SHALL keep the six cards at "Not checked yet", show 04:8.6, and run the queued checks by 04:8.11 WHEN "Try loading the checker again" brings the engine to `ready`. (Added in revision 2.)
 14. WHEN every demo Listing_Card holds a verdict, THE Haunted_Directory SHALL show under the heading "The demo directory", in place of the progress sentence of 04:8.11, the payoff line "At least {count} of {total} listings look like ghosts" at the display size, where {count} is the number of demo results labelled `GHOST` or `LIKELY_GHOST` and {total} the number of demo listings, and under it one line at body size giving the count for each label by its plain name of 04:2.1, in the order Ghost, Likely ghost, Records match, Unknown; WHILE any demo check is queued, running or not yet run, or ended in an error, it SHALL show the progress sentence of 04:8.11 and no payoff line. "At least" stays, because a records-only count is a lower bound (product.md). (Added in revision 7.)
+15. UNDER the heading "The demo directory", THE Haunted_Directory SHALL show one note saying that the listings are made up for the demo and that every name ends in Synthetic so none can be mistaken for a real office, opening with the "Synthetic stand-in" badge of 04:11.2. (Added in revision 9.)
 
 ### Requirement 9: The first screen passes the 30-second test
 
@@ -279,8 +285,8 @@ Plain word first, the technical term second, as `copy.md` asks.
 
 #### Acceptance criteria
 
-1. THE first screen SHALL hold the page's only `h1`, which says what the page does in at most 32 characters, as design-system.md ("Type") advises.
-2. THE first screen SHALL say, in at most two sentences, that the page checks directory listings against public federal records and that it is for a person checking whether a therapist in their insurer's directory is real before they start calling.
+1. THE first screen SHALL hold the page's only `h1`, which opens the story in at most 32 characters, in the second person, and holds no number and no glossary term. (Changed in revision 9: revision 8 said the `h1` says what the page does.)
+2. UNDER the `h1`, THE first screen SHALL tell the story (one opening line, three failed calls and one closing line, each failed call one of the outcome kinds the Senate release names: a non-working number, an unreturned call, an inaccurate listing), then show the answer lead naming Unghost, then at most two sentences saying that it checks directory listings against public federal records and what a visitor gets. (Changed in revision 9: the story and the answer lead come first.)
 3. THE first screen SHALL say that every listing and record on the page is synthetic demonstration data.
 4. THE first screen SHALL show exactly two world numbers, "18 percent" and "33 percent", with the plain meaning of each: in the Senate Finance Committee secret shopper study, staff could make an appointment 18 percent of the time, and 33 percent of the listings they called were inaccurate, non-working numbers or unreturned calls.
 5. THE first screen SHALL cite under the two numbers the source as "Senate Finance Committee, secret shopper study of 12 Medicare Advantage plans in 6 states, 120 calls, released at the committee hearing of May 3, 2023 (S.Hrg. 118-574)", with a link to the URL recorded in `docs/sources/senate-finance-2023-secret-shopper.md`. (Changed in revision 2: the date is given as the hearing date with its record.)
@@ -288,7 +294,9 @@ Plain word first, the technical term second, as `copy.md` asks.
 7. THE Haunted_Directory SHALL show no world number other than those of 04:9.4, 04:9.5 and 04:10.4 unless its primary source is recorded in a file under `docs/sources/` or in a row of `.kiro/steering/legal.md` marked verified.
 8. THE first screen SHALL carry an Info_Button of requirement 21 whose id exists in `content/glossary.json` on the first appearance of each of these terms: ghost network, NPI, federal provider registry (NPPES), in-network. (Changed in revision 8: the InfoDot is the Info_Button of requirement 21, and it shows the entry's short `tip`.)
 9. THE Haunted_Directory SHALL leave the line "One therapist. Ten offices. Zero appointments." off every page state, because product.md's opening-line rule waits for a source recorded under `docs/sources/` and a decision record in `docs/decisions/`. (Changed in revision 2: the line is left off this page.)
-10. WHERE the viewport is at least 1200 px wide and at least as tall as the first screen, THE first screen SHALL stay in view beside the Listing_Cards while they scroll (`position: sticky`); WHERE the first screen is taller than the viewport, it SHALL scroll with the page. (Added in revision 7.)
+10. WHERE the viewport is at least 1200 px wide and at least as tall as the first screen, THE first screen SHALL stay in view beside the Listing_Cards while they scroll (`position: sticky`); WHERE the first screen is taller than the viewport, it SHALL scroll with the page. (Added in revision 7.) The sticky first screen SHALL end with the directory and SHALL never overlap a later section. (Changed in revision 9.)
+11. THE `h1`, the story, the answer lead and "Check the directory" SHALL be inside the first viewport at 390 by 844, 768 by 1024 and 1440 by 900 px. (Added in revision 9.)
+12. DIRECTLY under "Check the directory", THE first screen SHALL say in one sentence that the check runs in the browser with no server. (Added in revision 9.)
 
 ### Requirement 10: Report this listing
 
@@ -296,15 +304,15 @@ Plain word first, the technical term second, as `copy.md` asks.
 
 #### Acceptance criteria
 
-1. WHEN a result has label `GHOST` or `LIKELY_GHOST`, THE Listing_Card SHALL offer the control "Copy the report for this listing".
-2. WHEN the visitor activates "Copy the report for this listing", THE Report_Builder SHALL build a plain-text report in the browser from the result alone, with no network request.
+1. WHEN a result has label `GHOST` or `LIKELY_GHOST`, THE Listing_Card SHALL offer the control "Show the report for this listing", which opens in the card a panel with one sentence saying the report is a sample built from made-up data, the full report in a read-only text area, and a control "Copy the report"; WHILE the panel is open, the control SHALL read "Hide the report". (Changed in revision 9: revision 1 offered "Copy the report for this listing" only.)
+2. WHEN the visitor activates "Show the report for this listing" or "Copy the report", THE Report_Builder SHALL build a plain-text report in the browser from the result alone, with no network request. (Changed in revision 9: the control names.)
 3. THE Report_Builder SHALL include in the report: the listing as shown (each raw field of the result's `listing`), the label in plain words and the score, and for each reason with status `fired`, its plain name, its `detail`, its public source by 04:2.6, the date of 04:2.7 and its evidence hash.
 4. THE Report_Builder SHALL include in the report the sentence "Federal law requires plans and issuers to verify and update provider directory information at least once every 90 days (42 U.S.C. 300gg-115(a)(2)(A))." and no other legal claim, citing the section exactly as `.kiro/steering/legal.md` cites it.
 5. THE Report_Builder SHALL include in the report the short disclaimer of `.kiro/steering/legal.md`, verbatim: "This is a template, not legal advice. Unghost is not a law firm. Check the facts and the plan documents before you send it."
 6. THE Report_Builder SHALL describe the listing and the records only, SHALL name no person as the subject of a finding, and SHALL make no claim of intent, error by a person, or a remedy.
 7. WHEN the report is built from a demo listing or from a result whose `replay` object says `recorded: true`, THE Report_Builder SHALL begin the report with "Sample report built from synthetic demonstration data. Do not send it." so that every report this page can build is marked as a sample.
-8. WHEN the clipboard is available, THE Report_Builder SHALL copy the report to the clipboard and THE Haunted_Directory SHALL say "The report is copied. Paste it into an email or a complaint form."
-9. IF the clipboard is unavailable or the copy fails, THEN THE Haunted_Directory SHALL show the full report in a read-only, selectable text area with the sentence "Select the text below and copy it."
+8. WHEN the visitor activates "Copy the report" and the clipboard is available, THE Report_Builder SHALL copy the report to the clipboard and THE Haunted_Directory SHALL say "The report is copied. Paste it into an email or a complaint form." (Changed in revision 9: the control is "Copy the report".)
+9. IF the clipboard is unavailable or the copy fails, THEN THE Haunted_Directory SHALL keep the full report in the read-only, selectable text area of 04:10.1 with the sentence "Select the text below and copy it." (Changed in revision 9: the text area is the panel's.)
 10. THE Haunted_Directory SHALL send the report nowhere: no request, no form submission, no `mailto:` link that carries the report.
 11. WHEN a result has label `RECORDS_MATCH`, THE Listing_Card SHALL offer no report and SHALL show in its place "No report: the records agree with this listing. Records cannot show that the office answers, so call before you rely on it."
 12. WHEN a result has label `UNKNOWN`, THE Listing_Card SHALL offer no report and SHALL show in its place "No report: the records could not settle this listing." followed by the next step of 04:7.5.
@@ -342,6 +350,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 7. THE Haunted_Directory SHALL send `noindex` in a `<meta name="robots" content="noindex">` element on every page. (Changed in revision 2: GitHub Pages sends no `X-Robots-Tag`, as 04:13.3 records.)
 8. THE Haunted_Directory SHALL write nothing about a listing or a result to the browser console.
 9. THE Haunted_Directory SHALL send no request to a third-party origin: every HTML, script, style, font, image, WebAssembly and data file, Pyodide and its packages included, comes from the own origin. (Added in revision 2.)
+10. WHEN the page loads with no stored theme choice, THE Haunted_Directory SHALL show the light theme, whatever `prefers-color-scheme` says; THE dark theme SHALL apply only from the stored choice of 04:12.6, set through the header toggle, and a stored choice SHALL be applied before the first paint. (Added in revision 9.)
 
 ### Requirement 13: Security headers and policy
 
@@ -380,7 +389,7 @@ Plain word first, the technical term second, as `copy.md` asks.
 
 #### Acceptance criteria
 
-1. THE Web_Build SHALL run an axe check in a headless Chromium on the built page in every page state of 04:8.1, in the light and the dark theme, and SHALL fail on any axe violation of any impact.
+1. THE Web_Build SHALL run an axe check in a headless Chromium on the built page in every page state of 04:8.1, in the light and the dark theme, at 390, 768 and 1440 px wide, and SHALL fail on any axe violation of any impact. (Changed in revision 9: the three widths.)
 2. THE Web_Build SHALL include a fast-check property test in `properties/04-haunted-directory/`, run by Vitest with `--run` and `numRuns: 200` in CI, whose name starts with `P4.` and its validated criteria, which generates spec 02 results from the result schema (every label, every status, 0 to 10 candidates, 0 to 3 notes, reasons with 0 to 3 record references, and text with markup characters, non-ASCII letters and up to 2,000 characters) and asserts that every reason's plain name, status word, source name, date and evidence hash appears in the accessible text of the rendered Listing_Card and Reason_Panel.
 3. THE property test of 04:15.2 SHALL also assert that every generated string that contains markup characters appears in the rendered output as text and creates no element.
 4. THE Web_Build SHALL write the Vitest results as JUnit XML to `reports/junit/vitest.xml`, so that the `pbt-failure-to-evidence` hook reads them (testing.md).
@@ -526,6 +535,35 @@ Added in revision 8.
 4. THE Haunted_Directory SHALL show no horizontal overflow and lose no content at 320 px wide (WCAG 2.2, 1.4.10).
 5. THE Haunted_Directory SHALL have exactly one primary action, "Check the directory", styled as the one accent fill.
 6. THE Listing_Card SHALL show the plain label before any technical value, with the reasons in a closed Reason_Panel and the raw values in the Technical view, which is off by default.
+
+### Requirement 24: A real listing
+
+**User Story:** As a patient with a real listing in hand, I want the page to tell me honestly why it cannot check it and how I can, so that I am not left with a tool that refuses every real NPI.
+
+Added in revision 9 (numbered 21 in the prompt of Dec 3, 2026; 21 to 23 were already used by revision 8).
+
+#### Acceptance criteria
+
+1. THE Web_Build SHALL write into `index.html` a section "Check a real listing" (`section.real-listing`, `h2#real-listing-heading`) that needs no script, placed after the paste box and before "What is stitched together", with its words from `content/haunted-directory/real-listing.json`.
+2. THE section SHALL say that the page checks made-up listings only, that a web page cannot ask the federal provider registry (NPPES) itself because the registry accepts no requests from other websites, and that the taxonomy code set's licence keeps it off the page; and SHALL say, as its own sentence, what the tool sends and to whom.
+3. THE section SHALL give the steps of the README section "Check a real listing" as an ordered list, each command in a code block, with `{repositoryUrl}` filled from the build config, and a link to that README section; WHILE the repository URL is unset, it SHALL show the `noRepository` sentence of 04:19.14 in place of the clone line and the link.
+4. THE section SHALL add no request to the page: it holds text and links only, and names no real provider, NPI, office or person.
+5. WHEN `uv run unghost check` runs with `--report`, THE command SHALL print after the verdict the same plain-text report the Report_Builder builds for a `GHOST` or `LIKELY_GHOST` result, and the page's `noReportRecordsMatch` or `noReportUnknown` line otherwise; a replay result (`replay.recorded: true`) SHALL start with the sample marker of 04:10.7 and a live result SHALL not.
+6. THE report of 04:24.5 SHALL take its words only from `content/haunted-directory/report.json`, `labels.json`, `signals.json`, `sources.json` and `dates.json`, read from the repository root, and IF one is missing, THEN the command SHALL fail with a plain message naming the file; 04:10.4 to 04:10.6 hold for it.
+7. THE Web_Build SHALL run a test that, for every demo listing, compares the text of 04:24.5 with the report text the page builds, byte for byte.
+
+### Requirement 25: The close and motion feedback
+
+**User Story:** As a visitor who reached the end of the page, I want it to end with the name, what it does and where to go next, and I want every control to answer my press, so that the page feels finished.
+
+Added in revision 9 (numbered 22 in the prompt of Dec 3, 2026).
+
+#### Acceptance criteria
+
+1. THE Web_Build SHALL write after `</main>` a `footer.page-close` with the name "Unghost" at the display size, one sentence from `content/haunted-directory/page.json` `close`, and two links: to `#real-listing-heading` and to the repository URL, or the `noRepository` sentence while it is unset.
+2. WHEN the payoff line of 04:8.14 shows, THE primary button SHALL take the secondary style with its words unchanged.
+3. WHEN "Check the directory" is activated with a pointer and reduced motion is off, THE page SHALL scroll smoothly to the directory; WHEN it is activated from the keyboard, THE page SHALL move there at once.
+4. WHERE the visitor's system asks for reduced motion, THE motion of 04:25.2 and 04:25.3, the button transitions, the popover entrance and the payoff entrance SHALL not run, by 04:14.6.
 
 ## Not in scope
 
