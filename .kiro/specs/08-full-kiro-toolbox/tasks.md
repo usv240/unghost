@@ -14,7 +14,7 @@ How to work through it:
   - [x] 1.1 Write requirements, design and tasks, and decision 0005 (the MCP server is no longer deferred; the NPI forwarder in SAM in us-east-1)
     - _Requirements: 08:1.1, 08:1.2, 08:2.7_
 
-- [-] 2. The project's own MCP server
+- [x] 2. The project's own MCP server
   - [x] 2.1 Write the property tests P8.1 to P8.5
     - `properties/08-full-kiro-toolbox/test_mcp_server.py`. The server module raises `NotImplementedError` until 2.2.
     - _Requirements: 08:2.1 to 08:2.6_
@@ -22,7 +22,7 @@ How to work through it:
   - [x] 2.2 Implement `services/mcp` (`unghost_mcp`, console script `unghost-mcp`), add it to the uv workspace, enable it in `.kiro/settings/mcp.json`
     - P8.1 to P8.5 pass (17 tests at the ci profile, 65 s). Example test for 08:2.7. The code went into the 2.1 commit, since task_commit.py stages everything; this commit only checks the task.
     - _Requirements: 08:2.1 to 08:2.7_
-  - [-] 2.3 Call the server from a Kiro CLI session in a real task and save the call log
+  - [x] 2.3 Call the server from a Kiro CLI session in a real task and save the call log
     - `docs/agent-runs/mcp-2026-12-03.md` with the transcript and the call log lines.
     - _Requirements: 08:2.8_
 
