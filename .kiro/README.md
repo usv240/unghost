@@ -38,7 +38,7 @@ Next under decision 0002, after submission: 03 paste-mode (screenshots), 05 one-
 | `task-complete-commit` | PostTaskExec, a spec task completed | `task_commit.py`: log the task, run the checks, one conventional commit with `Spec:` and `Task:` trailers | Ran in the Kiro IDE: spec 01 commits 2380636, 5ef70e9, 0a91fac and 7ea0098, and spec 02 task 10 (commit e4f3cb6). It does not fire in the Kiro CLI. On Dec 2 and 3 the trace holds 31 runs of `task_commit.py` with no hook input, each run by hand, as the spec 04 task notes of tasks 7, 11.1, 13 and 14 say |
 | `pbt-failure-to-evidence` | PostToolUse on a shell command | `pbt_evidence.py`: new property counterexamples in `reports/junit/` become `pbt-failure` lines and GitHub issues | Fires on its own in the Kiro CLI. 52 `pbt-failure` lines in `EVIDENCE.md` to Dec 3, 2026. Issues #1 to #7 were opened by it; all are closed, each with a comment naming the commit that explains or fixes it (see "Known issues in the evidence log") |
 | `phi-pii-linter` | PreToolUse on a shell command | `pii_lint.py --hook`: blocks a `git commit` whose staged files contain secrets or personal data | Fires on its own in the Kiro CLI. It blocked one commit on 2026-12-03T00:23:05Z (2 findings, spec 04 task 7.6: a content-addressed storage path over the entropy limit; one narrow allowlist entry was added) |
-| `spec-change-regenerate-properties` | PostFileSave of a spec's `requirements.md` | agent: re-derive properties, list added, removed and changed against `design.md`, log the counts | 15 `spec` lines in `EVIDENCE.md`. In the Kiro CLI the save hooks do not run the agent, so the spec lines of Dec 2 and 3 were written with `evidence.py --kind spec` after the same comparison (tasks 7.1 and 13.0) |
+| `spec-change-regenerate-properties` | PostFileSave of a spec's `requirements.md` | agent: re-derive properties, list added, removed and changed against `design.md`, log the counts | 15 `spec` lines in `EVIDENCE.md`. Agent hooks write no trace line, and no run of this one is recorded in the Kiro CLI: the spec lines of Dec 2 and 3 were written by hand with `evidence.py --kind spec` after the same comparison (tasks 7.1 and 13.0, and the correction under task 13) |
 | `copy-rules` | PostFileSave of copy under `content/`, `apps/web/` or letter templates | `copy_lint.py --hook`: dashes, emojis, exclamation marks, words to avoid, glossary references | Watches `content/` and `apps/web/` since spec 04 task 5.3. `copy_lint.py` writes no trace line. In the Kiro CLI it was run by hand after each copy change, as the task notes record |
 | `schema-validate-fixtures` | PostFileSave under `fixtures/` | `fixture_check.py --hook`: sidecars, hashes, redacted workbook rules, index file shape | No hook run is recorded: `fixture_check.py` writes no trace line and no evidence line. Run by hand in spec 02 tasks 9.7 and 10 |
 | `call-script-change-reverify` | PostFileSave under `services/calls/script/` | agent: rerun the call script properties and log a sample transcript reference | Waiting for spec 07 (one recorded call). Its prompt still names the retired "spec 12"; it needs that update when spec 07 is written |
@@ -55,7 +55,7 @@ The last stretch, spec 04 tasks 7, 11.1, 13 and 14 and spec 02 task 12, was driv
 | `phi-pii-linter` | 499 times, before each shell command: 32 commits allowed, 1 blocked | none |
 | `pbt-failure-to-evidence` | 498 times, after each shell command; 8 of them logged failures, among them the P2.3, P2.13 and P4.13 lines that opened issues #1, #2 and #3 | 18 runs; 2 logged failures (the P4.14 and P4.15 red-phase lines, issues #4 to #7) |
 | `task-complete-commit` | never | 31 runs of `task_commit.py`, one per finished task |
-| `spec-change-regenerate-properties`, `copy-rules`, `schema-validate-fixtures` | never; their file-save triggers do not run in the CLI | their checks were run by hand (`evidence.py --kind spec`, `copy_lint.py`) |
+| `spec-change-regenerate-properties`, `copy-rules`, `schema-validate-fixtures` | no run recorded; these are file-save triggers | their checks were run by hand (`evidence.py --kind spec`, `copy_lint.py`) |
 | `design-inspector` | never; a user-triggered hook is started from the Kiro IDE | not run yet (task 11.2) |
 
 Commits made outside Kiro skip the `phi-pii-linter` hook. Run `python scripts/kiro/pii_lint.py --staged` before committing by hand; CI runs `--all`.
@@ -69,7 +69,7 @@ Not created yet, on purpose: `readme-evidence-table` runs on push to `main`, whi
 | `verifier` | Not run yet | Spec review of specs 03 to 05. It uses the NPPES API through `web_fetch` until the MCP server exists |
 | `scribe` | Not run yet | Spec 06 letters |
 | `haunter` | Not run yet. The `design-inspector` hook tells the agent to follow `haunter.md` | Task 11.2 and 11.3 of spec 04 |
-| `auditor` | See `docs/agent-runs/` | The submission draft and the README |
+| `auditor` | Ran Dec 3, 2026, started as a sub-agent from the Kiro CLI, on the Devpost draft: `docs/agent-runs/auditor-2026-12-03.md`, verdict BLOCK (9 claims with no evidence, 23 stale), one `surface` line in `EVIDENCE.md` | A rerun on the final draft |
 | `juror` | See `docs/agent-runs/` | The submission draft |
 | `prosecutor`, `defender` | Not run yet | A listing to debate, or a pull request |
 
