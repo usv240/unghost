@@ -195,3 +195,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T05:28:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#13` | Task 13 done: Design review round 2 (Needed for Dec 4) |
 | 2026-12-03T05:28:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#13.5` | Task 13.5 done: Every changed state at three widths in both themes, and the Linux baselines |
 | 2026-12-03T05:29:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14.1` | Task 14.1 done: Judges: try it, first |
+| 2026-12-03T05:30:47Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14.2` | Task 14.2 done: Third-party material and pre-existing work |
