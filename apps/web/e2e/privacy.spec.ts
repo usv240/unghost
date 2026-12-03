@@ -12,6 +12,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { PREF_KEYS, THEMES, VIEWS } from "../src/state/prefs.ts";
+import { NEWCOMER_KEY } from "../src/state/newcomer.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const distDir = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -165,13 +166,23 @@ test("page load, the six demo checks and one pasted check store nothing but the 
     .poll(() => page.evaluate(() => (window as unknown as PrivacyWindow).__privacy.tapped.length), { timeout: CHECKS_TIMEOUT_MS, message: "the pasted result message" })
     .toBeGreaterThanOrEqual(IDS.length + 1);
   await expect(page.locator('[data-listing-id="pasted"]')).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
+  // 04:15.6 (revision 8): close the "New here?" strip and open it again, then close it and leave it
+  // closed, so its one session value is written, removed and written again.
+  for (const action of ["newcomer-close", "newcomer-show", "newcomer-close"]) await page.locator(`[data-action="${action}"]`).click();
 
   const recorded = await page.evaluate(() => (window as unknown as PrivacyWindow).__privacy);
   const tapped = recorded.tapped.map((t) => JSON.parse(t) as TappedResult);
   expect(tapped.map((t) => t.id).slice(0, IDS.length)).toEqual(IDS);
 
-  // 04:15.6, 04:12.3, 04:12.6: no write but a choice, with an allowed value.
-  for (const entry of recorded.log) {
+  // 04:15.6, 04:12.3, 04:12.6: no write but a choice, with an allowed value, and the strip's one
+  // session value (revision 8): written as "closed" and removed, nothing else.
+  const sessionWrites = recorded.log.filter((e) => e.api.startsWith("sessionStorage."));
+  expect(sessionWrites.map((e) => [e.api, JSON.parse(e.args)])).toEqual([
+    ["sessionStorage.setItem", [NEWCOMER_KEY, "closed"]],
+    ["sessionStorage.removeItem", [NEWCOMER_KEY]],
+    ["sessionStorage.setItem", [NEWCOMER_KEY, "closed"]],
+  ]);
+  for (const entry of recorded.log.filter((e) => !e.api.startsWith("sessionStorage."))) {
     expect(entry.api, `write ${entry.api} ${entry.args}`).toBe("localStorage.setItem");
     const [key, value] = JSON.parse(entry.args) as [string, string];
     expect(Object.keys(ALLOWED)).toContain(key);
@@ -185,7 +196,7 @@ test("page load, the six demo checks and one pasted check store nothing but the 
     caches: typeof caches === "undefined" ? [] : await caches.keys(),
   }));
   for (const key of stored.local) expect(Object.keys(ALLOWED)).toContain(key);
-  expect(stored.session).toBe(0);
+  expect(stored.session, "only the strip's value").toBe(1);
   expect(stored.cookie).toBe("");
   expect(stored.databases, "IndexedDB databases, including any Pyodide file system").toEqual([]);
   expect(stored.caches, "Cache API caches").toEqual([]);

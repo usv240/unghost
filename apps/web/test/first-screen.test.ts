@@ -216,8 +216,8 @@ describe("the first screen in the built page (04:9)", () => {
   test("one primary action, Check the directory, on the first screen (04:9.6)", () => {
     const words = firstScreenWords();
     const screen = section("first-screen");
-    const buttons = Array.from(screen.querySelectorAll("button:not([data-infodot])"));
-    expect(buttons.length, "buttons on the first screen other than InfoDots").toBe(1);
+    const buttons = Array.from(screen.querySelectorAll("button:not([data-infodot])")).filter((b) => b.closest("[data-newcomer]") === null);
+    expect(buttons.length, "buttons on the first screen other than Info_Buttons and the New here strip's two").toBe(1);
     expect(buttons[0]!.getAttribute("data-action")).toBe("check-directory");
     expect(textOf(buttons[0]!)).toBe(words.checkDirectory);
     expect(doc.querySelectorAll('[data-action="check-directory"]').length, "check-directory controls in the page").toBe(1);

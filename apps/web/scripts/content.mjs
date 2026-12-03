@@ -332,6 +332,10 @@ function loadGuide(data) {
 // writes into index.html as built, and the glossary entries of the InfoDots (04:9.8). Not part of
 // SiteContent: main.js never draws them.
 const INFODOT_IDS = ["ghost-network", "npi", "nppes", "in-network"];
+// Design revision 11 (04:21.1): every glossary id the build writes an Info_Button for in index.html:
+// the four terms of 04:9.8, then the synthetic sentence, the citation, the primary action, the
+// stitched heading and its synthetic badges.
+export const BUILD_INFO_IDS = [...INFODOT_IDS, "synthetic-data", "secret-shopper", "check-directory", "stitched", "synthetic-stand-in"];
 const STITCHED_IDS = [
   ["deactivation-file", "synthetic"],
   ["registry-api", "synthetic"],

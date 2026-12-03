@@ -138,7 +138,7 @@ for (const viewport of VIEWPORTS) {
       await context.close();
     });
 
-    test(`each landing term's InfoDot opens its glossary words on focus and closes on Escape (04:9.8) at ${viewport.width} px`, async ({ browser }, testInfo) => {
+    test(`each landing term's Info_Button opens its glossary tip on focus and closes on Escape (04:9.8, 04:21.6) at ${viewport.width} px`, async ({ browser }, testInfo) => {
       const { context, page, offOrigin } = await openPage(browser, testInfo, viewport);
       await page.goto("/");
       await expect(firstScreen(page)).toHaveCount(1);
@@ -147,15 +147,17 @@ for (const viewport of VIEWPORTS) {
         const dot = page.locator(`[data-infodot="${id}"]`).first();
         await expect(firstScreen(page).locator(`[data-infodot="${id}"]`).first()).toBeVisible();
         const tipId = await dot.getAttribute("aria-describedby");
-        expect(tipId, `InfoDot ${id} has aria-describedby`).toBeTruthy();
+        expect(tipId, `Info_Button ${id} has aria-describedby`).toBeTruthy();
+        expect(await dot.getAttribute("aria-controls")).toBe(tipId);
         const tip = page.locator(`[id="${tipId}"]`);
-        await expect(tip).toHaveAttribute("role", "tooltip");
+        await expect(dot).toHaveAttribute("aria-expanded", "false");
         await dot.focus();
         await expect(tip).toBeVisible({ timeout: 2_000 });
-        await expect(tip).toContainText(entry.plain);
-        await expect(tip).toContainText(entry.why);
+        await expect(dot).toHaveAttribute("aria-expanded", "true");
+        await expect(tip).toHaveText(entry.tip);
         await page.keyboard.press("Escape");
         await expect(tip).toBeHidden({ timeout: 2_000 });
+        await expect(tip).toHaveText("");
       }
       expect(offOrigin).toEqual([]);
       await context.close();
@@ -167,7 +169,7 @@ for (const viewport of VIEWPORTS) {
       await page.goto("/");
       await expect(firstScreen(page)).toHaveCount(1);
       await expectNoOpeningLine(page, "first load");
-      const buttons = firstScreen(page).locator("button:not([data-infodot])");
+      const buttons = firstScreen(page).locator("button:not([data-infodot]):not([data-newcomer] button)");
       await expect(buttons).toHaveCount(1);
       await expect(buttons).toHaveText(words.checkDirectory);
       await expect(page.locator('[data-action="check-directory"]')).toHaveCount(1);

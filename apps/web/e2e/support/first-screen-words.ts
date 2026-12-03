@@ -151,6 +151,7 @@ export interface GlossaryEntry {
   term: string;
   plain: string;
   why: string;
+  tip: string;
   technical: string;
   sources: unknown[];
 }
@@ -170,6 +171,7 @@ export function glossaryEntry(id: string): GlossaryEntry {
     term: str(GLOSSARY_FILE, e, "term", `${id}.term`),
     plain: str(GLOSSARY_FILE, e, "plain", `${id}.plain`),
     why: str(GLOSSARY_FILE, e, "why", `${id}.why`),
+    tip: str(GLOSSARY_FILE, e, "tip", `${id}.tip`),
     technical: str(GLOSSARY_FILE, e, "technical", `${id}.technical`),
     sources,
   };
