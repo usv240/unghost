@@ -180,3 +180,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T00:27:38Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.7` | Task 7.7 done: Use the date and the resolved pick in spec 04 |
 | 2026-12-03T00:30:14Z | pbt-failure | `P4.13 P4.13 / Validates: 04:2.13, 04:2.14 / The origin of a hash comes from the structured result only (dev profile, 50 runs)` | P4.13 failed at 3b0af14 with counterexample deactivation-synthetic.zip: expected 'b198fd15ea290e5900009325131d037e84580…' to be 'f0b2f19d30e3f091eb343831d8307bedc0ce5…' // Object.is equality; issue https://github.com/usv240/unghost/issues/3. |
 | 2026-12-03T00:47:31Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7` | Task 7 done: The spec 02 change for answers 3 and 4 (Needed for Dec 4) |
+| 2026-12-03T00:48:38Z | task | `.kiro/specs/04-haunted-directory/tasks.md#11.1` | Task 11.1 done: Write the design inspector hook file |

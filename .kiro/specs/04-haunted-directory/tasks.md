@@ -957,10 +957,15 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
 
 - [ ] 11. The haunter design inspection (Needed for Dec 4)
   - Runs after task 8, before task 7.
-  - [~] 11.1 Write the design inspector hook file
+  - [x] 11.1 Write the design inspector hook file
     - `.kiro/hooks/design-inspector.kiro.hook` with the `userTriggered` trigger and an agent prompt carrying 04:18.3 to 04:18.8: the haunter agent, Playwright MCP captures at 1440, 768 and 390 px in light and dark plus reduced motion at 390 and 1440 px in both themes, in the listed states; axe on the same captures with every violation listed; files at `.taste-skill/haunted-directory/<state>/<width>-<theme>.png` with `-reduced-motion` before `.png`; ask the user to start `npm run preview` when the page is unreachable and never start it; one `scripts/kiro/evidence.py` line at the end; no change outside `apps/web/**` and `content/**`. Confirm `.taste-skill/` is in `.gitignore` (added in 2.1).
     - Done: the file parses as JSON and its prompt names each item of 04:18.3 to 04:18.8.
     - _Requirements: 04:18.3 to 04:18.8_
+    - Notes, Dec 3, 2026 (Kiro CLI):
+      - The file uses the IDE hook format: `enabled`, `name`, `description`, `version` "1", `when.type` `userTriggered` and `then.type` `askAgent` with the prompt. A hook cannot pick an agent, so the prompt tells the agent to read and follow `.kiro/agents/haunter.md` with design-system.md and copy.md. Whether this Kiro install shows the hook and starts the run is what 11.2 finds out; until then the file has not been seen to fire (04:18.12 is settled in 11.2).
+      - The prompt names each page state as a folder slug (engine-loading, not-checked, checks-queued, ghost, likely-ghost, records-match, unknown-candidates, unknown-unrecorded, ghost-tombstone, invalid-paste, paste-refused, engine-failed), 10 captures per state, the address `npm run preview` serves (127.0.0.1:4173, the default of `scripts/serve.mjs`), the axe tags of 04:15.1, the `--kind hook` line and the `--kind surface` line for branch B, and that the run only reports (fixes are 11.4).
+      - Checks: the file parses as JSON; a scan found each of 04:18.3 to 04:18.8, haunter.md, the three widths, `reduced-motion`, the capture path, `npm run preview`, `evidence.py`, `apps/web/**` and `content/**` in the prompt; `copy_lint.py` on the file exit 0. `.gitignore` line 51 holds `.taste-skill/`.
+      - The task-complete-commit hook does not fire in the Kiro CLI; `python scripts/kiro/task_commit.py` was run by hand from the Kiro CLI.
   - [~] 11.2 The firing attempt
     - Ask the user to fire the hook once by hand in this Kiro install and say whether the agent run was seen to start. Record one line with `python scripts/kiro/evidence.py --kind hook --ref ".kiro/hooks/design-inspector.kiro.hook" --sentence "<seen to start or not>"`.
     - Branch A, seen to start: keep the file. Branch B, not seen: delete the file and add a "Design inspector" section to `.kiro/README.md` with the command that runs the haunter agent by hand with the same prompt.
