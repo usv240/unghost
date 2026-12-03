@@ -170,6 +170,8 @@ function loadStates(data) {
 const BUILD_PANEL_KEYS = {
   heading: [], intro: [], pbtLabel: [], revisionsLabel: [], revisionFile: ["count", "path"], sourcesLabel: [],
   commit: ["commit"], rowsHeading: [], rowWhen: ["date", "time"], linksHeading: [], noRepository: [],
+  // Task 13.3 (04:19.5, 04:19.17).
+  pbtSentence: [], revisionsSentence: [], detailsSummary: [], rowMore: [],
 };
 
 function loadBuildPanel(data) {

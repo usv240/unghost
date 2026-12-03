@@ -1018,31 +1018,64 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   margin: 24px 0 8px;
 }
 
+/* Task 13.3 (04:19.17, design revision 10): the two counts as figures at the display size, each
+   with its label and one sentence; the breakdown in a closed details element; tidy rows. */
 .build-counts {
   display: grid;
-  gap: 16px;
-  margin: 16px 0;
+  gap: 24px;
+  margin: 24px 0;
 }
 
 @media (min-width: 768px) {
   .build-counts {
     grid-template-columns: 1fr 1fr;
+    gap: 32px;
   }
 }
 
-.build-counts > div {
-  padding: 16px;
+.build-figure {
+  padding: 24px;
   background: var(--surface);
 }
 
-.build-counts dd {
-  margin: 4px 0 0;
+.build-figure p {
+  margin: 0 0 8px;
+}
+
+.build-figure p:last-child {
+  margin-bottom: 0;
 }
 
 .build-count {
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 768px) {
+  .build-count {
+    font-size: 48px;
+  }
+}
+
+.build-figure-label {
+  font-weight: 700;
+}
+
+.build-panel details {
+  margin: 0 0 8px;
+}
+
+.build-panel summary {
+  display: list-item;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.build-panel details > :not(summary) {
+  margin-top: 8px;
 }
 
 /* A repository link stands alone in its list item, so it is a 44px target (04:14.5). */
@@ -1065,19 +1098,51 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
 }
 
 .build-files {
-  font-size: 14px;
   color: var(--ink-muted);
 }
 
-.evidence-rows li {
-  margin-bottom: 8px;
+.evidence-rows {
+  padding-left: 0;
+  list-style: none;
 }
 
-.evidence-rows [data-field="row-when"],
-.evidence-rows [data-field="row-kind"] {
+.evidence-rows > li {
+  margin: 0 0 16px;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--ink-muted);
+}
+
+.evidence-rows p {
+  margin: 0 0 4px;
+}
+
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.evidence-rows [data-field="row-when"] {
   font-weight: 600;
 }
 
+.kind-label {
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.evidence-rows [data-field="row-ref"] {
+  display: block;
+  color: var(--ink-muted);
+}
+
+/* The reference of each row shows in the Technical view only (04:19.5). */
+main:not([data-view="technical"]) [data-technical-only] {
+  display: none;
+}
 /* ---------------------------------------------------------------- reduced motion */
 
 /* No drift, fade, blur or press scale; every end state at once, with its opacity kept

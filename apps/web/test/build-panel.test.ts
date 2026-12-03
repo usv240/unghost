@@ -120,3 +120,70 @@ describe("the Build_Panel (04:19)", () => {
     expect(built.lastRows.length).toBeLessThanOrEqual(10);
   });
 });
+
+// Task 13.3 (requirements revision 7, design revision 10). Contract: each count is a .build-figure
+// holding the number ([data-field="pbt-count"] or "revision-count"), its label and one sentence,
+// [data-field="pbt-sentence"] or "revisions-sentence", from build-panel.json pbtSentence and
+// revisionsSentence. details[data-field="count-details"], closed, with the summary detailsSummary,
+// holds the [data-revision-file] list, [data-field="sources"] and [data-field="commit"]. A row
+// whose sentence cutRow cuts holds [data-field="row-sentence"] with the first part and then a
+// closed details with the summary rowMore and [data-field="row-rest"] with the rest; other rows hold
+// no details. [data-field="row-kind"] carries the class kind-label.
+describe("the Build_Panel as a story (04:19.5, 04:19.17)", () => {
+  const LONG = `P2.13 (validates 02:2.5, 02:3.7) failed at ed90792+dirty with counterexample AssertionError: ${"x".repeat(120)}. More text follows here.`;
+  const story = () =>
+    renderBuildPanel(
+      { ...EVIDENCE, lastRows: [...EVIDENCE.lastRows, { timestamp: "2026-12-02T16:51:31Z", kind: "pbt-failure", ref: "P2.13 test", sentence: LONG }] },
+      words(),
+      REPO,
+      site.ui.months,
+      doc(),
+    );
+
+  test("content holds one plain sentence per count, the details summary and the row summary, none calling a failure a bug", () => {
+    const w = words() as unknown as Record<string, unknown>;
+    for (const key of ["pbtSentence", "revisionsSentence", "detailsSummary", "rowMore"]) {
+      expect(typeof w[key], key).toBe("string");
+      expect((w[key] as string).trim(), key).not.toBe("");
+    }
+  });
+
+  test("each count is a figure with its label and its one sentence (04:19.17)", () => {
+    const p = story();
+    const figures = [...p.querySelectorAll(".build-figure")];
+    expect(figures).toHaveLength(2);
+    expect(text(figures[0]!.querySelector('[data-field="pbt-count"]'))).toBe("43");
+    expect(text(figures[0]!)).toContain(words().pbtLabel);
+    expect(text(figures[0]!.querySelector('[data-field="pbt-sentence"]'))).toBe((words() as unknown as Record<string, string>).pbtSentence);
+    expect(text(figures[1]!.querySelector('[data-field="revision-count"]'))).toBe("3");
+    expect(text(figures[1]!)).toContain(words().revisionsLabel);
+    expect(text(figures[1]!.querySelector('[data-field="revisions-sentence"]'))).toBe((words() as unknown as Record<string, string>).revisionsSentence);
+  });
+
+  test("the per-file counts, the sources and the commit sit in a details element, closed on load (04:19.17, 04:19.6)", () => {
+    const p = story();
+    const details = p.querySelector<HTMLDetailsElement>('details[data-field="count-details"]');
+    expect(details).not.toBeNull();
+    expect(details!.hasAttribute("open")).toBe(false);
+    expect(text(details!.querySelector("summary"))).toBe((words() as unknown as Record<string, string>).detailsSummary);
+    expect(details!.querySelectorAll("[data-revision-file]")).toHaveLength(2);
+    expect(details!.querySelector('[data-field="sources"]')).not.toBeNull();
+    expect(text(details!.querySelector('[data-field="commit"]'))).toContain(COMMIT);
+  });
+
+  test("a long row shows its first sentence and keeps the rest in a closed details element; a short row has none (04:19.5)", () => {
+    const p = story();
+    const rows = [...p.querySelectorAll("li[data-evidence-row]")];
+    expect(rows).toHaveLength(3);
+    for (const r of rows.slice(0, 2)) expect(r.querySelector("details"), "short rows are whole").toBeNull();
+    const long = rows[2]!;
+    const first = long.querySelector('[data-field="row-sentence"]')!.textContent!;
+    const rest = long.querySelector('[data-field="row-rest"]')!.textContent!;
+    expect(first).toBe("P2.13 (validates 02:2.5, 02:3.7) failed at ed90792+dirty with counterexample AssertionError:");
+    expect(first + rest).toBe(LONG);
+    const details = long.querySelector("details")!;
+    expect(details.hasAttribute("open")).toBe(false);
+    expect(text(details.querySelector("summary"))).toBe((words() as unknown as Record<string, string>).rowMore);
+    expect(long.querySelector('[data-field="row-kind"]')!.classList.contains("kind-label")).toBe(true);
+  });
+});

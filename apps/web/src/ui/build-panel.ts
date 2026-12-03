@@ -26,6 +26,10 @@ export interface BuildPanelWords {
   readonly linksHeading: string;
   readonly noRepository: string;   // 04:19.14
   readonly repositoryPaths: readonly string[]; // the three paths of 04:19.13
+  readonly pbtSentence: string;       // 04:19.17 (task 13.3)
+  readonly revisionsSentence: string; // 04:19.17
+  readonly detailsSummary: string;    // the summary of the closed details of 04:19.17
+  readonly rowMore: string;           // the summary of a cut row's details (04:19.5)
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?: string): HTMLElementTagNameMap[K] {
@@ -38,6 +42,21 @@ function field<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, nam
   const e = el(doc, tag, text);
   e.setAttribute("data-field", name);
   return e;
+}
+
+// Task 13.3 (04:19.5, P4.15): a long evidence sentence split at its first sentence end, so the row
+// shows that part and keeps the rest, unchanged, in a closed details element.
+export const CUT_AFTER = 160;
+export function cutRow(sentence: string): { readonly first: string; readonly rest: string } {
+  if (sentence.length > CUT_AFTER) {
+    const m = /[.?!:](?=\s)/.exec(sentence);
+    if (m !== null) {
+      const end = m.index + 1;
+      const rest = sentence.slice(end);
+      if (rest.trim() !== "") return { first: sentence.slice(0, end), rest };
+    }
+  }
+  return { first: sentence, rest: "" };
 }
 
 // "{date}, {time} UTC": the calendar date in the UI form and HH:MM of an ISO 8601 UTC timestamp.
@@ -59,16 +78,24 @@ export function renderBuildPanel(evidence: BuildEvidence, words: BuildPanelWords
   heading.id = "build-panel-heading";
   section.append(heading, el(doc, "p", words.intro));
 
-  const counts = el(doc, "dl");
+  // Task 13.3 (04:19.17): each count a figure at the display size, with its label and one sentence.
+  const figure = (count: number, countField: string, label: string, sentence: string, sentenceField: string): HTMLElement => {
+    const f = el(doc, "div");
+    f.className = "build-figure";
+    const value = el(doc, "p");
+    value.className = "build-count";
+    value.append(field(doc, "span", countField, String(count)));
+    const name = el(doc, "p", label);
+    name.className = "build-figure-label";
+    f.append(value, name, field(doc, "p", sentenceField, sentence));
+    return f;
+  };
+  const counts = el(doc, "div");
   counts.className = "build-counts";
-  const pbt = el(doc, "div");
-  pbt.append(el(doc, "dt", words.pbtLabel), Object.assign(el(doc, "dd"), { className: "build-count" }));
-  pbt.lastElementChild!.append(field(doc, "span", "pbt-count", String(evidence.pbtFailures.count)));
-  const revisions = el(doc, "div");
-  const revisionsValue = Object.assign(el(doc, "dd"), { className: "build-count" });
-  revisionsValue.append(field(doc, "span", "revision-count", String(evidence.specRevisions.count)));
-  revisions.append(el(doc, "dt", words.revisionsLabel), revisionsValue);
-  counts.append(pbt, revisions);
+  counts.append(
+    figure(evidence.pbtFailures.count, "pbt-count", words.pbtLabel, words.pbtSentence, "pbt-sentence"),
+    figure(evidence.specRevisions.count, "revision-count", words.revisionsLabel, words.revisionsSentence, "revisions-sentence"),
+  );
 
   const perFile = el(doc, "ul");
   perFile.className = "build-files";
@@ -88,21 +115,35 @@ export function renderBuildPanel(evidence: BuildEvidence, words: BuildPanelWords
   const commit = field(doc, "p", "commit", fill(words.commit, { commit: evidence.commit }));
   commit.className = "commit";
 
+  // Closed on load: the breakdown is there for whoever wants to check the counts.
+  const details = el(doc, "details");
+  details.setAttribute("data-field", "count-details");
+  details.append(el(doc, "summary", words.detailsSummary), perFile, sources, commit);
+
   const rowsHeading = el(doc, "h3", words.rowsHeading);
   const rows = el(doc, "ol");
   rows.className = "evidence-rows";
   for (const r of evidence.lastRows) {
     const li = el(doc, "li");
     li.setAttribute("data-evidence-row", "");
-    li.append(
-      field(doc, "span", "row-when", when(r.timestamp, words, months)), " ",
-      field(doc, "span", "row-kind", r.kind), " ",
-      field(doc, "code", "row-ref", r.ref), " ",
-      field(doc, "span", "row-sentence", r.sentence),
-    );
+    const head = el(doc, "p");
+    head.className = "row-head";
+    const kind = field(doc, "span", "row-kind", r.kind);
+    kind.className = "kind-label";
+    head.append(field(doc, "span", "row-when", when(r.timestamp, words, months)), " ", kind);
+    const { first, rest } = cutRow(r.sentence);
+    li.append(head, field(doc, "p", "row-sentence", first));
+    if (rest !== "") {
+      const more = el(doc, "details");
+      more.append(el(doc, "summary", words.rowMore), field(doc, "p", "row-rest", rest));
+      li.append(more);
+    }
+    // The reference shows in the Technical view only (04:19.5, as the raw label code).
+    const ref = field(doc, "code", "row-ref", r.ref);
+    ref.setAttribute("data-technical-only", "");
+    li.append(ref);
     rows.append(li);
   }
-
   const links = el(doc, "div");
   links.setAttribute("data-field", "repository-links");
   const linkList = el(doc, "ul");
@@ -121,6 +162,6 @@ export function renderBuildPanel(evidence: BuildEvidence, words: BuildPanelWords
   links.append(el(doc, "h3", words.linksHeading), linkList);
   if (!repositoryUrl) links.append(el(doc, "p", words.noRepository));
 
-  section.append(counts, perFile, sources, commit, rowsHeading, rows, links);
+  section.append(counts, details, rowsHeading, rows, links);
   return section;
 }

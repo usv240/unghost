@@ -1020,10 +1020,15 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Built: `stitched.json` items gain `what` and `adds`, `kinds.real` is "Real", `closing` added; `content.mjs` checks them; `landing.mjs` writes the panels with an `h3`, the two sentences, the badge and the note, and a `span.stitches` of five cross stitches opening panels 2 to 4; `styles.css` draws the stitches from two rotated 2px bars each in the 24px seam (horizontal seam below 1200px, vertical from 1200px), alternates the surface tones, puts the badge on its own line with a solid border for "Real" and a dashed one for "Synthetic stand-in", and sets every text in the section at body size or larger.
       - Looked at captures at 390, 768 and 1440 px in both themes (a throwaway spec writing to the system temp folder, deleted after use).
       - Runs, one worker: build with every gate; `first-screen.test.ts` 16 of 16; `first-screen.spec.ts` 13 of 13; `copy_lint.py` on `stitched.json` exit 0.
-  - [ ] 13.3 How this was built as a story
+  - [x] 13.3 How this was built as a story
     - Test first: `properties/04-haunted-directory/cut-row.test.ts` (P4.15) over a stub `cutRow`; `build-panel.test.ts` examples for the figures with their sentences, the closed details element, the row parts and the tree URLs. Run red, then change `build-panel.ts`, `build-panel.json` and `styles.css`.
     - _Requirements: 04:19.5, 04:19.13, 04:19.17_
     - _Properties: P4.15_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Red first: `cut-row.test.ts` 2 of 2 failed on the `NotImplemented` stub (logged by the hook as two `pbt-failure` lines, issues #6 and #7, explained in `.kiro/README.md`); `build-panel.test.ts` 4 of 10 failed (missing words, figures, details and row parts).
+      - Built: `cutRow` (cut after 160 characters at the first full stop, question mark, exclamation mark or colon followed by whitespace, when non-space text follows); `renderBuildPanel` draws two `.build-figure` blocks with the count at the h1 size, the label and one sentence, puts the per-file list, the sources and the commit in `details[data-field="count-details"]`, closed, and draws each row as a head line (date and time, the kind as a small bordered label), the first sentence, a closed details with the rest when cut, and the reference shown only in the Technical view. `build-panel.json` gains `pbtSentence`, `revisionsSentence`, `detailsSummary` and `rowMore`, checked by `content.mjs`. The pbt sentence says a logged line is a failed run, not a found defect, because `.kiro/README.md` lists red-phase runs and timeouts among them. The repository links were already `{repositoryUrl}/tree/{commit}/{path}` and are unchanged.
+      - Looked at captures at 390, 768 and 1440 px in both themes.
+      - Runs, one worker: tsc; `cut-row.test.ts` 2 of 2 and `build-panel.test.ts` 10 of 10; build with every gate.
   - [ ] 13.4 Rhythm and the sticky first screen
     - Test first: `visual.spec.ts` tests for equal section gaps at 390, 768 and 1440 px and the sticky first screen at 1440 by 900 (and none in a window shorter than it). Run red, measure the first screen's height at 1200 px, then change `styles.css` and record the number here.
     - _Requirements: 04:9.10, 04:14.12_
