@@ -38,6 +38,8 @@ function words(): DotWords {
 // The markup with the tip ids replaced, so build-time and run-time wraps compare.
 const normalize = (html: string) => html.replace(/(id|aria-controls|aria-describedby)="[^"]*"/g, '$1="X"');
 
+import { builtPage } from "../e2e/support/built-page.ts";
+
 describe("the Info_Button words (04:21.6, 04:21.7)", () => {
   test("the name template holds {term}", () => {
     expect(glossary.button).toBe("About {term}");
@@ -58,8 +60,8 @@ describe("the Info_Button words (04:21.6, 04:21.7)", () => {
 describe("the built Info_Buttons (04:21.2, 04:21.8, 04:9.8)", () => {
   test("every build-time wrap in index.html has the markup infoDot() gives, and starts closed and empty", () => {
     expect(existsSync(indexPath), "run npm run build first").toBe(true);
-    const html = readFileSync(indexPath, "utf8");
-    const doc = new JSDOM(html).window.document;
+    // Task 16.12: with the later sections in place, as later.js fills them (04:16.11).
+    const doc = builtPage().window.document;
     expect(doc.querySelectorAll("[title]").length, "no title attribute").toBe(0);
     const wraps = Array.from(doc.querySelectorAll(".infodot-wrap"));
     const seen = new Set<string>();

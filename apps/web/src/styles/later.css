@@ -1,0 +1,756 @@
+/* The later styles of the Haunted Directory (spec 04 task 16.12, decision 0004, 04:16.11): the
+   directory below its heading, the cards, the reasons, the candidates, the report, the paste box,
+   the stitched strip and the build panel. The build writes this file, minified, as
+   dist/later.css, which main.js links after first paint; src/styles.css keeps the first screen.
+   Rules only, with the tokens of src/styles/tokens.css, which dist/styles.css defines. */
+.progress,
+.engine-progress {
+  margin: 4px 0;
+}
+
+/* Task 13.1 (04:8.14): the payoff line at the display size of the h1 and the Senate numbers, its
+   label counts at body size. */
+.payoff {
+  margin: 8px 0 16px;
+}
+
+.payoff-headline {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 700;
+  /* Whole pixels, so the cards below keep whole-pixel positions. */
+  line-height: 36px;
+  letter-spacing: -0.02em;
+}
+
+.payoff-split {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .payoff-headline {
+    font-size: 48px;
+    line-height: 50px;
+  }
+}
+
+.engine-failure {
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--surface-2);
+}
+
+.engine-failure p {
+  margin: 0 0 4px;
+}
+
+.guide-slot {
+  margin: 8px 0;
+}
+
+/* The Ghost_Guide, with its small ghost mark beside the words (design revision 9). A message
+   about one listing sits right after that listing's card. */
+.guide {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
+  background: var(--surface);
+}
+
+.guide > * {
+  grid-column: 2;
+}
+
+.guide-mark {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 29px;
+  fill: var(--ink-muted);
+}
+
+.guide p {
+  margin: 0;
+}
+
+.guide-playful {
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- the directory cards */
+
+.cards {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* The card surface is .card::before, so its fade, blur and opacity never touch the text. Design
+   revision 9: every living state (unchecked, checking, records match, unknown) is a solid surface
+   with a 2px solid ink border; design-system.md forbids a 1px box, so the border is 2px. */
+.card {
+  position: relative;
+  isolation: isolate;
+  padding: 16px 20px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card p,
+.card h3 {
+  margin: 0;
+}
+
+/* The verdict row: the plain label, the Ghost Score and the glyph. */
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+
+.verdict [data-field="label"] strong {
+  font-size: 20px;
+}
+
+.verdict [data-field="score"] {
+  font-weight: 600;
+}
+
+.card-status {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* The raw label code and a state the address holds show in the Technical view only (04:2.1,
+   04:4.1, requirements revision 6). */
+main:not([data-view="technical"]) .label-code,
+main:not([data-view="technical"]) [data-listing-redundant="true"] {
+  display: none;
+}
+
+/* The listing: the name, then two compact lines whose items CSS separates with a middle dot that
+   has no text alternative, so the dot is never read out. */
+.listing h3 {
+  margin-bottom: 4px;
+}
+
+.listing-line [data-listing-field] + [data-listing-field]::before {
+  content: "\00B7" / "";
+  margin-right: 8px;
+}
+
+.findings {
+  margin-top: 8px;
+}
+
+.fired {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+/* The actions row: the reason toggle and the report control in a secondary style, no fill and a
+   2px ink border, so they never look like the one primary action (design revision 9). */
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.card button {
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card button:hover {
+    background: var(--surface-2);
+  }
+}
+
+.card-actions .report-slot {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.card-actions .report-slot > button {
+  flex: 0 0 auto;
+}
+
+.card-actions .report-outcome,
+.card-actions .report-fallback {
+  flex: 1 1 100%;
+}
+
+/* Until the report control is used, its outcome holds nothing and takes no line. */
+.card-actions .report-outcome:empty {
+  display: none;
+}
+
+/* The glyph of a ghost or a tombstone in the verdict row; the drawing is decorative and the figure
+   element carries the verdict as its text alternative (04:14.8). */
+.card-figure {
+  width: 28px;
+  height: 34px;
+  margin-left: auto;
+}
+
+.card-figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--surface-2);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* The large ghost shape behind a GHOST card's content, decorative (aria-hidden). */
+.ghost-shape {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: -1;
+  width: 100px;
+  height: 120px;
+  opacity: 0.16;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.ghost-shape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+/* Task 16.9: decoration never lies under text. Below 768px the shape is not drawn; from 768px the
+   ghost card keeps a column free for it. The 28px figure keeps the verdict's text alternative. */
+@media (max-width: 767px) {
+  .ghost-shape {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .card[data-card-state="ghost"] {
+    padding-right: 136px;
+  }
+}
+
+/* Unknown: alive, one step in tone. */
+.card[data-card-state="unknown"]::before {
+  background: var(--surface-2);
+}
+
+/* Likely ghost: halfway, a dashed border and a surface at half opacity, still. */
+.card[data-card-state="likely-ghost"] {
+  border: 2px dashed var(--ink-muted);
+}
+
+.card[data-card-state="likely-ghost"]::before {
+  opacity: 0.5;
+}
+
+/* Ghost: the surface fades to nothing, the border is dashed, and the listing text recedes to
+   --ink-muted (7.42:1 on the ground in the light theme, 9.19:1 in the dark one). */
+.card[data-card-state="ghost"] {
+  border: 2px dashed var(--ink-muted);
+}
+
+.card[data-card-state="ghost"]::before {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+.card[data-card-state="ghost"] .listing,
+.card[data-card-state="ghost"] .findings {
+  color: var(--ink-muted);
+}
+
+/* Tombstone: a solid headstone with a pointed top 40px tall cut by clip-path, no border, and the
+   epitaph as its own block below the verdict row, the inscription. */
+.card[data-card-state="tombstone"] {
+  padding-top: 52px;
+  border: 0;
+}
+
+.card[data-card-state="tombstone"]::before {
+  background: var(--surface-2);
+  /* Task 16.9: a rounded arch reads as a headstone; a single peak read as a house. */
+  clip-path: polygon(0 40px, 4% 22px, 12% 10px, 25% 3px, 50% 0, 75% 3px, 88% 10px, 96% 22px, 100% 40px, 100% 100%, 0 100%);
+}
+
+.card .epitaph {
+  display: block;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+/* The signature move (design-system.md, 04:4.11): a GHOST card stays solid while an earlier card
+   fades, then fades in 400ms from solid and sharp to its end state. */
+.card[data-fade="pending"]::before {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.card[data-fade="running"]::before {
+  animation: ghost-fade 400ms var(--ease-in-out) both;
+}
+
+/* Only the ghost drifts, a few pixels, once its fade is done; the large shape carries it. */
+.card[data-card-state="ghost"][data-fade="done"] .ghost-shape,
+.card[data-card-state="ghost"]:not([data-fade]) .ghost-shape {
+  animation: ghost-drift 6s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes ghost-fade {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes ghost-drift {
+  from {
+    transform: translate(0, 0);
+  }
+
+  to {
+    transform: translate(4px, -3px);
+  }
+}
+
+/* ---------------------------------------------------------------- the reason panel */
+
+.reason-panel {
+  margin-top: 16px;
+}
+
+.reasons {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.reason {
+  margin-bottom: 16px;
+}
+
+.reason-head {
+  font-weight: 600;
+}
+
+.reason-head [data-field="status"],
+.reason-head [data-field="points"] {
+  font-weight: 400;
+}
+
+.evidence {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.notes {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.technical {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.technical p,
+.technical dl {
+  margin: 0 0 4px;
+}
+
+.technical dd {
+  margin-left: 16px;
+}
+
+/* ---------------------------------------------------------------- candidates and the report */
+
+.candidates {
+  margin-top: 16px;
+}
+
+.candidate-list {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.candidate-list li {
+  margin-bottom: 8px;
+}
+
+.candidate-list button {
+  margin-top: 4px;
+}
+
+.report-slot {
+  margin-top: 16px;
+}
+
+.report-fallback span {
+  display: block;
+  margin: 8px 0 4px;
+}
+
+/* ---------------------------------------------------------------- the paste box */
+
+.paste h2 {
+  margin-bottom: 16px;
+}
+
+.paste-layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+/* A grid item may shrink below its content, so the long example line scrolls inside its block
+   instead of widening the page (04:14.10). */
+.paste-layout > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .paste-layout {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.paste-entry label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.paste-example {
+  margin: 0;
+}
+
+/* A real code block, the one place for a monospace face (design-system.md, "Type"). */
+.paste-example pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  /* Task 16.0: wrap, not scroll, so no unfocusable scroll region at 390 and 768 px (axe). */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.paste-example code {
+  font: inherit;
+}
+
+.paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pasted-slot {
+  margin-top: 24px;
+}
+
+/* ---------------------------------------------------------------- the stitched strip */
+
+/* Task 13.2 (04:11.6, design revision 10): four panels in alternating surface tones, one
+   patchwork, joined by cross stitches drawn in the 24px seam before panels 2 to 4. Stacked with a
+   horizontal seam below 1200px, one row with a vertical seam from 1200px. Every text at body size
+   or larger. */
+.stitched h2 {
+  margin-bottom: 16px;
+}
+
+.stitched-items {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stitched-items > li {
+  position: relative;
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+}
+
+.stitched-items > li:nth-child(even) {
+  background: var(--surface-2);
+}
+
+.stitched-items h3 {
+  margin: 0 0 8px;
+}
+
+.stitched-items p {
+  margin: 0 0 8px;
+}
+
+.stitched-items p:last-child {
+  margin-bottom: 0;
+}
+
+.stitched-source {
+  padding-top: 8px;
+}
+
+.stitched-kind {
+  display: table;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.stitched-items > li[data-stitched-kind="synthetic"] .stitched-kind {
+  border-style: dashed;
+  border-color: var(--ink-muted);
+}
+
+.stitched-note {
+  color: var(--ink-muted);
+}
+
+/* The Pyodide version and the unghost commit at body size here, one per line (04:11.6). */
+.stitched .commit {
+  font-size: inherit;
+}
+
+.stitched-build > span {
+  display: block;
+}
+
+.stitches {
+  position: absolute;
+  top: -24px;
+  left: 24px;
+  right: 24px;
+  height: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.stitches i {
+  display: block;
+  width: 2px;
+  height: 20px;
+  background: var(--ink);
+}
+
+@media (min-width: 1200px) {
+  .stitched-items {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stitches {
+    top: 24px;
+    bottom: 24px;
+    left: -24px;
+    right: auto;
+    width: 24px;
+    height: auto;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Task 16.9: across a vertical seam each suture lies flat. */
+  .stitches i {
+    width: 20px;
+    height: 2px;
+  }
+}
+
+.stitched-closing {
+  margin: 24px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* ---------------------------------------------------------------- how this was built (task 8.3) */
+
+.build-panel h2 {
+  margin-bottom: 8px;
+}
+
+.build-panel h3 {
+  margin: 24px 0 8px;
+}
+
+/* Task 13.3 (04:19.17, design revision 10): the two counts as figures at the display size, each
+   with its label and one sentence; the breakdown in a closed details element; tidy rows. */
+.build-counts {
+  display: grid;
+  gap: 24px;
+  margin: 24px 0;
+}
+
+@media (min-width: 768px) {
+  .build-counts {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+.build-figure {
+  padding: 24px;
+  background: var(--surface);
+}
+
+.build-figure p {
+  margin: 0 0 8px;
+}
+
+.build-figure p:last-child {
+  margin-bottom: 0;
+}
+
+.build-count {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 768px) {
+  .build-count {
+    font-size: 48px;
+  }
+}
+
+.build-figure-label {
+  font-weight: 700;
+}
+
+.build-panel details {
+  margin: 0 0 8px;
+}
+
+.build-panel summary {
+  display: list-item;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.build-panel details > :not(summary) {
+  margin-top: 8px;
+}
+
+/* A repository link stands alone in its list item, so it is a 44px target (04:14.5). */
+.build-panel [data-field="repository-links"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* References and paths are not code blocks: the page's own face and size (design-system.md). */
+.build-panel code {
+  font: inherit;
+}
+
+.build-files,
+.evidence-rows {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+.build-files {
+  color: var(--ink-muted);
+}
+
+.evidence-rows {
+  padding-left: 0;
+  list-style: none;
+}
+
+.evidence-rows > li {
+  margin: 0 0 16px;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--ink-muted);
+}
+
+.evidence-rows p {
+  margin: 0 0 4px;
+}
+
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.evidence-rows [data-field="row-when"] {
+  font-weight: 600;
+}
+
+.kind-label {
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.evidence-rows [data-field="row-ref"] {
+  display: block;
+  color: var(--ink-muted);
+}
+
+/* The reference of each row shows in the Technical view only (04:19.5). */
+main:not([data-view="technical"]) [data-technical-only] {
+  display: none;
+}
+/* ---------------------------------------------------------------- reduced motion */
+
+/* No drift, fade or blur; every end state at once, with its opacity kept (design-system.md,
+   "Signature move", 04:4.17, 04:14.6). Last in the file, so it wins over the state rules of the
+   same specificity. */
+@media (prefers-reduced-motion: reduce) {
+  .card::before,
+  .card[data-card-state][data-fade]::before,
+  .card[data-card-state]:not([data-fade])::before {
+    animation: none;
+    transition: none;
+    filter: none;
+  }
+
+  .ghost-shape,
+  .card[data-card-state][data-fade] .ghost-shape,
+  .card[data-card-state]:not([data-fade]) .ghost-shape {
+    animation: none;
+  }
+}

@@ -1,5 +1,6 @@
 // The first screen and the stitched strip in the built page (spec 04 task 5.4).
-// Validates: 04:9.1 to 04:9.9, 04:11.1 to 04:11.4. Reads apps/web/dist/index.html and
+// Validates: 04:9.1 to 04:9.9, 04:11.1 to 04:11.4. Reads apps/web/dist/index.html (with the
+// sections of dist/later.html in place, task 16.12) and
 // dist/build-info.json, so run `npm run build` first.
 // Words come from content/haunted-directory/first-screen.json, stitched.json, page.json and
 // content/glossary.json through e2e/support/first-screen-words.ts, which fails naming the file.
@@ -20,7 +21,6 @@
 //     [data-field="pyodide-version"] and [data-field="unghost-commit"]; [data-field="nucc"].
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   INDEX_FILE,
@@ -43,6 +43,7 @@ import {
   stitchedWords,
   worldNumberQuotes,
 } from "../e2e/support/first-screen-words.ts";
+import { builtPage, readDist } from "../e2e/support/built-page.ts";
 
 const LEGAL_FILE = ".kiro/steering/legal.md";
 const NPPES_SOURCE_FILE = "docs/sources/nppes-verified.md";
@@ -84,7 +85,8 @@ let doc: Document;
 let close: () => void;
 
 beforeAll(() => {
-  const dom = new JSDOM(readText(INDEX_FILE));
+  // Task 16.12 (04:16.11): the page with the later sections in place, as later.js fills it.
+  const dom = builtPage();
   doc = dom.window.document;
   close = () => dom.window.close();
 });
@@ -354,7 +356,7 @@ describe("the stitched strip in the built page (04:11)", () => {
     expect(words.nucc).toMatch(/\bnot\b/i);
     expect(textOf(one(section("stitched"), '[data-field="nucc"]'))).toBe(words.nucc);
     // A NUCC taxonomy code: ten characters, three digits, six digits or capitals, then X.
-    expect(readText(INDEX_FILE)).not.toMatch(/(?<![0-9A-Za-z])[0-9]{3}[0-9A-Z]{6}X(?![0-9A-Za-z])/);
+    for (const file of [readText(INDEX_FILE), readDist("later.html")]) expect(file).not.toMatch(/(?<![0-9A-Za-z])[0-9]{3}[0-9A-Z]{6}X(?![0-9A-Za-z])/);
   });
 });
 

@@ -35,6 +35,9 @@ const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const tokensPath = join(webRoot, "src", "styles", "tokens.css");
 const stylesPath = join(webRoot, "src", "styles.css");
+// Task 16.12 (04:16.11): the later styles, which the build writes as dist/later.css, are held to
+// the same rules.
+const laterStylesPath = join(webRoot, "src", "styles", "later.css");
 
 // ---------------------------------------------------------------------------------------------
 // A small CSS reader: blocks with their prelude, declarations and nested blocks.
@@ -101,7 +104,7 @@ function flat(blocks: readonly Block[]): Block[] {
 }
 
 const tokensCss = readFileSync(tokensPath, "utf8");
-const stylesCss = readFileSync(stylesPath, "utf8");
+const stylesCss = `${readFileSync(stylesPath, "utf8")}\n${readFileSync(laterStylesPath, "utf8")}`;
 const tokenBlocks = flat(parse(tokensCss));
 const styleBlocks = flat(parse(stylesCss));
 // Declarations of style rules, not of @keyframes or @font-face.

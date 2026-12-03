@@ -110,6 +110,39 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glos
 
 const fill = (template, values) => template.replace(/\{([a-zA-Z]+)\}/g, (m, name) => (name in values ? values[name] : m));
 
+// Task 16.12 (04:16.11, decision 0004): the directory's section and heading in the top row, which
+// later.js fills; the heading takes focus from "Check the directory" (04:9.6).
+export function directoryHtml(page) {
+  return `<section class="directory" aria-labelledby="directory-heading"><h2 id="directory-heading" tabindex="-1">${escapeHtml(page.cardsHeading)}</h2></section>`;
+}
+
+// Task 16.12: the placeholder of one later section in index.html, holding its heading, so anchors,
+// the skip link and screen readers find it before later.js replaces it with the full section.
+export function laterSlotHtml({ name, className, headingId, heading, tag = "section" }) {
+  return `<${tag} class="${escapeHtml(className)}" data-later="${escapeHtml(name)}" aria-labelledby="${escapeHtml(headingId)}"><h2 id="${escapeHtml(headingId)}">${escapeHtml(heading)}</h2></${tag}>`;
+}
+
+// Task 16.12: later.html, a whole document of the page's own origin with the static later sections
+// in its body. later.js reads it with DOMParser, so nothing in it runs; it carries the robots
+// noindex element and the page's CSP in case someone opens it.
+export function laterHtml({ title, csp, sections }) {
+  return [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">`,
+    '<meta charset="utf-8">',
+    '<meta name="robots" content="noindex">',
+    `<title>${escapeHtml(title)}</title>`,
+    "</head>",
+    "<body>",
+    ...sections,
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}
+
 // Task 13.2 (04:11.1, 04:11.2, 04:11.6, 04:11.7, design revision 10): four panels, each opened
 // (from the second on) by a span.stitches of five cross stitches drawn by styles.css in the seam
 // before it, aria-hidden because they carry no information.
@@ -119,7 +152,7 @@ export function stitchedHtml({ stitched, pyodideVersion, commit, infoDots, gloss
   // Design revision 11 (04:21.1): an Info_Button in the heading and after each synthetic badge.
   const dot = (id) => (infoDots ? infoDotHtml(id, infoDots.terms[id], glossaryButton) : "");
   return [
-    '<section data-section="stitched" class="stitched" aria-labelledby="stitched-heading">',
+    '<section data-section="stitched" data-later="stitched" class="stitched" aria-labelledby="stitched-heading">',
     `<h2 id="stitched-heading">${escapeHtml(stitched.heading)}${dot("stitched")}</h2>`,
     '<ul class="stitched-items">',
     ...stitched.items.map((it, i) => {

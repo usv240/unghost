@@ -110,8 +110,9 @@ describe("the Build_Panel (04:19)", () => {
     expect(text(p)).toContain(words().noRepository);
   });
 
-  test("main.ts puts the panel after the stitched strip, from build-evidence.json, and the build writes that file (04:19.1, 04:19.8)", () => {
-    const main = readFileSync(join(webRoot, "src", "main.ts"), "utf8");
+  test("later.ts puts the panel after the stitched strip, from build-evidence.json, and the build writes that file (04:19.1, 04:19.8)", () => {
+    // Task 16.12: the panel is drawn by the later part of the page (04:16.11).
+    const main = readFileSync(join(webRoot, "src", "later.ts"), "utf8");
     expect(main).toMatch(/renderBuildPanel\(/);
     expect(main).toMatch(/build-evidence\.json/);
     expect(main).toMatch(/data-section="stitched"/);

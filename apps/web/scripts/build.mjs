@@ -18,7 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { loadLanding, loadSiteContent } from "./content.mjs";
-import { escapeHtml, firstScreenHtml, stitchedHtml } from "./landing.mjs";
+import { directoryHtml, escapeHtml, firstScreenHtml, laterHtml, laterSlotHtml, stitchedHtml } from "./landing.mjs";
 import { formatFindings, runGates, zipEntries } from "./gates.mjs";
 import { ensurePinned, fileMatches, sha256File } from "./download.mjs";
 
@@ -64,7 +64,7 @@ async function readSiteContent() {
 
 // Task 5.4: the first screen and the stitched strip are in index.html as built (scripts/landing.mjs),
 // with the one "Check the directory" control; main.js puts the cards and the paste box between them.
-function indexHtml(page, landing, info) {
+function indexHtml(page, landing, info, site) {
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -87,16 +87,33 @@ function indexHtml(page, landing, info) {
     // The header controls' place, filled by main.ts, so the first screen does not move when they
     // arrive (Cumulative Layout Shift, 04:16.2; Dec 2, 2026).
     '<div class="page-controls" data-field="page-controls"></div>',
-    // Task 15.5: the first screen and, once main.ts adds it, the directory share one row.
+    // Task 15.5: the first screen and, once later.js fills it, the directory share one row.
     '<div class="top-row">',
     firstScreenHtml({ page, ...landing }),
+    // Task 16.12 (04:16.11): the directory's heading and every later heading are in index.html;
+    // later.js fills each section in its place.
+    directoryHtml(page),
     "</div>",
-    stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit, infoDots: landing.infoDots, glossaryButton: landing.glossaryButton }),
+    laterSlotHtml({ name: "paste", className: "paste", headingId: "paste-heading", heading: site.paste.heading }),
+    laterSlotHtml({ name: "stitched", className: "stitched", headingId: "stitched-heading", heading: landing.stitched.heading }),
+    laterSlotHtml({ name: "build-panel", className: "build-panel", headingId: "build-panel-heading", heading: site.buildPanel.heading }),
     "</main>",
     "</body>",
     "</html>",
     "",
   ].join("\n");
+}
+
+// Task 16.12 (04:16.11): the static later sections, each with the data-later value of its
+// placeholder. Written after index.html, so the build-time tip ids continue its numbering.
+function laterPageHtml(page, landing, info) {
+  return laterHtml({
+    title: page.title,
+    csp: CSP_DIRECTIVES.join("; "),
+    sections: [
+      stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit, infoDots: landing.infoDots, glossaryButton: landing.glossaryButton }),
+    ],
+  });
 }
 
 // ---------------------------------------------------------------- hashing and downloads
@@ -283,9 +300,23 @@ async function main() {
 
   await rm(distDir, { recursive: true, force: true });
   await mkdir(distDir, { recursive: true });
+  // Task 16.12 (04:16.11, decision 0004): two bundles, each on its own so neither loads the
+  // other's chunks. main.js, the first screen's script, gets only the glossary words of the
+  // Info_Buttons; later.js, which main.js imports after first paint, gets every page string.
   await build({
     entryPoints: [`${webRoot}src/main.ts`],
     outfile: `${distDir}main.js`,
+    define: { __FIRST_CONTENT__: JSON.stringify({ dots: site.dots }) },
+    bundle: true,
+    format: "esm",
+    target: "es2022",
+    minify: true,
+    legalComments: "none",
+    logLevel: "warning",
+  });
+  await build({
+    entryPoints: [`${webRoot}src/later.ts`],
+    outfile: `${distDir}later.js`,
     define: { __SITE_CONTENT__: JSON.stringify(site) },
     bundle: true,
     format: "esm",
@@ -332,11 +363,17 @@ async function main() {
   // changed in meaning, so the Info_Button words fit the 200,000-byte first screen (04:16.1).
   const css = `${noComments(tokensCss).trim()}\n\n${noComments(rulesCss).trim()}\n`;
   await writeFile(`${distDir}styles.css`, (await transform(css, { loader: "css", minify: true, legalComments: "none" })).code, "utf8");
+  // Task 16.12 (04:16.11): the later styles, linked by main.js after first paint. They use the
+  // tokens styles.css defines.
+  const laterCss = noComments(await readFile(`${webRoot}src/styles/later.css`, "utf8")).trim();
+  await writeFile(`${distDir}later.css`, (await transform(`${laterCss}\n`, { loader: "css", minify: true, legalComments: "none" })).code, "utf8");
   await mkdir(join(distDir, "fonts"), { recursive: true });
   await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
   await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));
   // The same commit and Pyodide version build-info.json records below (04:11.3).
-  await writeFile(`${distDir}index.html`, indexHtml(page, landing, { commit, pyodideVersion: lock.pyodide.version, pagesUrl: buildConfig.pagesUrl ?? null }), "utf8");
+  const pageInfo = { commit, pyodideVersion: lock.pyodide.version, pagesUrl: buildConfig.pagesUrl ?? null };
+  await writeFile(`${distDir}index.html`, indexHtml(page, landing, pageInfo, site), "utf8");
+  await writeFile(`${distDir}later.html`, laterPageHtml(page, landing, pageInfo), "utf8");
 
   // Engine payload into the output, each copy checked again against its pinned hash.
   const distPyodide = join(distDir, "pyodide");

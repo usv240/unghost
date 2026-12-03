@@ -30,6 +30,8 @@ const CHECKS_TIMEOUT_MS = 180_000;
 const ENGINE_PATH = /^\/(pyodide|wheels|replay)\/|^\/worker\.js$/;
 // The first screen: the document, the stylesheet, the page script and the font.
 const FIRST_SCREEN_PATH = /^\/(index\.html)?$|^\/styles\.css$|^\/main\.js$|^\/fonts\/[^/]+\.woff2$/;
+// Task 16.12 (04:16.11): the later part of the page, loaded after first paint.
+const LATER_PATH = /^\/later\.(js|css|html)$/;
 
 const perfFile = join(repoRoot, "reports", "perf", "perf.json");
 function record(values: Record<string, number>): void {
@@ -117,6 +119,66 @@ test.describe("performance budgets (04:16)", () => {
     expect(offOrigin).toEqual([]);
     await context.close();
   });
+
+  // Task 16.12 (04:16.11, decision 0004): the later part loads after the first screen has painted.
+  test("the later part (later.js, later.css, later.html) is requested only after the first contentful paint (04:16.11)", async ({ browser }, testInfo) => {
+    const { context, page, offOrigin } = await openPage(browser, testInfo);
+    await page.goto("/");
+    const rendered = await firstScreenRendered(page);
+    await expect(page.locator('[data-section="stitched"] [data-stitched-item]')).toHaveCount(4);
+    const later = await page.evaluate((pattern) => {
+      const re = new RegExp(pattern);
+      return performance.getEntriesByType("resource").map((e) => e as PerformanceResourceTiming)
+        .filter((e) => re.test(new URL(e.name).pathname))
+        .map((e) => ({ path: new URL(e.name).pathname, at: performance.timeOrigin + e.startTime }));
+    }, LATER_PATH.source);
+    expect(later.map((l) => l.path).sort()).toEqual(["/later.css", "/later.html", "/later.js"]);
+    for (const l of later) expect(l.at, `${l.path} starts after the first screen rendered`).toBeGreaterThanOrEqual(rendered);
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  // Task 16.12 (04:16.11): later.js is held back until the first screen is measured, then let go.
+  for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    test(`filling in the later part moves no element of the first viewport at ${viewport.width} by ${viewport.height} (04:16.11)`, async ({ browser }, testInfo) => {
+      const baseURL = testInfo.project.use.baseURL!;
+      const origin = new URL(baseURL).origin;
+      const context = await browser.newContext({ baseURL, viewport });
+      const offOrigin: string[] = [];
+      let release = (): void => {};
+      const held = new Promise<void>((done) => { release = done; });
+      await context.route("**/*", async (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) {
+          offOrigin.push(url.href);
+          await route.abort();
+          return;
+        }
+        if (url.pathname === "/later.js") await held;
+        await route.continue();
+      });
+      const page = await context.newPage();
+      await page.goto("/");
+      await firstScreenRendered(page);
+      await page.evaluate(async () => { await document.fonts.ready; });
+      const boxes = () => page.evaluate(() => {
+        const inView = (r: DOMRect) => r.top < window.innerHeight && r.bottom > 0;
+        const els = [...document.querySelectorAll('[data-section="first-screen"] *'), document.getElementById("directory-heading")!];
+        return els.map((el, i) => ({ i, tag: el.tagName, r: el.getBoundingClientRect() }))
+          .filter((b) => inView(b.r))
+          .map((b) => `${b.i} ${b.tag} ${Math.round(b.r.left)},${Math.round(b.r.top)}${b.tag === "H2" ? "" : ` ${Math.round(b.r.width)}x${Math.round(b.r.height)}`}`);
+      });
+      const before = await boxes();
+      expect(before.length, "elements of the first screen in view").toBeGreaterThan(5);
+      release();
+      await expect(page.locator('[data-section="stitched"] [data-stitched-item]')).toHaveCount(4);
+      await expect(page.locator('[data-section="paste"] textarea')).toBeAttached();
+      await expect(page.locator(".card[data-listing-id]")).toHaveCount(IDS.length);
+      expect(await boxes()).toEqual(before);
+      expect(offOrigin).toEqual([]);
+      await context.close();
+    });
+  }
 
   test("with every engine payload request blocked, the first screen still renders completely (04:16.3)", async ({ browser }, testInfo) => {
     const { context, page, offOrigin, requests } = await openPage(browser, testInfo, { blockEngine: true });
