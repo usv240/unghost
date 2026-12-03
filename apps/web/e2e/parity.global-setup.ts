@@ -23,6 +23,8 @@ import { canonicalJson } from "./canonical-json.ts";
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const DEMO_MANIFEST = "fixtures/check-demo/demo-synthetic.json";
 const PICK_SOURCE = "unknown-two-candidates";
+// Task 17.1: a synthetic listing that gives only a name, an NPI and a state.
+export const PASTED_MISSING = "apps/web/test/fixtures/ghost-missing-fields-listing-synthetic.json";
 
 const PY_CANONICAL =
   "import json,pathlib,sys,rfc8785; raw=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); " +
@@ -32,7 +34,7 @@ const PY_CANONICAL =
 interface PickEntry { npi: string; command: string; listing: string }
 interface ManifestEntry { id: string; command: string; listing: string; picks?: PickEntry[] }
 export interface ParityRun { id: string; argv: string[]; oracle: string; out: string; npi?: string; report?: string }
-export interface ParityIndex { dir: string; demo: ParityRun[]; picks: ParityRun[] }
+export interface ParityIndex { dir: string; demo: ParityRun[]; picks: ParityRun[]; pasted: { listing: string; report: string } }
 
 function uv(args: string[], what: string): string {
   const proc = spawnSync("uv", args, { cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
@@ -114,6 +116,16 @@ export default function globalSetup(): () => void {
     picks.push({ id, argv, oracle: join(oracleDir, `${id}.json`), out, npi });
   }
 
+  // Task 17.1 (04:24.7): the pasted listing with missing fields, checked with the replay set and the
+  // Deactivation File as the page checks a pasted listing, with --report.
+  const pastedArgv = ["check", "--listing", PASTED_MISSING, "--replay", "fixtures/check-demo", "--deactivation-file",
+    "fixtures/check-demo/deactivation-synthetic.zip", "--out", join(dir, "out-report", "pasted-missing-fields"), "--report"];
+  const pastedOut = uv(["run", "unghost", ...pastedArgv], "pasted-missing-fields --report");
+  const pastedSplit = pastedOut.indexOf("\n\n");
+  if (pastedSplit < 0) throw new Error("parity setup: no blank line after the verdict in the --report output of the pasted listing");
+  const pastedReport = join(dir, "report", "pasted-missing-fields.txt");
+  writeFileSync(pastedReport, pastedOut.slice(pastedSplit + 2), "utf8");
+
   // Canonical JSON by the Python rfc8785 package.
   const names = JSON.parse(uv(["run", "python", "-c", PY_CANONICAL, rawDir, oracleDir], "rfc8785 canonicalization").trim()) as string[];
   const expected = [...demo, ...picks].map((r) => `${r.id}.json`).sort();
@@ -129,7 +141,7 @@ export default function globalSetup(): () => void {
     if (!again.equals(bytes)) throw new Error(`parity setup: canonical-json.ts differs from rfc8785 on ${name}`);
   }
 
-  const index: ParityIndex = { dir, demo, picks };
+  const index: ParityIndex = { dir, demo, picks, pasted: { listing: PASTED_MISSING, report: pastedReport } };
   writeFileSync(join(dir, "index.json"), `${JSON.stringify(index, null, 2)}\n`, "utf8");
   process.env.UNGHOST_PARITY_DIR = dir;
   console.log(`parity setup: ${written.length} oracle files (${demo.length} demo, ${picks.length} picks) in ${oracleDir}`);

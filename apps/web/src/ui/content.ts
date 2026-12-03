@@ -26,6 +26,10 @@ export interface ListingWords {
   readonly npi: string;          // "{npi}"
   readonly lastUpdated: string;  // "{date}"
   readonly accepting: string;    // "{accepting}"
+  // Task 17.1 (04:10.14): the report's words for a field the listing does not give: "not listed"
+  // in the last update and accepting templates, and one sentence for each of the other fields.
+  readonly notListed: string;
+  readonly missing: Readonly<Record<"name" | "specialty" | "address" | "phone" | "state", string>>;
 }
 
 // content/haunted-directory/technical.json: the words of the Simple and Technical view

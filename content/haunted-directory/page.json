@@ -32,7 +32,15 @@
   "listing": {
     "npi": "NPI {npi}",
     "lastUpdated": "Last updated {date}",
-    "accepting": "New patients, as listed: {accepting}"
+    "accepting": "New patients, as listed: {accepting}",
+    "notListed": "not listed",
+    "missing": {
+      "name": "Name not listed",
+      "specialty": "Specialty not listed",
+      "address": "Address not listed",
+      "phone": "Phone not listed",
+      "state": "State not listed"
+    }
   },
   "card": {
     "score": "Ghost Score {score} of 100",

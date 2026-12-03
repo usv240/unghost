@@ -20,7 +20,7 @@ import { loadSiteContent } from "../../apps/web/scripts/content.mjs";
 import { fcParams, profile } from "./fc-settings.ts";
 import {
   citedDates, expectedUiDate, ownPersonSubjects, ownWords, readForbiddenWords, readLegalTexts, reportContent,
-  reportWords, requirementQuote, resultValues, shownListingValue, type ForbiddenWords, type LegalTexts,
+  reportWords, requirementQuote, resultValues, expectedListingLines, type ForbiddenWords, type LegalTexts,
 } from "./report-words.ts";
 import { renderWorldArb, type RenderWorld } from "./strategies.ts";
 
@@ -73,7 +73,7 @@ function isHidden(el: Element): boolean {
 // ---------------------------------------------------------------------------------------------
 // P4.6
 
-test(`P4.6 | Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7 | The report carries every fired reason, the law and the disclaimer, and no clinician claim ${RUNS}`, () => {
+test(`P4.6 | Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7, 04:10.14 | The report carries every fired reason, the law and the disclaimer, and no clinician claim ${RUNS}`, () => {
   fc.assert(
     fc.property(reportWorld, (w) => {
       const { result, replayHashes } = w;
@@ -85,11 +85,10 @@ test(`P4.6 | Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7 | The report
       expect(words.sampleMarker, "report.json sampleMarker is the sentence of 04:10.7").toBe(requirementQuote(repoRoot, 10, 7));
       expect(report.startsWith(words.sampleMarker), "begins with the sample marker").toBe(true);
 
-      // 04:10.3: the listing as shown, the plain label and the score.
-      for (const [field, value] of Object.entries(result.listing)) {
-        if (value === null || value === undefined) continue;
-        expect(report, `listing field ${field}`).toContain(shownListingValue(field, value, ui.months));
-      }
+      // 04:10.3 and 04:10.14: the listing as shown, one plain line per field in the card's order,
+      // straight after the sample marker; then the plain label and the score.
+      const block = expectedListingLines(result.listing, ui).join("\n");
+      expect(report.startsWith(`${words.sampleMarker}\n\n${block}\n\n`), `the listing block:\n${block}`).toBe(true);
       expect(report, "plain label").toContain(ui.labels[result.label]);
       expect(report, "score").toContain(fill(ui.card.reportScore ?? ui.card.score, { score: String(result.score) }));
 

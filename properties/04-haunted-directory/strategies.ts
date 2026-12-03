@@ -47,6 +47,10 @@ const upperSha = sha.map((s) => (/[a-f]/.test(s) ? s.toUpperCase() : "A" + s.sli
 const wrongLengthHex = fc.oneof(hexString(63), hexString(65));
 // Ten digits, leading zeros kept; synthetic NPIs start with 3.
 export const npiString = fc.oneof(fc.stringMatching(/^3[0-9]{9}$/), fc.stringMatching(/^0[0-9]{9}$/));
+// The eight listing fields of spec 02 in their order (unghost.check.listing.FIELDS), the card's order.
+export const LISTING_FIELDS = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"] as const;
+export type ListingField = (typeof LISTING_FIELDS)[number];
+type FieldCase = "keep" | "absent" | "null" | "empty" | "number";
 
 // ---------------------------------------------------------------------------------------------
 // Dates, across time zones and DST transitions. A date-time's calendar date is the one written
@@ -347,11 +351,47 @@ export function renderWorldArb(text: fc.Arbitrary<string> = richText): fc.Arbitr
         accepting: fc.option(fc.boolean(), { nil: null }),
       });
 
+      // Task 17.1: the result's listing in the spec 02 shape (unghost.check.listing): each of the
+      // eight fields a {raw, reason, value} object, plus the two derived keys. Each field keeps the
+      // listing's raw value, or is left out, null, empty text or a number, as a listing may give it.
+      const fieldOf = (raw: unknown, how: FieldCase): unknown => {
+        switch (how) {
+          case "absent": return undefined;
+          case "null": return { raw: null, reason: "MISSING", value: null };
+          case "empty": return { raw: " ", reason: "MISSING", value: null };
+          case "number": return { raw: 42, reason: "NOT_TEXT", value: null };
+          default:
+            if (raw === null) return { raw: null, reason: "MISSING", value: null };
+            if (typeof raw !== "string") return { raw, reason: "NOT_TEXT", value: null };
+            return raw.trim() === "" ? { raw, reason: "MISSING", value: null } : { raw, reason: null, value: raw.trim() };
+        }
+      };
+      const fieldCase = fc.constantFrom<FieldCase>("keep", "keep", "keep", "absent", "null", "empty", "number");
+      const normalizedOf = (l: Record<string, unknown>): fc.Arbitrary<Record<string, unknown>> =>
+        fc.record({
+          cases: fc.tuple(...LISTING_FIELDS.map(() => fieldCase)),
+          addressKey: fc.option(text, { nil: null }),
+          phoneDigits: fc.option(fc.stringMatching(/^[0-9]{10}$/), { nil: null }),
+          order: fc.shuffledSubarray([...LISTING_FIELDS, "address_key", "phone_digits"], { minLength: 10, maxLength: 10 }),
+        }).map(({ cases, addressKey, phoneDigits, order }) => {
+          const out: Record<string, unknown> = {};
+          for (const key of order) {
+            if (key === "address_key") out[key] = addressKey;
+            else if (key === "phone_digits") out[key] = phoneDigits;
+            else {
+              const made = fieldOf(l[key] ?? null, cases[LISTING_FIELDS.indexOf(key as ListingField)]!);
+              if (made !== undefined) out[key] = made;
+            }
+          }
+          return out;
+        });
+      const listingPair = listing.chain((l) => normalizedOf(l).map((normalized) => ({ l, normalized })));
+
       return fc.record({
         listingId: fc.constant(listingId),
         replayHashes: fc.constant(replayHashes),
         content: fc.constant(content),
-        listing,
+        pair: listingPair,
         rest: fc.record(
           {
             checked_at: isoDateTime,
@@ -366,14 +406,14 @@ export function renderWorldArb(text: fc.Arbitrary<string> = richText): fc.Arbitr
           },
           { requiredKeys: ["checked_at", "npi", "npi_source", "resolution", "score", "label", "reasons", "notes"] },
         ),
-      }).map(({ listingId: id, replayHashes: rh, content: c, listing: l, rest }) => ({
+      }).map(({ listingId: id, replayHashes: rh, content: c, pair: { l, normalized }, rest }) => ({
         listingId: id,
         replayHashes: rh,
         content: c,
         listing: l,
         result: {
           check_id: checkId,
-          listing: l,
+          listing: normalized,
           source_versions: sourceVersions,
           versions: { scorer: "ghost-score-1" },
           ...rest,

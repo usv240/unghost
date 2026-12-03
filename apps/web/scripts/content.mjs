@@ -596,7 +596,14 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       labels, signals, statuses, sources,
       technical,
       months: [...dates.months],
-      listing: { npi: s("listing.npi"), lastUpdated: s("listing.lastUpdated"), accepting: s("listing.accepting") },
+      listing: {
+        npi: s("listing.npi"),
+        lastUpdated: s("listing.lastUpdated"),
+        accepting: s("listing.accepting"),
+        // Task 17.1 (04:10.14): the report's words for a field the listing does not give.
+        notListed: s("listing.notListed"),
+        missing: Object.fromEntries(["name", "specialty", "address", "phone", "state"].map((f) => [f, s(`listing.missing.${f}`)])),
+      },
       card: {
         score: s("card.score"),
         // Task 16.5 (04:4.19, 04:4.20): the report keeps its own score words; the next step of a

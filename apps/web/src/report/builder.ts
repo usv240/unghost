@@ -54,30 +54,47 @@ function shown(value: unknown): string | null {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-// The listing as shown, as the card shows it (card.ts listingBlock): every field of the result's
-// listing in its order, a string as written, any other value as JSON text, the NPI, the last
-// update date and the accepting status with their card words.
+// The eight listing fields of spec 02 in their order (unghost.check.listing.FIELDS), which is the
+// order the card shows them in (04:4.1).
+const LISTING_FIELDS = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"] as const;
+
+// The raw value of one listing field (task 17.1, 04:10.14). The result's listing is the spec 02
+// normalized listing, each field a {raw, reason, value} object; a plain value is read as the raw
+// value. Null when the field is absent, its raw value is null, or spec 02 found no text (MISSING).
+function rawText(value: unknown): string | null {
+  let raw = value;
+  if (value !== null && typeof value === "object" && !Array.isArray(value) && "raw" in value && "reason" in value) {
+    const f = value as { raw: unknown; reason: unknown };
+    if (f.reason === "MISSING") return null;
+    raw = f.raw;
+  }
+  return shown(raw);
+}
+
+// The listing as shown (04:10.3, 04:10.14): one line per listing field in the card's order, from
+// its raw value, a string as written and any other value as JSON text, with the card words for
+// the NPI, the last update date and the accepting status. A missing field prints in its
+// not-listed words. The fields spec 02 derived (address_key, phone_digits) are not printed.
 function listingLines(listing: Readonly<Record<string, unknown>>, ui: UiContent): string[] {
   const words = ui.listing;
   const lines: string[] = [];
-  for (const [field, value] of Object.entries(listing)) {
-    const v = shown(value);
+  for (const field of LISTING_FIELDS) {
+    const v = rawText(listing[field]);
     switch (field) {
       case "npi":
-        if (v === null) lines.push(ui.card.noNpi);
-        else lines.push(words ? fill(words.npi, { npi: v }) : v);
+        lines.push(v === null ? ui.card.noNpi : words ? fill(words.npi, { npi: v }) : v);
         break;
       case "last_updated_on":
-        if (v !== null) {
-          const date = typeof value === "string" ? uiDate(value, ui) : v;
-          lines.push(words ? fill(words.lastUpdated, { date }) : date);
-        }
+        if (v !== null) lines.push(words ? fill(words.lastUpdated, { date: uiDate(v, ui) }) : uiDate(v, ui));
+        else if (words) lines.push(fill(words.lastUpdated, { date: words.notListed }));
         break;
       case "accepting":
         if (v !== null) lines.push(words ? fill(words.accepting, { accepting: v }) : v);
+        else if (words) lines.push(fill(words.accepting, { accepting: words.notListed }));
         break;
       default:
         if (v !== null) lines.push(v);
+        else if (words) lines.push(words.missing[field]);
     }
   }
   return lines;

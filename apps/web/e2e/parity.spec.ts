@@ -304,6 +304,29 @@ test.describe("parity with the command line", () => {
     });
   }
 
+  // Task 17.1 (04:24.7, 04:10.14): a pasted listing that gives only a name, an NPI and a state,
+  // checked in the page through "Check the pasted JSON": its report equals the --report text of
+  // the same listing, byte for byte, and prints every field in plain words.
+  test("a pasted listing with missing fields: the --report text equals the page's report, byte for byte (04:10.14, 04:24.7)", async () => {
+    const cli = readFileSync(index!.pasted.report, "utf8");
+    const words = pageContent.paste as Record<string, string>;
+    const details = page.locator("details.paste-json");
+    if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator("summary").click();
+    await page.getByLabel(words.label!, { exact: true }).fill(readFileSync(join(repoRoot, index!.pasted.listing), "utf8"));
+    await page.getByRole("button", { name: words.checkJson!, exact: true }).click();
+    const card = page.locator('.card[data-listing-id="pasted"]');
+    await expect(card).toHaveAttribute("data-card-state", "ghost", { timeout: 60_000 });
+    const show = card.locator('[data-action="show-report"]');
+    await show.click();
+    const text = await card.locator('textarea[data-field="report-text"]').inputValue();
+    expect(text, "the page's report and --report").toBe(cli);
+    expect(Buffer.from(cli, "utf8").equals(Buffer.from(text, "utf8")), "--report and the page's report differ").toBe(true);
+    const listingWords = pageContent.listing as Record<string, unknown>;
+    expect(cli).toContain((listingWords.accepting as string).replace("{accepting}", listingWords.notListed as string));
+    expect(cli).not.toContain('{"raw"');
+    expect(offOrigin).toEqual([]);
+  });
+
   test("no request left the own origin over page load and the six checks (04:3.4)", async () => {
     expect(offOrigin).toEqual([]);
   });

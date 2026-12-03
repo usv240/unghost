@@ -157,6 +157,45 @@ test("04:10.12 | UNKNOWN: no report, and the sentence in its place", () => {
   expect(text.startsWith(reportWords(site).noReportUnknown), text).toBe(true);
 });
 
+// Task 17.1 (04:10.14): the result's listing is the spec 02 normalized listing, field objects
+// and the two derived keys; the report prints each raw value in plain words.
+const field = (raw: unknown, value: string | null = typeof raw === "string" ? raw : null) =>
+  ({ raw, reason: raw === null ? "MISSING" : null, value });
+test("04:10.14 | a listing with missing fields prints one plain line per field, the missing ones as not listed", () => {
+  const listing = {
+    accepting: field(null), address: field(null), address_key: null, last_updated_on: field(null),
+    name: field("Casey Synthetic"), npi: field("3000000026"), phone: field(null), phone_digits: null,
+    specialty: { raw: "", reason: "MISSING", value: null }, state: field("OR"),
+  };
+  const report = buildReport({ ...withLabel("GHOST"), listing }, reportContent(site), REPLAY_HASHES);
+  const page = site.ui.listing! as unknown as { npi: string; lastUpdated: string; accepting: string; notListed: string; missing: Record<string, string> };
+  expect(report.split("\n\n")[1]!.split("\n")).toEqual([
+    "Casey Synthetic",
+    page.missing.specialty,
+    page.missing.address,
+    page.missing.phone,
+    "OR",
+    page.npi.replace("{npi}", "3000000026"),
+    page.lastUpdated.replace("{date}", page.notListed),
+    page.accepting.replace("{accepting}", page.notListed),
+  ]);
+  expect(report).not.toContain('{"raw"');
+});
+
+test("04:10.14 | a full listing prints its raw values in the card's order, and no derived key", () => {
+  const raw: Record<string, string> = {
+    accepting: "Accepting", address: "202 Synthetic Ave, Portland, OR 97201", last_updated_on: "2026-10-01",
+    name: "Casey  Synthetic", npi: "3000000026", phone: "(503) 555-0102", specialty: "Psychologist", state: "or",
+  };
+  const listing = { ...Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, field(v)])), address_key: "202 SYNTHETIC AVE|PORTLAND|OR|97201", phone_digits: "5035550102" };
+  const report = buildReport({ ...withLabel("GHOST"), listing }, reportContent(site), REPLAY_HASHES);
+  const page = site.ui.listing!;
+  expect(report.split("\n\n")[1]!.split("\n")).toEqual([
+    "Casey  Synthetic", "Psychologist", "202 Synthetic Ave, Portland, OR 97201", "(503) 555-0102", "or",
+    page.npi.replace("{npi}", "3000000026"), page.lastUpdated.replace("{date}", "Oct 1, 2026"), page.accepting.replace("{accepting}", "Accepting"),
+  ]);
+});
+
 describe("04:12.1 | a person is never the subject of a verdict, a reason or a report", () => {
   for (const label of ["GHOST", "LIKELY_GHOST"] as const) {
     test(`${label} report with every reason fired`, () => {

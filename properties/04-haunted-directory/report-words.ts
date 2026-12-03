@@ -14,7 +14,7 @@ import { expect } from "vitest";
 import type { CheckResult, Reason } from "../../apps/web/src/engine/protocol.ts";
 import { classifyRef, type ReplayHashes } from "../../apps/web/src/evidence/classify-ref.ts";
 import type { ReportContent } from "../../apps/web/src/report/builder.ts";
-import type { ReportWords, SiteContent, UiMonths } from "../../apps/web/src/ui/content.ts";
+import { fill, type ReportWords, type SiteContent, type UiContent, type UiMonths } from "../../apps/web/src/ui/content.ts";
 
 // ---------------------------------------------------------------------------------------------
 // Requirement quotes.
@@ -193,6 +193,27 @@ export function shownListingValue(field: string, value: unknown, months: UiMonth
     return value;
   }
   return JSON.stringify(value);
+}
+
+// Task 17.1 (04:10.14): the listing block of the report, modelled from the requirement: one line
+// per listing field in the card's order, from the field object's raw value (or a plain value),
+// the missing ones in their not-listed words. The derived keys are never printed.
+export function expectedListingLines(listing: Readonly<Record<string, unknown>>, ui: UiContent): string[] {
+  const words = ui.listing!;
+  const fieldsOrder = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"] as const;
+  return fieldsOrder.map((name) => {
+    const v = listing[name];
+    const isField = v !== null && typeof v === "object" && !Array.isArray(v) && "raw" in v && "reason" in v;
+    const raw = isField ? (v as { raw: unknown }).raw : v;
+    const missing = raw === null || raw === undefined || (isField && (v as { reason: unknown }).reason === "MISSING");
+    const text = missing ? null : shownListingValue(name, raw, ui.months);
+    switch (name) {
+      case "npi": return text === null ? ui.card.noNpi : fill(words.npi, { npi: text });
+      case "last_updated_on": return fill(words.lastUpdated, { date: text ?? words.notListed });
+      case "accepting": return fill(words.accepting, { accepting: text ?? words.notListed });
+      default: return text ?? words.missing[name];
+    }
+  });
 }
 
 // The fetched_at dates of the source versions a reason cites (design "Reason panel", 04:2.7),

@@ -1265,10 +1265,16 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
 
 - [ ] 17. Fixes from the live page
   - From two bugs the user found on the live page, Dec 3, 2026 (Kiro CLI): requirements revision 11, design revision 14. Condition: no verdict, score or reason text of spec 02 changes; if the reason wording itself had to change, the run would stop and report. Test first, one subtask one commit, local runs with one worker, a green ci run and a complete pages run on the last commit complete the task.
-  - [ ] 17.1 The report prints every listing field in plain words
+  - [x] 17.1 The report prints every listing field in plain words
     - `buildReport` and `unghost/cli/report.py`: one line per listing field in the card's order from its raw value, "not listed" for a missing one, no derived key. `page.json` `listing.notListed` and `listing.missing`. Tests first: `test/report.test.ts` and `test_cli_report.py` examples with missing fields; P4.6 over the spec 02 listing shape; `parity.spec.ts` compares the page's report and `--report` for the pasted listing `apps/web/test/fixtures/ghost-missing-fields-listing-synthetic.json`.
     - _Requirements: 04:10.3, 04:10.14, 04:24.5, 04:24.7_
     - _Properties: P4.6_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Cause: the result's `listing` is the normalized listing of `unghost.check.listing` (each field `{raw, reason, value}`, plus `address_key` and `phone_digits`), and both report builders printed each value as JSON text in key order. P4.6 did not catch it because its generator gave the result plain values; it now gives the spec 02 shape (field objects kept, left out, null, blank or a number, the derived keys, any key order).
+      - Red first: `test_cli_report.py` 2 of 15 failed (the two new examples); `test/report.test.ts` 2 new examples and P4.6 failed with the JSON object lines. P4.6's red run is the changed generator meeting the old builder, which the pbt-failure-to-evidence script, run by hand because no hook instruction reached this run after the shell command, logged as a `pbt-failure` line at 2026-12-03T12:54:18Z. Its shrunk counterexample is a whole generated world of the new generator, so it is not kept as an `examples` entry; the two `report.test.ts` examples pin the case.
+      - Built: `listingLines` in `builder.ts` and `_listing_lines` in `report.py` print the eight fields of `FIELDS` in order from `raw` (a `MISSING` reason, a null raw or an absent field prints in the not-listed words), and skip every other key. `content.mjs` requires the new words. `copy_lint.py` on `page.json`: exit 0.
+      - Runs, one worker: `test_cli_report.py` 15 of 15, ruff clean; tsc; every Vitest file, 357 of 357; the spec 04 properties at the ci profile, 52 of 52; the build; `parity.spec.ts` 16 of 16 (the pasted listing included), `copy-source.spec.ts` and `a11y.spec.ts`, 23 of 23.
+      - Bytes: the first screen is unchanged; the new words are in `later.js` only.
   - [ ] 17.2 A hard finding says why the score is 90
     - `page.json` `panel.hardRule`, drawn by `reason-panel.ts` on each fired hard reason with the result's score. Tests first: P4.1, a `cards.test.ts` example on the `ghost-no-such-provider` shape, `parity.spec.ts`.
     - _Requirements: 04:2.15_

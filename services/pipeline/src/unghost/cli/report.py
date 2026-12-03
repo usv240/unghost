@@ -66,23 +66,36 @@ def _ui_date(iso: str, months: list[str]) -> str:
     return f"{months[month - 1]} {day}, {m.group(1)}"
 
 
+LISTING_FIELDS = ("name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting")
+"""The eight listing fields of spec 02 in their order (unghost.check.listing.FIELDS), the card's order (04:4.1)."""
+
+
+def _raw_text(value: object) -> str | None:
+    """The raw value of one listing field, as text (04:10.14): a field object's `raw`, or a plain value as given; None
+    when the field is absent, its raw value is null, or spec 02 found no text in it (reason MISSING)."""
+    if isinstance(value, dict) and "raw" in value and "reason" in value:
+        if value["reason"] == "MISSING":
+            return None
+        value = value["raw"]
+    return _shown(value)
+
+
 def _listing_lines(listing: dict, words: dict) -> list[str]:
+    """One line per listing field in the card's order, a missing one in its not-listed words; derived keys left out."""
     page = words["page"]
     months = words["dates"]["months"]
+    listed = page["listing"]
     lines = []
-    for field, value in listing.items():
-        v = _shown(value)
+    for field in LISTING_FIELDS:
+        v = _raw_text(listing.get(field))
         if field == "npi":
-            lines.append(page["card"]["noNpi"] if v is None else _fill(page["listing"]["npi"], {"npi": v}))
+            lines.append(page["card"]["noNpi"] if v is None else _fill(listed["npi"], {"npi": v}))
         elif field == "last_updated_on":
-            if v is not None:
-                date = _ui_date(value, months) if isinstance(value, str) else v
-                lines.append(_fill(page["listing"]["lastUpdated"], {"date": date}))
+            lines.append(_fill(listed["lastUpdated"], {"date": listed["notListed"] if v is None else _ui_date(v, months)}))
         elif field == "accepting":
-            if v is not None:
-                lines.append(_fill(page["listing"]["accepting"], {"accepting": v}))
-        elif v is not None:
-            lines.append(v)
+            lines.append(_fill(listed["accepting"], {"accepting": listed["notListed"] if v is None else v}))
+        else:
+            lines.append(listed["missing"][field] if v is None else v)
     return lines
 
 
@@ -126,7 +139,7 @@ def _reason_lines(reason: dict, result: dict, words: dict) -> list[str]:
 def report_text(result: dict, words: dict) -> str:
     """The text `--report` prints for one result, ending with a newline."""
     # The page reads the result as the canonical JSON (RFC 8785) the check prints with --json, so its keys come in
-    # that order, at every depth; the report lists the listing fields in that order too.
+    # that order, at every depth. The listing lines follow LISTING_FIELDS, not the key order (04:10.14).
     result = json.loads(canonical(result))
     report = words["report"]
     label = result["label"]

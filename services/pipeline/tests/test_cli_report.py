@@ -76,6 +76,52 @@ def test_a_missing_word_file_is_named(tmp_path, missing):
     assert f"content/haunted-directory/{missing}" in str(caught.value)
 
 
+def _listing_block(report: str) -> list[str]:
+    """The lines of the listing block: the second block after the sample marker."""
+    return report.split("\n\n")[1].split("\n")
+
+
+def test_every_listing_field_prints_in_plain_words(tmp_path, monkeypatch, capfdbinary):
+    """04:10.14 | A listing with only a name, an NPI and a state prints one line per field in the card's order, the
+    missing ones as not listed, and no field object or derived key."""
+    monkeypatch.chdir(ROOT)
+    code = cli.main(["check", "--listing", "apps/web/test/fixtures/ghost-missing-fields-listing-synthetic.json",
+                     "--replay", "fixtures/check-demo", "--deactivation-file", "fixtures/check-demo/deactivation-synthetic.zip",
+                     "--out", str(tmp_path / "out"), "--report"])
+    out = capfdbinary.readouterr().out.decode("utf-8")
+    assert code in (0, 1)
+    report = out.partition("\n\n")[2]
+    words, missing, not_listed = PAGE["listing"], PAGE["listing"]["missing"], PAGE["listing"]["notListed"]
+    assert _listing_block(report) == [
+        "Casey Synthetic",
+        missing["specialty"],
+        missing["address"],
+        missing["phone"],
+        "OR",
+        words["npi"].replace("{npi}", "3000000026"),
+        words["lastUpdated"].replace("{date}", not_listed),
+        words["accepting"].replace("{accepting}", not_listed),
+    ]
+    assert '{"raw"' not in report
+
+
+def test_a_full_listing_prints_its_raw_values_in_the_card_order():
+    """04:10.14 | Each field prints its raw value, the date in the UI form; the derived keys are not printed."""
+    result = _with("GHOST")
+    raw = {"name": "Casey  Synthetic", "specialty": "Psychologist", "address": "202 Synthetic Ave, Portland, OR 97201",
+           "phone": "(503) 555-0102", "state": "or", "npi": "3000000026", "last_updated_on": "2026-10-01",
+           "accepting": "Accepting"}
+    result["listing"] = {k: {"raw": v, "reason": None, "value": v} for k, v in reversed(list(raw.items()))}
+    result["listing"]["address_key"] = "202 SYNTHETIC AVE|PORTLAND|OR|97201"
+    result["listing"]["phone_digits"] = "5035550102"
+    words = PAGE["listing"]
+    assert _listing_block(report_text(result, load_words(ROOT))) == [
+        "Casey  Synthetic", "Psychologist", "202 Synthetic Ave, Portland, OR 97201", "(503) 555-0102", "or",
+        words["npi"].replace("{npi}", "3000000026"), words["lastUpdated"].replace("{date}", "Oct 1, 2026"),
+        words["accepting"].replace("{accepting}", "Accepting"),
+    ]
+
+
 def test_the_command_prints_the_report_after_the_verdict(tmp_path, monkeypatch, capfdbinary):
     """04:24.5 | `unghost check --report` on a replay demo listing prints the verdict, a blank line and the report."""
     monkeypatch.chdir(ROOT)
