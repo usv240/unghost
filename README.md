@@ -21,6 +21,38 @@ What each label on the page means:
 
 Nothing about a real provider is shown. Every listing, NPI, registry reply and code on the page is synthetic: the NPIs start with 3, which NPPES never issues, the names and streets contain the word Synthetic, and the phones are in the fictional 555-0100 to 555-0199 range. The page sends no request beyond its own files and stores nothing but your theme and view choice.
 
+## Check a real listing
+
+The web page only checks the six synthetic listings. To check a real listing from an insurer's directory, run the command-line tool in live mode on your own machine. You need [uv](https://docs.astral.sh/uv/), Python 3.12 and a network connection. Live mode reads only public data. Its only network requests are the two downloads below and the registry lookups.
+
+1. Install, from the repository root:
+
+   ```text
+   uv sync
+   ```
+
+2. Download the provider taxonomy classes:
+
+   ```text
+   uv run python scripts/nucc_classes.py
+   ```
+
+   This downloads the NUCC Health Care Provider Taxonomy code set, version 26.1 (https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv), into `docs/sources/nucc/`, refuses it unless its SHA-256 matches the one recorded in `docs/sources/nppes-verified.md`, and writes the mental health classes the check uses. Licence note: the code set is copyright American Medical Association on behalf of the NUCC, and its terms forbid changes, derivative works and distribution outside the US. So it is downloaded to your machine, never committed (all three files are gitignored), and this project is not endorsed by the AMA or the NUCC.
+
+3. Download the NPPES Monthly NPI Deactivation File (Version 2, a zip of about 2.6 MB) from the CMS page https://download.cms.gov/nppes/NPI_Files.html, section "Monthly NPI Deactivation File Version 2 (V.2)". The file name carries its date, for example `NPPES_Deactivated_NPI_Report_110926_V2.zip`. Without it the tool still runs, but it reports the deactivation check as not checked and never says "no such provider" from an empty registry answer.
+
+4. Write the listing as you see it in the directory into a JSON file, for example `listing.json`. Use the fields of `fixtures/check-demo/listings/records-match-synthetic.json`: `name`, `npi` (10 digits, as text, or `null` if the directory shows none), `specialty`, `address`, `phone`, `state`, `last_updated_on` (YYYY-MM-DD) and `accepting`. Leave out anything the directory does not show.
+
+5. Run the check:
+
+   ```text
+   uv run unghost check --listing listing.json --deactivation-file NPPES_Deactivated_NPI_Report_110926_V2.zip --out out/live
+   ```
+
+   The tool looks the provider up in the live NPPES NPI Registry API (https://npiregistry.cms.hhs.gov/api/?version=2.1), by NPI, or by name when the listing has no NPI, and never guesses an NPI from a name. The first run builds an index of the Deactivation File and says how long it took; later runs read the stored index.
+
+It prints a verdict: the Ghost Score from 0 to 100 and the label, then one line per reason, each with its status and the record it came from. Add `--json` for the whole result, with the SHA-256 of every stored reply. The replies, the result and the evidence lines are written under `out/live/`, which git ignores. Live mode and the offline demo cannot share an `--out` folder; the tool refuses a folder used by the other mode. In spec 02 task 8, one real listing checked this way, by NPI and again by name, took under 1 second with one NPPES request each (`docs/status.md`).
+
 ## Run the same check on the command line, offline
 
 You need [uv](https://docs.astral.sh/uv/) and Python 3.12. From the repository root:
