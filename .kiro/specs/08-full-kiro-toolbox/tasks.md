@@ -1,0 +1,82 @@
+﻿# Implementation plan: 08 full Kiro toolbox
+
+Generated from `requirements.md` (revision 1) and `design.md` (revision 1), approved in advance by the user on Dec 3, 2026.
+
+How to work through it:
+
+- Property tests first, seen to fail with `NotImplementedError`, then the code (`.kiro/steering/testing.md`).
+- Property tests live in `properties/08-full-kiro-toolbox/`, Python functions named `test_p8_<n>_<slug>`, TypeScript tests named `P8.<n> | Validates: ...`.
+- Locally run only the test files a subtask touches; Vitest with `--no-file-parallelism --maxWorkers=1`.
+- The Kiro CLI does not report a finished task to the `task-complete-commit` hook, so `python scripts/kiro/task_commit.py` is run by hand after each finished task, as in spec 04. Each top-level task is complete when its commit is pushed and ci is green; the run URL goes in its notes.
+- Synthetic data only. No real NPI in any file.
+
+- [x] 1. The spec and decision 0005
+  - [x] 1.1 Write requirements, design and tasks, and decision 0005 (the MCP server is no longer deferred; the NPI forwarder in SAM in us-east-1)
+    - _Requirements: 08:1.1, 08:1.2, 08:2.7_
+
+- [ ] 2. The project's own MCP server
+  - [ ] 2.1 Write the property tests P8.1 to P8.5
+    - `properties/08-full-kiro-toolbox/test_mcp_server.py`. The server module raises `NotImplementedError` until 2.2.
+    - _Requirements: 08:2.1 to 08:2.6_
+    - _Properties: P8.1, P8.2, P8.3, P8.4, P8.5_
+  - [ ] 2.2 Implement `services/mcp` (`unghost_mcp`, console script `unghost-mcp`), add it to the uv workspace, enable it in `.kiro/settings/mcp.json`
+    - P8.1 to P8.5 pass. Example test for 08:2.7.
+    - _Requirements: 08:2.1 to 08:2.7_
+  - [ ] 2.3 Call the server from a Kiro CLI session in a real task and save the call log
+    - `docs/agent-runs/mcp-2026-12-03.md` with the transcript and the call log lines.
+    - _Requirements: 08:2.8_
+
+- [ ] 3. The ghost-check power
+  - [ ] 3.1 Write the example test P8.6 and the power file tests
+    - _Requirements: 08:3.1, 08:3.3, 08:3.4_
+    - _Properties: P8.6_
+  - [ ] 3.2 Write `powers/ghost-check/`
+    - _Requirements: 08:3.1 to 08:3.4_
+  - [ ] 3.3 Install it with `kiro-cli powers install`, use it once from chat on one synthetic listing, save the transcript; try one published AWS power
+    - `docs/agent-runs/power-2026-12-03.md`.
+    - _Requirements: 08:3.5, 08:3.6_
+
+- [ ] 4. The courtroom
+  - [ ] 4.1 Write the property test P8.7 and the agent file tests
+    - _Requirements: 08:4.1, 08:4.2, 08:4.5, 08:4.6_
+    - _Properties: P8.7_
+  - [ ] 4.2 Convert prosecutor, defender, verifier and juror to the CLI JSON format, with prompts, the `SessionStart` and `Stop` hooks, `courtroom_context.py`, `agent_stop.py`, `courtroom.py` and the manual steering file `courtroom.md`
+    - _Requirements: 08:4.1, 08:4.2, 08:4.3, 08:4.6, 08:4.7_
+  - [ ] 4.3 Run the courtroom on `ghost-deactivated` and `records-match`; save the transcripts; record and test any disagreement
+    - _Requirements: 08:4.4, 08:4.5_
+
+- [ ] 5. Check a real NPI
+  - [ ] 5.1 Write the property tests P8.8 to P8.11 and the template example tests
+    - `properties/08-full-kiro-toolbox/test_npi_forwarder.py`, `test_npi_forwarder_template.py`.
+    - _Requirements: 08:6.1 to 08:6.4_
+    - _Properties: P8.8, P8.9, P8.10, P8.11_
+  - [ ] 5.2 Implement `services/npi-forwarder/handler.py` and `infra/npi-forwarder/template.json`
+    - _Requirements: 08:6.1 to 08:6.4_
+  - [ ] 5.3 Write the property tests P8.12 and P8.13
+    - `properties/08-full-kiro-toolbox/npi-box.test.ts`, `live-check.test.ts`.
+    - _Requirements: 08:6.6, 08:6.7_
+    - _Properties: P8.12, P8.13_
+  - [ ] 5.4 Implement the box, the worker's live message and the build changes (CSP, `build-info.json`, content)
+    - _Requirements: 08:6.5, 08:6.6, 08:6.7_
+  - [ ] 5.5 Deploy the function, test it once with an NPI found in the public NPPES API at run time (written to no file), put the URL in the README and the build config
+    - `docs/agent-runs/npi-forwarder-2026-12-03.md` records the deploy and the test without the NPI.
+    - _Requirements: 08:6.8, 08:6.9_
+
+- [ ] 6. A second Kiro surface
+  - [ ] 6.1 Run one cloud session on the public repository with the README's "Judges: try it" job, or record the exact message; try Crew
+    - `docs/agent-runs/cloud-2026-12-03.md`.
+    - _Requirements: 08:5.1, 08:5.2_
+  - [ ] 6.2 Fix what the cloud session finds, or record why not
+    - _Requirements: 08:5.1_
+
+- [ ] 7. Hooks, steering, specs and properties used to the full
+  - [ ] 7.1 Write `property_coverage.py` with its example tests, the deferred-properties table in spec 01's design, and the CI step
+    - _Requirements: 08:7.3_
+  - [ ] 7.2 Trace lines for `copy_lint.py --hook` and `fixture_check.py --hook`; see each fire once; remove `call-script-change-reverify` and `design-inspector`; add `design-inspection.md` (manual)
+    - _Requirements: 08:7.1, 08:7.2_
+
+- [ ] 8. The write-up
+  - [ ] 8.1 README "How Kiro built this", `.kiro/README.md`, and `../../submission/unghost.md` "How Kiro was used", "Unexpected uses" and "Needs confirmation"
+    - _Requirements: 08:8.1, 08:8.2, 08:8.3_
+  - [ ] 8.2 Run the auditor agent on the README section and fix what it blocks
+    - _Requirements: 08:8.3_
