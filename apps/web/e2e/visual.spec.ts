@@ -873,3 +873,60 @@ for (const theme of ["light", "dark"] as Theme[]) {
     });
   });
 }
+// Task 16.9 (design revision 12): stitches as sutures, a rounded headstone, no decoration under
+// text, and a pressed toggle drawn in ink.
+for (const theme of ["light", "dark"] as Theme[]) {
+  test(`design review round 3: decoration off the text, sutures, the headstone and pressed toggles, ${theme}`, async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const { context, page, offOrigin } = await openPage(browser, testInfo, { theme });
+    await checkTheDirectory(page);
+    await fadesDone(page);
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const hits = await page.evaluate(() => {
+        const found: string[] = [];
+        for (const shape of document.querySelectorAll(".card .ghost-shape")) {
+          const s = shape.getBoundingClientRect();
+          if (shape.getClientRects().length === 0 || s.width === 0) continue;
+          const cardEl = shape.closest(".card")!;
+          const walker = document.createTreeWalker(cardEl, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!(n.textContent ?? "").trim() || n.parentElement?.closest("[aria-hidden='true'], [hidden], .visually-hidden")) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            for (const r of range.getClientRects()) {
+              if (r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top) found.push(`${cardEl.getAttribute("data-listing-id")}: ${(n.textContent ?? "").trim().slice(0, 40)}`);
+            }
+          }
+        }
+        return found;
+      });
+      expect(hits, `ghost shape over text at ${width} px`).toEqual([]);
+      const stitch = await page.locator(".stitches i").first().evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { w: Math.round(r.width), h: Math.round(r.height), before: getComputedStyle(el, "::before").content };
+      });
+      expect(stitch, `one straight suture across the seam at ${width} px`).toEqual(width >= 1200 ? { w: 20, h: 2, before: "none" } : { w: 2, h: 20, before: "none" });
+    }
+    const clip = await card(page, "ghost-deactivated").evaluate((el) => getComputedStyle(el, "::before").clipPath);
+    expect(clip.split(",").length, `the headstone is a rounded arch (${clip})`).toBe(11);
+    for (const action of ["toggle-theme", "toggle-view"]) {
+      const toggle = page.locator(`[data-action="${action}"]`);
+      if ((await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click();
+      await page.mouse.move(0, 0);
+      const colours = await toggle.evaluate((el) => {
+        const probe = document.createElement("span");
+        probe.style.background = "var(--ink)";
+        probe.style.color = "var(--ground)";
+        document.body.append(probe);
+        const want = { bg: getComputedStyle(probe).backgroundColor, fg: getComputedStyle(probe).color };
+        probe.remove();
+        return { bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el).color, want };
+      });
+      expect(colours.bg, `${action} pressed: ink fill`).toBe(colours.want.bg);
+      expect(colours.fg, `${action} pressed: ground text`).toBe(colours.want.fg);
+    }
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+}

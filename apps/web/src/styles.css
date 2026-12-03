@@ -181,6 +181,17 @@ button:active {
   .primary:hover {
     background: var(--accent);
   }
+
+  button[aria-pressed="true"]:hover {
+    background: var(--ink);
+  }
+}
+
+/* Task 16.9: a pressed toggle shows its state to sighted visitors too (ink on ground, at least
+   12.34:1 in both themes). */
+button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
 }
 
 /* A control that needs the engine and cannot work yet stays visible, with its reason as text
@@ -746,6 +757,20 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   fill: currentColor;
 }
 
+/* Task 16.9: decoration never lies under text. Below 768px the shape is not drawn; from 768px the
+   ghost card keeps a column free for it. The 28px figure keeps the verdict's text alternative. */
+@media (max-width: 767px) {
+  .ghost-shape {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .card[data-card-state="ghost"] {
+    padding-right: 136px;
+  }
+}
+
 /* Unknown: alive, one step in tone. */
 .card[data-card-state="unknown"]::before {
   background: var(--surface-2);
@@ -785,7 +810,8 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
 
 .card[data-card-state="tombstone"]::before {
   background: var(--surface-2);
-  clip-path: polygon(0 40px, 50% 0, 100% 40px, 100% 100%, 0 100%);
+  /* Task 16.9: a rounded arch reads as a headstone; a single peak read as a house. */
+  clip-path: polygon(0 40px, 4% 22px, 12% 10px, 25% 3px, 50% 0, 75% 3px, 88% 10px, 96% 22px, 100% 40px, 100% 100%, 0 100%);
 }
 
 .card .epitaph {
@@ -1052,26 +1078,10 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
 }
 
 .stitches i {
-  position: relative;
   display: block;
-  width: 14px;
-  height: 14px;
-}
-
-.stitches i::before,
-.stitches i::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  left: 6px;
   width: 2px;
   height: 20px;
   background: var(--ink);
-  transform: rotate(45deg);
-}
-
-.stitches i::after {
-  transform: rotate(-45deg);
 }
 
 @media (min-width: 1200px) {
@@ -1088,6 +1098,12 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
     height: auto;
     flex-direction: column;
     justify-content: space-between;
+  }
+
+  /* Task 16.9: across a vertical seam each suture lies flat. */
+  .stitches i {
+    width: 20px;
+    height: 2px;
   }
 }
 

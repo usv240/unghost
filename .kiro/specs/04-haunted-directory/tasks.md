@@ -1167,16 +1167,23 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
   - [ ] 16.5 Every verdict explains itself
     - The legend, "Ghost Score {score} of 100" (the report keeps its words), the next step on Ghost and Likely ghost cards. Tests first: `cards.test.ts`, `states.test.ts`, `copy-source.spec.ts`, the report parity check.
     - _Requirements: 04:4.18, 04:4.19, 04:4.20_
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): it would cross the first-screen budget (condition 2), because every card word ships in `main.js`. Measured by adding the legend, the next-step line and a minimal legend renderer to the built `main.js` and the prompt's rules, minified, to `styles.css` at f3c40ed: `main.js` 463 bytes more and `styles.css` 83 more (gzip level 9), 546 in all, against 103 left.
   - [ ] 16.6 The directory says once that its listings are made up
     - The demo note with the shared synthetic badge; the shorter loading status. Tests first: `states.test.ts`, `copy-source.spec.ts`.
     - _Requirements: 04:8.15_
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): it would cross the first-screen budget (condition 2). Built test first and measured at f3c40ed: the new `states.test.ts` example and `states.spec.ts` test failed red, then passed with the note, the shared badge selector and the shorter status sentence; but `main.js` grew from 22,934 to 23,082 bytes and `styles.css` from 3,950 to 3,958 (gzip level 9), so the first screen came to 200,055 bytes, 55 over. The shorter status sentence alone saves bytes, but the note's words are fixed by the prompt, so both changes and their tests were reverted, not committed.
   - [ ] 16.7 The report opens in the card (After Dec 4 if time runs out)
     - _Requirements: 04:10.1, 04:10.2, 04:10.8, 04:10.9_
     - _Properties: P4.7_
   - [ ] 16.8 A plain form for "Check a listing of your own" (After Dec 4 if time runs out)
     - _Requirements: 04:6.11_
-  - [ ] 16.9 Stitches, headstone, decoration and toggle state (After Dec 4 if time runs out)
+  - [x] 16.9 Stitches, headstone, decoration and toggle state (After Dec 4 if time runs out)
     - _Requirements: 04:11.6, 04:14.8, 04:23.1 (styles only)_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Fits the budget: `styles.css` 3,990 bytes (40 more, the cross stitch rules gone), total 199,939, 61 under.
+      - Red first, with the styles held back: the new `visual.spec.ts` test failed in both themes with "ghost shape over text at 390 px". Green after the change, in both themes at 390, 768 and 1440 px: no ghost shape box crosses a text box of its card, each stitch is one 2 by 20 px bar (20 by 2 from 1200 px) with no pseudo-element, the headstone's clip-path has 11 points, and both pressed toggles are filled with `--ink` and lettered in `--ground`.
+      - Baselines rewritten on purpose (Windows), each looked at: the two ghost cards and the tombstone card in both themes, and the stitched strip at 390, 768 and 1440 px in both themes, 12 files. The tombstone baselines passed the comparison tolerance with the new arch, so they were removed and written again to show it. The matching Linux baselines come from the `visual-baselines-linux` job.
+      - Runs, one worker: `visual.spec.ts` 22 of 22; `a11y.spec.ts`, `principles.spec.ts`, `info.spec.ts` and `perf.spec.ts` 39 of 39 (axe clean with the pressed toggles).
   - [ ] 16.10 Motion feedback and the close (After Dec 4 if time runs out)
     - _Requirements: 04:25.1 to 04:25.4_
   - [ ] 16.11 A report from the command line (After Dec 4 if time runs out)
