@@ -1058,8 +1058,9 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
   - [x] 14.2 Third-party material and pre-existing work
     - Every runtime and build dependency with its licence (Pyodide and its packages, Source Sans 3 under the OFL, the npm and Python packages), the CMS sources with their public status, the note that NUCC data is not shipped, and the statement that all code was written from Nov 7, 2026 (the first commit) inside the Oct 30 to Dec 4, 2026 submission period, with no pre-existing code beyond the listed libraries.
     - Notes, Dec 3, 2026 (UTC, Kiro CLI): "Data sources and attribution" became "Third-party material and pre-existing work": what ships in the page (Pyodide 0.27.8 and its five packages, the four vendored wheels, Source Sans 3 under the OFL), what runs, builds and tests (the Python and npm packages with their locked versions), and the data (the three CMS sources as public data, the NUCC code set not shipped). Versions come from `uv.lock`, `apps/web/package-lock.json` and `apps/web/engine-lock.json`; licences from each package's metadata (`importlib.metadata`, each `package.json`, the wheel METADATA files) and, for Pyodide and OpenSSL, from their published licences. The first commit is 691d882 of Nov 7, 2026. `copy_lint.py` on README.md exit 0.
-  - [ ] 14.3 How Kiro built this
+  - [x] 14.3 How Kiro built this
     - One line each for specs, hooks, steering, the seven custom agents, MCP settings, property-based tests and `EVIDENCE.md`, and that the last stretch was driven from the Kiro CLI.
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI): "How Kiro built this" sits after "What the output means", so the README keeps the order proof, product, build story. Each line was checked against the folder it names: 3 spec folders, 8 hook files, 10 steering files, 7 agent files, the six servers of `mcp.json` with their enabled state, `properties/` and `.kiro/EVIDENCE.md`. `copy_lint.py` on README.md exit 0.
 
 ## Traceability
 

@@ -54,6 +54,16 @@ The first line is the Ghost Score, from 0 to 100, and the label. The lines after
 
 Records cannot see every ghost: an office that never answers can still match its records. So a ghost count from records alone is a lower bound, and Unghost writes it as "at least". Each reason lists its source (`nppes-api`, `nppes-deactivation`, `nucc-taxonomy` or `listing`) and, in the JSON, the stored bytes and SHA-256 it was based on. In the offline demo the last line says the replies are recorded synthetic data.
 
+## How Kiro built this
+
+- Specs: `.kiro/specs/` holds three specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory), each with requirements, a design and a task list, every change recorded as a dated revision row. The page's "How this was built" section counts those rows.
+- Hooks: `.kiro/hooks/` holds eight hooks: commit each finished task, log property-test failures, block commits with secrets or personal data, lint product copy, validate fixtures, re-derive the properties when requirements change, re-verify the call script, and the design inspector. `.kiro/README.md` says which have run.
+- Steering: `.kiro/steering/` holds ten files. Product, data rules, testing, AWS, copy and security load always; design system, API, legal and calling rules load when a matching file is open.
+- Custom agents: `.kiro/agents/` defines seven: verifier, scribe, haunter, auditor, juror, prosecutor and defender. `.kiro/README.md` records which have run so far.
+- MCP settings: `.kiro/settings/mcp.json` enables the AWS MCP server, Playwright and Context7, and lists the project's own server and two GitHub servers, disabled.
+- Property-based tests: `properties/` holds the Hypothesis (Python) and fast-check (TypeScript) tests, each named by its property id, such as P4.14, with the criteria it validates. They are written before the code they test.
+- `.kiro/EVIDENCE.md`: the Kiro evidence log, append-only and written only by hooks through `scripts/kiro/evidence.py`. The web page shows its count of property-test failures and its last ten lines.
+- The last stretch, spec 04 tasks 7, 11.1, 13 and 14 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
 ## Where things are
 
 - Specs, with requirements, design and tasks for each slice: `.kiro/specs/`.
