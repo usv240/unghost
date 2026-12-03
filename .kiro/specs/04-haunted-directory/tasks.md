@@ -1175,8 +1175,10 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
   - [ ] 16.7 The report opens in the card (After Dec 4 if time runs out)
     - _Requirements: 04:10.1, 04:10.2, 04:10.8, 04:10.9_
     - _Properties: P4.7_
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): its four strings alone add 123 bytes to `main.js` (gzip level 9, measured at ce1161d), more than the 61 left, before any code or style.
   - [ ] 16.8 A plain form for "Check a listing of your own" (After Dec 4 if time runs out)
     - _Requirements: 04:6.11_
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): its words alone add 338 bytes to `main.js` (gzip level 9, measured at ce1161d), against 61 left.
   - [x] 16.9 Stitches, headstone, decoration and toggle state (After Dec 4 if time runs out)
     - _Requirements: 04:11.6, 04:14.8, 04:23.1 (styles only)_
     - Notes, Dec 3, 2026 (UTC, Kiro CLI):
@@ -1184,10 +1186,13 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Red first, with the styles held back: the new `visual.spec.ts` test failed in both themes with "ghost shape over text at 390 px". Green after the change, in both themes at 390, 768 and 1440 px: no ghost shape box crosses a text box of its card, each stitch is one 2 by 20 px bar (20 by 2 from 1200 px) with no pseudo-element, the headstone's clip-path has 11 points, and both pressed toggles are filled with `--ink` and lettered in `--ground`.
       - Baselines rewritten on purpose (Windows), each looked at: the two ghost cards and the tombstone card in both themes, and the stitched strip at 390, 768 and 1440 px in both themes, 12 files. The tombstone baselines passed the comparison tolerance with the new arch, so they were removed and written again to show it. The matching Linux baselines come from the `visual-baselines-linux` job.
       - Runs, one worker: `visual.spec.ts` 22 of 22; `a11y.spec.ts`, `principles.spec.ts`, `info.spec.ts` and `perf.spec.ts` 39 of 39 (axe clean with the pressed toggles).
+      - Linux baselines: the 12 matching Linux files were removed in 80a61cc; `gh workflow run ci.yml` started run 47070797855, whose `visual-baselines-linux` job passed and wrote them again; `gh run download` fetched them, the other 13 in the artifact were byte for byte the committed ones, and the 12 were looked at (the tombstone arch, the ghost card column, the straight sutures) before the commit.
   - [ ] 16.10 Motion feedback and the close (After Dec 4 if time runs out)
     - _Requirements: 04:25.1 to 04:25.4_
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): the footer alone adds 116 bytes to `index.html` (gzip level 9, measured at ce1161d), against 61 left, before the motion rules.
   - [ ] 16.11 A report from the command line (After Dec 4 if time runs out)
     - _Requirements: 04:24.5 to 04:24.7_
+    - Not built in this run, Dec 3, 2026 (UTC, Kiro CLI). It adds no page bytes, so the budget does not stop it; it was cut for time. It needs a Python port of `buildReport`, `classifyRef`, `citedDates` and `formatUiDate`, the replay hashes the build writes, and the parity global setup extended, and the run gave the CI run and the Linux baselines first. Note for whoever builds it: the report also uses words from `page.json` (`card.score`, `card.noNpi`, `listing.*`, `panel.noRecord`, `panel.sourceDate`), which 04:24.6 should add to its list of files.
 
 ## Traceability
 
