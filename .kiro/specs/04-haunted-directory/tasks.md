@@ -8,6 +8,7 @@ Generated from `requirements.md` (revision 3) and `design.md` (revision 2), both
 |---|---|---|---|
 | 1 | Nov 26, 2026 | First task list: 12 top-level tasks in the order the user gave, a cut line for Dec 4, traceability for every active criterion and P4.1 to P4.13 | Superseded by revision 2 |
 | 2 | Nov 26, 2026 | The eight questions of revision 1 answered (see "Answers from the user, Nov 26, 2026"): `.taste-skill/` added in 2.1 and the design sentence corrected in 1.4; 04:19.7 as changed in requirements revision 4 built and tested in 8.1 and 8.2; the copy-source test of the new 04:7.11 in 5.1; the parity test's `Worker` wrap stated in 2.6; `lighthouse` added in 10.3 and recorded in 1.4; a spec 02 task added by the new 7.3; `scripts/web/build_evidence.py` named in 1.4; no approval stop for the spike's design revision or the font values. Change A: execution order 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12, every task but 12 needed for Dec 4. Task 7's subtasks 7.3 to 7.6 renumbered 7.4 to 7.7 | Approved Nov 26, 2026 by the user |
+| 3 | Dec 2, 2026 | Task 13 (design review round 2, for requirements revision 7 and design revision 10) and task 14 (rules compliance in the root README) added, both needed for Dec 4; their traceability rows and waves added. Tasks 1 to 12 unchanged | Approved in advance by the user, Dec 2, 2026, on the four conditions of requirements revision 7 |
 
 ## How to work through it
 
@@ -997,6 +998,40 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - _Requirements: every active criterion of requirements revision 4_
     - _Properties: P4.1 to P4.13_
 
+- [-] 13. Design review round 2 (Needed for Dec 4)
+  - From the user's design review round 2 of Dec 2, 2026: requirements revision 7 and design revision 10, approved in advance on four conditions (no verdict, score, reason text or ghost guide wording changes; the first screen within 200,000 bytes; axe at zero violations; no new network request beyond the page's own files). If a change would break one, stop and report.
+  - Test first where a test can express it. Local runs only for the touched test files, with one worker; the whole sets run in CI. A green ci run completes the task.
+  - [x] 13.0 Write requirements revision 7, design revision 10 and this task
+    - Requirements: 04:8.14, 04:9.10, 04:11.6, 04:11.7, 04:14.11, 04:14.12, 04:19.17 added; 04:11.1, 04:11.2, 04:19.5, 04:19.13 changed. Design: "Design review round 2", P4.14, P4.15, rows in "Not property tested". The spec-change hook result logged with `evidence.py`.
+    - _Requirements: 04:8.14, 04:9.10, 04:11.1, 04:11.2, 04:11.6, 04:11.7, 04:14.11, 04:14.12, 04:19.5, 04:19.13, 04:19.17_
+  - [ ] 13.1 The payoff line
+    - Test first: `properties/04-haunted-directory/payoff.test.ts` (P4.14) over a stub `src/ui/payoff.ts` that throws `NotImplemented`; `apps/web/test/states.test.ts` gains examples that `visibleStatus` carries `payoff` only when every demo card holds a verdict; `e2e/a11y.spec.ts` checks that the sixth announcement holds the payoff and that there are still six writes. Run red, then implement `payoffLine`, the `payoff` words in `page.json`, the block in `main.ts` and its style.
+    - _Requirements: 04:8.14, 04:14.11_
+    - _Properties: P4.14_
+  - [ ] 13.2 The Frankenstein section
+    - Test first: `first-screen.test.ts` examples for the panel parts, the badge words, the three stitches hidden from assistive technology and the closing line. Run red, then change `stitched.json`, `content.mjs`, `landing.mjs` and `styles.css`.
+    - _Requirements: 04:11.1, 04:11.2, 04:11.6, 04:11.7_
+  - [ ] 13.3 How this was built as a story
+    - Test first: `properties/04-haunted-directory/cut-row.test.ts` (P4.15) over a stub `cutRow`; `build-panel.test.ts` examples for the figures with their sentences, the closed details element, the row parts and the tree URLs. Run red, then change `build-panel.ts`, `build-panel.json` and `styles.css`.
+    - _Requirements: 04:19.5, 04:19.13, 04:19.17_
+    - _Properties: P4.15_
+  - [ ] 13.4 Rhythm and the sticky first screen
+    - Test first: `visual.spec.ts` tests for equal section gaps at 390, 768 and 1440 px and the sticky first screen at 1440 by 900 (and none in a window shorter than it). Run red, measure the first screen's height at 1200 px, then change `styles.css` and record the number here.
+    - _Requirements: 04:9.10, 04:14.12_
+  - [ ] 13.5 Every changed state at three widths in both themes, and the Linux baselines
+    - `visual.spec.ts` tests and screenshots of the payoff block and the stitched strip at 390, 768 and 1440 px in light and dark, with the commit masked; measured checks of the Build_Panel. Look at each capture. Write the Windows baselines, then run the `visual-baselines-linux` job with `gh workflow run`, download its artifact with `gh run download`, and commit the Linux baselines.
+    - Done: the visual spec runs on Linux in CI and passes; the first screen is at most 200,000 bytes; axe at zero violations.
+    - _Requirements: 04:8.14, 04:9.10, 04:11.6, 04:14.12, 04:19.17_
+
+- [ ] 14. Rules compliance in the root README (Needed for Dec 4)
+  - No spec change: the README is not a spec 04 surface. A green ci run completes the task.
+  - [ ] 14.1 Judges: try it, first
+    - A "Judges: try it" section first: the live page https://usv240.github.io/unghost/ with no login, "Check the directory", what each label means, that nothing about a real provider is shown; then the six offline command-line commands. The opening lines describe the web page (the Haunted Directory) beside the command-line tool.
+  - [ ] 14.2 Third-party material and pre-existing work
+    - Every runtime and build dependency with its licence (Pyodide and its packages, Source Sans 3 under the OFL, the npm and Python packages), the CMS sources with their public status, the note that NUCC data is not shipped, and the statement that all code was written from Nov 7, 2026 (the first commit) inside the Oct 30 to Dec 4, 2026 submission period, with no pre-existing code beyond the listed libraries.
+  - [ ] 14.3 How Kiro built this
+    - One line each for specs, hooks, steering, the seven custom agents, MCP settings, property-based tests and `EVIDENCE.md`, and that the last stretch was driven from the Kiro CLI.
+
 ## Traceability
 
 Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
@@ -1090,6 +1125,10 @@ Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to 
 | 04:19.15 | 10.1, 10.2 |
 | 04:19.16 | 2.3 |
 | 04:20.1 to 04:20.5 | 12.1, 12.2 |
+| 04:8.14, 04:14.11 (added in requirements revision 7) | 13.0, 13.1, 13.5 |
+| 04:11.1, 04:11.2 (changed in revision 7), 04:11.6, 04:11.7 (added) | 13.0, 13.2, 13.5 |
+| 04:19.5, 04:19.13 (changed in revision 7), 04:19.17 (added) | 13.0, 13.3, 13.5 |
+| 04:9.10, 04:14.12 (added in revision 7) | 13.0, 13.4, 13.5 |
 
 | Property | Test written | Made to pass |
 |---|---|---|
@@ -1104,6 +1143,8 @@ Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to 
 | P4.11 | 2.9 | 2.10 |
 | P4.12 | 8.1 | 8.2 |
 | P4.13 | 2.7 | 2.8 |
+| P4.14 | 13.1 | 13.1 |
+| P4.15 | 13.3 | 13.3 |
 
 Gaps: none. Every active criterion and every property maps to at least one subtask. 04:1.14 to 04:1.17 and 04:11.5 map only to the stop rule of 1.4, because the user's rule is that no fallback code is written before an approved decision record.
 
@@ -1180,7 +1221,16 @@ The waves follow the execution order 1, 2, 3, 4, 5, 6, 9, 10, 8, 11, 7, 12 (chan
     { "id": 52, "tasks": ["7.7"] },
     { "id": 53, "tasks": ["12.1"] },
     { "id": 54, "tasks": ["12.2"] },
-    { "id": 55, "tasks": ["12.3"] }
+    { "id": 55, "tasks": ["12.3"] },
+    { "id": 56, "tasks": ["13.0"] },
+    { "id": 57, "tasks": ["13.1"] },
+    { "id": 58, "tasks": ["13.2"] },
+    { "id": 59, "tasks": ["13.3"] },
+    { "id": 60, "tasks": ["13.4"] },
+    { "id": 61, "tasks": ["13.5"] },
+    { "id": 62, "tasks": ["14.1"] },
+    { "id": 63, "tasks": ["14.2"] },
+    { "id": 64, "tasks": ["14.3"] }
   ]
 }
 ```
