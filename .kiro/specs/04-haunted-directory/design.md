@@ -899,7 +899,7 @@ For any `GHOST` or `LIKELY_GHOST` result, the built report contains the listing 
 
 ### P4.7: The report leaves the browser nowhere
 
-For any result for which a report is built, building and copying the report issues no network request, no form submission and no `mailto:` carrying the report. The clipboard write receives the report byte for byte. When the clipboard is unavailable the full report appears in a read-only selectable text area (from revision 12, the text area of the report panel of 04:10.1), whose value equals the report after every CRLF and every CR in the report is turned into LF, and nothing else differs. (Changed in revision 5: the HTML standard turns CRLF and CR into LF in a text area's API value, so a report holding CR cannot be equal byte for byte.)
+For any result for which a report is built, building and copying the report issues no network request, no form submission and no `mailto:` carrying the report. The clipboard write receives the report byte for byte. When the clipboard is unavailable the full report appears in a read-only selectable text area (from revision 12, once task 16.7 is built, the text area of the report panel), whose value equals the report after every CRLF and every CR in the report is turned into LF, and nothing else differs. (Changed in revision 5: the HTML standard turns CRLF and CR into LF in a text area's API value, so a report holding CR cannot be equal byte for byte.)
 
 The test is async, each run waits for the clipboard promise, and shrinking a counterexample can take minutes, so it has an explicit timeout of 120,000 ms (120 s). (Added in revision 5.)
 
