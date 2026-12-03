@@ -687,3 +687,80 @@ test.describe("design review fixes (design revision 9)", () => {
     await context.close();
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Design review round 2 (task 13, requirements revision 7, design revision 10).
+
+// The top-level sections in page order, grouped into rows where two sit side by side, with the gap
+// from each row's lowest bottom to the next row's highest top.
+async function sectionGaps(page: Page): Promise<{ gaps: number[]; rows: string[] }> {
+  return page.evaluate(() => {
+    const els = [...document.querySelectorAll("main > .first-screen, main > .directory, main > .paste, main > .stitched, main > .build-panel")]
+      .filter((e) => e.getClientRects().length > 0)
+      .map((e) => ({ name: e.className.split(" ")[0]!, r: e.getBoundingClientRect() }))
+      .sort((a, b) => a.r.top - b.r.top);
+    const rows: { names: string[]; top: number; bottom: number }[] = [];
+    for (const e of els) {
+      const last = rows[rows.length - 1];
+      if (last && e.r.top < last.bottom - 1) {
+        last.names.push(e.name);
+        last.bottom = Math.max(last.bottom, e.r.bottom);
+      } else rows.push({ names: [e.name], top: e.r.top, bottom: e.r.bottom });
+    }
+    const gaps = rows.slice(1).map((r, i) => Math.round(r.top - rows[i]!.bottom));
+    return { gaps, rows: rows.map((r) => r.names.join("+")) };
+  });
+}
+
+test.describe("design review round 2: rhythm and the sticky first screen (04:9.10, 04:14.12)", () => {
+  test("the gaps between neighbouring sections are equal and no larger than the largest section margin, at 390, 768 and 1440 px", async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const { context, page, offOrigin } = await openPage(browser, testInfo);
+    await checkTheDirectory(page);
+    await fadesDone(page);
+    await expect(page.locator('[data-section="build-panel"]')).toHaveCount(1);
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { gaps, rows } = await sectionGaps(page);
+      const largest = width >= 768 ? 120 : 64;
+      expect(gaps.length, `rows at ${width} px: ${rows.join(", ")}`).toBeGreaterThanOrEqual(3);
+      for (const [i, g] of gaps.entries()) {
+        expect(g, `gap after ${rows[i]} at ${width} px (${gaps.join(", ")})`).toBeLessThanOrEqual(largest);
+        expect(Math.abs(g - gaps[0]!), `gap after ${rows[i]} at ${width} px equals the first (${gaps.join(", ")})`).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  test("at 1440 by 900 the first screen stays in view while the directory scrolls; in a window shorter than it, it scrolls", async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 1440, height: 900 } });
+    await checkTheDirectory(page);
+    await fadesDone(page);
+    const placed = async () =>
+      page.evaluate(() => {
+        const fs = document.querySelector(".first-screen")!.getBoundingClientRect();
+        const dir = document.querySelector(".directory")!.getBoundingClientRect();
+        return { top: fs.top, bottom: fs.bottom, height: fs.height, dirTop: dir.top, dirBottom: dir.bottom };
+      });
+    const before = await placed();
+    expect(before.height, "the first screen fits in 900 px").toBeLessThanOrEqual(900);
+    // Scroll to the middle of the directory: its top has gone above the window, its bottom not yet.
+    const toMiddle = () => page.evaluate(() => { const d = document.querySelector(".directory")!.getBoundingClientRect(); window.scrollTo(0, Math.round(window.scrollY + d.top + d.height / 2 - window.innerHeight / 2)); });
+    await toMiddle();
+    const during = await placed();
+    expect(during.dirTop, "the directory has scrolled up").toBeLessThan(0);
+    expect(during.dirBottom, "the directory is still in view").toBeGreaterThan(900);
+    expect(Math.abs(during.top), `the first screen keeps its place at the top (${during.top})`).toBeLessThanOrEqual(1);
+    expect(during.bottom).toBeLessThanOrEqual(901);
+
+    await page.setViewportSize({ width: 1440, height: Math.floor(before.height) - 40 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await toMiddle();
+    const short = await placed();
+    expect(short.top, "in a short window the first screen scrolls with the page").toBeLessThan(-1);
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+});

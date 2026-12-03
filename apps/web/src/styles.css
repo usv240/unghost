@@ -296,16 +296,24 @@ textarea {
   letter-spacing: -0.02em;
 }
 
+/* Task 13.4 (04:14.12): every top-level section has the same top margin, the build panel too,
+   and gives up the bottom margin of its last child, so the gaps between sections are equal. */
 .directory,
 .paste,
-.stitched {
+.stitched,
+.build-panel {
   margin-top: 64px;
+}
+
+main > section > :last-child {
+  margin-bottom: 0;
 }
 
 @media (min-width: 768px) {
   .directory,
   .paste,
-  .stitched {
+  .stitched,
+  .build-panel {
     margin-top: 120px;
   }
 
@@ -350,6 +358,17 @@ textarea {
   .numbers {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+}
+
+/* Task 13.4 (04:9.10): from 1200px, the first screen stays in view beside the directory while it
+   scrolls, when the window is taller than the first screen. Measured Dec 3, 2026: the first screen
+   is 766px tall at 1200 and 1280px wide and 738px at 1440 and 1920px, so 800px leaves a margin. */
+@media (min-width: 1200px) and (min-height: 800px) {
+  main > .first-screen {
+    position: sticky;
+    top: 0;
+    align-self: start;
   }
 }
 
@@ -999,16 +1018,6 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   line-height: 1.4;
 }
 /* ---------------------------------------------------------------- how this was built (task 8.3) */
-
-.build-panel {
-  margin-top: 64px;
-}
-
-@media (min-width: 768px) {
-  .build-panel {
-    margin-top: 120px;
-  }
-}
 
 .build-panel h2 {
   margin-bottom: 8px;
