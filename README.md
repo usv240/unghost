@@ -9,6 +9,8 @@ It comes in two forms that run the same Python check. The Haunted Directory is a
 1. Open the Haunted Directory at https://usv240.github.io/unghost/. There is no login, no account and nothing to install.
 2. Press "Check the directory". The page loads the checker (Python running in the browser through Pyodide) and checks the six listings one at a time. When all six are done, the line under "The demo directory" says how many look like ghosts, with "at least" because records alone cannot see every ghost.
 3. Press "Show the reasons" on any listing to see each reason, the record it came from and that record's SHA-256 hash. The "Technical details" toggle at the top shows the raw values.
+4. On a Ghost or Likely ghost card, press "Show the report for this listing". The card opens the plain-text report a patient could send to the insurer or the state regulator, marked as a sample, with "Copy the report". `uv run unghost check ... --report` prints the same text, byte for byte, which a test checks for every demo listing.
+5. Further down, "Check a listing of your own" offers a form of the eight listing fields (made-up listings only), and "Check a real listing" says why a web page cannot ask the federal registry itself and how to run the same check on your own computer.
 
 What each label on the page means:
 
@@ -89,7 +91,7 @@ Records cannot see every ghost: an office that never answers can still match its
 
 ## How Kiro built this
 
-- Specs: `.kiro/specs/` holds three specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory), each with requirements, a design and a task list, every change recorded as a dated revision row. The page's "How this was built" section counts those rows. Spec 04's round 3 (requirements 21 to 23, task 15) added the "i" buttons, the "New here?" steps and a table of usability principles, each tied to the test that checks it.
+- Specs: `.kiro/specs/` holds three specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory; 03 paste mode and the later numbers are scheduled after submission, `docs/decisions/0002-spec-order-after-scope-cut.md`), each with requirements, a design and a task list, every change recorded as a dated revision row. The page's "How this was built" section counts those rows. Spec 04's round 3 (requirements 21 to 23, task 15) added the "i" buttons, the "New here?" steps and a table of usability principles, each tied to the test that checks it.
 - Spec-driven compared with chat: spec 02 tasks 1 to 7 were first run in chat, not from the task list (commit 179f985, d997b00 before the history rewrite of `docs/history-rewrite.md`). The task hook never saw them, so they were committed by hand and have no evidence log line. Every later task ran from a task list, test first where a test can express it.
 - Hooks: `.kiro/hooks/` holds eight hooks: commit each finished task, log property-test failures, block commits with secrets or personal data, lint product copy, validate fixtures, re-derive the properties when requirements change, re-verify the call script, and the design inspector. `.kiro/README.md` says which have run.
 - Steering: `.kiro/steering/` holds ten files. Product, data rules, testing, AWS, copy and security load always; design system, API, legal and calling rules load when a matching file is open.
@@ -97,7 +99,7 @@ Records cannot see every ghost: an office that never answers can still match its
 - MCP settings: `.kiro/settings/mcp.json` enables the AWS MCP server, Playwright and Context7, and lists the project's own server and two GitHub servers, disabled.
 - Property-based tests: `properties/` holds the Hypothesis (Python) and fast-check (TypeScript) tests, each named by its property id, such as P4.14, with the criteria it validates. They are written before the code they test.
 - `.kiro/EVIDENCE.md`: the Kiro evidence log, append-only and written only by hooks through `scripts/kiro/evidence.py`. The web page shows its count of property-test failures and its last ten lines.
-- The last stretch, spec 04 tasks 7, 11.1, 13, 14 and 15 and task 16 parts 16.0, 16.2, 16.4 and 16.9 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. The other parts of task 16 are open in its task list. IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
+- The last stretch, spec 04 tasks 7, 11.1, 13, 14, 15 and 16 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. Task 16 kept the 200,000-byte first-screen budget by splitting the page: the first screen is `index.html`, `styles.css`, `main.js` and the font, 178,168 bytes compressed, and the rest loads after first paint from the page's own files (`docs/decisions/0004-first-screen-split.md`). IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
 
 ## Where things are
 
