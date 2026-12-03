@@ -764,3 +764,55 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
     await context.close();
   });
 });
+// Task 13.5: every changed state at 390, 768 and 1440 px in both themes. The payoff block and the
+// stitched strip are kept as screenshots (the unghost commit masked, since it changes with every
+// commit); the Build_Panel is measured, because its rows and commit change with every commit.
+const ROUND2_WIDTHS = [390, 768, 1440];
+for (const theme of ["light", "dark"] as Theme[]) {
+  test.describe(`design review round 2 in the ${theme} theme (04:8.14, 04:11.6, 04:19.17)`, () => {
+    test(`the payoff block, the stitched strip and the Build_Panel at 390, 768 and 1440 px, ${theme}`, async ({ browser }, testInfo) => {
+      test.setTimeout(300_000);
+      const { context, page, offOrigin } = await openPage(browser, testInfo, { theme });
+      await checkTheDirectory(page);
+      await fadesDone(page);
+      await expect(page.locator('[data-field="payoff"]')).toBeVisible();
+      await expect(page.locator('[data-section="build-panel"]')).toHaveCount(1);
+      await page.mouse.move(0, 0);
+      for (const width of ROUND2_WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        const sizes = await page.evaluate(() => {
+          const px = (sel: string) => [...document.querySelectorAll(sel)].map((e) => parseFloat(getComputedStyle(e).fontSize));
+          const headline = document.querySelector('[data-field="payoff-headline"]')!;
+          const cs = getComputedStyle(headline);
+          return {
+            h1: px("h1")[0]!,
+            body: parseFloat(getComputedStyle(document.body).fontSize),
+            headline: parseFloat(cs.fontSize),
+            headlineLines: Math.round(headline.getBoundingClientRect().height / parseFloat(cs.lineHeight)),
+            split: px('[data-field="payoff-split"]')[0]!,
+            figures: px(".build-count"),
+            kinds: px('[data-field="row-kind"]'),
+            detailsOpen: [...document.querySelectorAll('[data-section="build-panel"] details')].filter((d) => (d as HTMLDetailsElement).open).length,
+            refsShown: [...document.querySelectorAll('[data-field="row-ref"]')].filter((e) => e.getClientRects().length > 0).length,
+          };
+        });
+        expect(sizes.headline, `payoff at display size, ${width} px`).toBe(sizes.h1);
+        expect(sizes.headlineLines, `payoff in two lines at most, ${width} px`).toBeLessThanOrEqual(2);
+        expect(sizes.split, `label counts at body size, ${width} px`).toBe(sizes.body);
+        expect(sizes.figures, `the two figures at display size, ${width} px`).toEqual([sizes.h1, sizes.h1]);
+        for (const k of sizes.kinds) expect(k, "the kind is a small label").toBeLessThan(sizes.body);
+        expect(sizes.detailsOpen, "every details element is closed on load").toBe(0);
+        expect(sizes.refsShown, "references show only in the Technical view").toBe(0);
+        await expect(page.locator('[data-field="payoff"]')).toHaveScreenshot(`payoff-${width}-${theme}.png`);
+        const strip = page.locator('[data-section="stitched"]');
+        await strip.scrollIntoViewIfNeeded();
+        await expect(strip).toHaveScreenshot(`stitched-${width}-${theme}.png`, { mask: [strip.locator('[data-field="unghost-commit"]')] });
+      }
+      await page.locator('[data-action="toggle-view"]').click();
+      const shown = await page.evaluate(() => [...document.querySelectorAll('[data-field="row-ref"]')].filter((e) => e.getClientRects().length > 0).length);
+      expect(shown, "every reference shows in the Technical view").toBeGreaterThan(0);
+      expect(offOrigin).toEqual([]);
+      await context.close();
+    });
+  });
+}

@@ -392,7 +392,8 @@ main > section > :last-child {
   margin: 0 0 8px;
   font-size: 34px;
   font-weight: 700;
-  line-height: 1.05;
+  /* Whole pixels, so the cards below keep whole-pixel positions. */
+  line-height: 36px;
   letter-spacing: -0.02em;
 }
 
@@ -403,6 +404,7 @@ main > section > :last-child {
 @media (min-width: 768px) {
   .payoff-headline {
     font-size: 48px;
+    line-height: 50px;
   }
 }
 

@@ -319,9 +319,13 @@ async function main() {
     logLevel: "warning",
   });
   // Task 6.3: one stylesheet, the tokens first, so the first screen makes one CSS request.
+  // Task 13.5: the comments stay in src/ and are left out of dist/, which keeps the first screen
+  // within its 200,000-byte budget (04:16.1). No rule or value changes; the stylesheets hold no
+  // string with a comment opener in it.
   const tokensCss = await readFile(`${webRoot}src/styles/tokens.css`, "utf8");
   const rulesCss = await readFile(`${webRoot}src/styles.css`, "utf8");
-  await writeFile(`${distDir}styles.css`, `${tokensCss.trimEnd()}\n\n${rulesCss}`, "utf8");
+  const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n{3,}/g, "\n\n");
+  await writeFile(`${distDir}styles.css`, `${noComments(tokensCss).trim()}\n\n${noComments(rulesCss).trim()}\n`, "utf8");
   await mkdir(join(distDir, "fonts"), { recursive: true });
   await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
   await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));

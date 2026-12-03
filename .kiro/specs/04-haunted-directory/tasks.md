@@ -1037,7 +1037,7 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Measured with a throwaway spec (deleted): the first screen is 766 px tall at 1200 and 1280 px wide, 738 px at 1440 and 1920 px. The sticky rule applies from 1200 px wide and 800 px tall; a shorter window scrolls the first screen with the page.
       - Built in `styles.css`: the build panel joins the shared section margin rule, every top-level section's last child gives up its bottom margin, and `main > .first-screen` is `position: sticky; top: 0; align-self: start` under `(min-width: 1200px) and (min-height: 800px)`.
       - Runs, one worker: build with every gate; the two new `visual.spec.ts` tests pass.
-  - [ ] 13.5 Every changed state at three widths in both themes, and the Linux baselines
+  - [-] 13.5 Every changed state at three widths in both themes, and the Linux baselines
     - `visual.spec.ts` tests and screenshots of the payoff block and the stitched strip at 390, 768 and 1440 px in light and dark, with the commit masked; measured checks of the Build_Panel. Look at each capture. Write the Windows baselines, then run the `visual-baselines-linux` job with `gh workflow run`, download its artifact with `gh run download`, and commit the Linux baselines.
     - Done: the visual spec runs on Linux in CI and passes; the first screen is at most 200,000 bytes; axe at zero violations.
     - _Requirements: 04:8.14, 04:9.10, 04:11.6, 04:14.12, 04:19.17_
