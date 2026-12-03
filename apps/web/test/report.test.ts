@@ -5,7 +5,7 @@
 // reason fired so that every signal's plain name reaches the report. Each sentence is compared
 // with the quote of its criterion in requirements.md and with content/, never typed here. Every
 // test calls the builder before it reads a report word, so the red run fails with NotImplemented.
-// Validates: 04:10.1, 04:10.8, 04:10.11, 04:10.12, 04:12.1.
+// Validates: 04:10.1, 04:10.8, 04:10.9, 04:10.11, 04:10.12, 04:10.13, 04:12.1.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,26 +58,59 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
 }
 
+// Task 16.7 (04:10.1, 04:10.2, 04:10.8, 04:10.9, 04:10.13): the card's control opens the report
+// panel; the panel's "Copy the report" copies it.
+const show = (slot: HTMLElement) => slot.querySelector<HTMLButtonElement>('button[data-action="show-report"]')!;
+const copy = (slot: HTMLElement) => slot.querySelector<HTMLButtonElement>('button[data-action="copy-report"]')!;
+
 describe("04:10.1 | the report control appears only for GHOST and LIKELY_GHOST", () => {
   for (const label of ["GHOST", "LIKELY_GHOST"] as const) {
-    test(`${label}: one report control with the words of 04:10.1`, () => {
+    test(`${label}: one report control with the words of 04:10.1, closed`, () => {
       const { slot } = slotFor(withLabel(label));
       expect(slot.hasAttribute("data-report-slot")).toBe(true);
-      const buttons = slot.querySelectorAll<HTMLButtonElement>('button[data-action="copy-report"]');
+      const buttons = slot.querySelectorAll<HTMLButtonElement>('button[data-action="show-report"]');
       expect(buttons.length).toBe(1);
       expect(buttons[0]!.type).toBe("button");
       expect(buttons[0]!.textContent).toBe(requirementQuote(repoRoot, 10, 1));
-      expect(buttons[0]!.textContent).toBe(reportWords(site).control);
+      expect(buttons[0]!.textContent).toBe(reportWords(site).show);
+      expect(buttons[0]!.getAttribute("aria-expanded")).toBe("false");
+      const panel = slot.ownerDocument.getElementById(buttons[0]!.getAttribute("aria-controls") ?? "");
+      expect(panel?.hidden, "the panel starts closed").toBe(true);
     });
   }
   for (const label of ["RECORDS_MATCH", "UNKNOWN"] as const) {
     test(`${label}: no report control`, () => {
       const { slot } = slotFor(withLabel(label));
       expect(slot.hasAttribute("data-report-slot")).toBe(true);
-      expect(slot.querySelectorAll('[data-action="copy-report"]').length).toBe(0);
+      expect(slot.querySelectorAll('[data-action="show-report"], [data-action="copy-report"]').length).toBe(0);
       expect(slot.querySelectorAll("button, textarea").length).toBe(0);
     });
   }
+});
+
+test("04:10.13 | the panel holds its sentence, the report in a read-only text area of 12 rows and Copy the report, and closes again", () => {
+  const result = withLabel("GHOST");
+  const { slot } = slotFor(result);
+  const words = reportWords(site);
+  show(slot).click();
+  const panel = slot.ownerDocument.getElementById(show(slot).getAttribute("aria-controls") ?? "")!;
+  expect(panel.classList.contains("report-panel")).toBe(true);
+  expect(panel.hidden).toBe(false);
+  expect(show(slot).textContent).toBe(words.hide);
+  expect(show(slot).getAttribute("aria-expanded")).toBe("true");
+  const parts = Array.from(panel.children);
+  expect(parts[0]!.textContent).toBe(words.panelIntro);
+  expect(words.panelIntro).toContain("made-up data");
+  const area = panel.querySelector<HTMLTextAreaElement>('textarea[data-field="report-text"]')!;
+  expect(area.readOnly).toBe(true);
+  expect(area.rows).toBe(12);
+  expect(area.value).toBe(buildReport(result, reportContent(site), REPLAY_HASHES).replace(/\r\n?/g, "\n"));
+  expect(copy(slot).textContent).toBe(words.copy);
+  expect(area.compareDocumentPosition(copy(slot)) & 4, "the copy control after the text").toBe(4);
+  show(slot).click();
+  expect(panel.hidden).toBe(true);
+  expect(show(slot).textContent).toBe(words.show);
+  expect(show(slot).getAttribute("aria-expanded")).toBe("false");
 });
 
 test("04:10.8 | with the clipboard available, the report is copied and the page says so", async () => {
@@ -85,7 +118,8 @@ test("04:10.8 | with the clipboard available, the report is copied and the page 
   const env: ReportEnv = { clipboard: { writeText: async (text: string) => { written.push(text); } } };
   const result = withLabel("GHOST");
   const { slot } = slotFor(result, env);
-  slot.querySelector<HTMLButtonElement>('button[data-action="copy-report"]')!.click();
+  show(slot).click();
+  copy(slot).click();
   await settle();
 
   expect(written).toEqual([buildReport(result, reportContent(site), REPLAY_HASHES)]);
@@ -93,9 +127,18 @@ test("04:10.8 | with the clipboard available, the report is copied and the page 
   expect(status.length).toBe(1);
   expect(status[0]!.textContent).toBe(requirementQuote(repoRoot, 10, 8));
   expect(status[0]!.textContent).toBe(reportWords(site).copied);
-  expect(slot.querySelectorAll("textarea").length, "no fallback when the copy worked").toBe(0);
+  expect(slot.textContent, "no fallback sentence when the copy worked").not.toContain(reportWords(site).fallback);
 });
 
+test("04:10.9 | with no clipboard, the panel's text area stays and the page says to select it", async () => {
+  const result = withLabel("LIKELY_GHOST");
+  const { slot } = slotFor(result);
+  show(slot).click();
+  copy(slot).click();
+  await settle();
+  expect(slot.textContent).toContain(requirementQuote(repoRoot, 10, 9));
+  expect(slot.querySelectorAll('textarea[data-field="report-text"]')).toHaveLength(1);
+});
 test("04:10.11 | RECORDS_MATCH: no report, and the sentence in its place", () => {
   const { slot } = slotFor(withLabel("RECORDS_MATCH"));
   const sentence = slot.querySelectorAll('[data-field="no-report"]');

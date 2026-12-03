@@ -196,8 +196,7 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   flex: 0 0 auto;
 }
 
-.card-actions .report-outcome,
-.card-actions .report-fallback {
+.card-actions .report-outcome {
   flex: 1 1 100%;
 }
 
@@ -413,9 +412,22 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   margin-top: 16px;
 }
 
-.report-fallback span {
+/* Task 16.7 (04:10.13): the report panel across the actions row, its sentence above the text. */
+.card-actions .report-panel {
+  flex: 1 1 100%;
+}
+
+.report-text span {
   display: block;
   margin: 8px 0 4px;
+}
+
+.report-panel > button {
+  margin-top: 8px;
+}
+
+.report-outcome p {
+  margin: 8px 0 0;
 }
 
 /* ---------------------------------------------------------------- the paste box */

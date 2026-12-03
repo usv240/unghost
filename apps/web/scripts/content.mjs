@@ -262,7 +262,9 @@ function loadTechnical(data) {
 // .kiro/steering/legal.md marked verified; the disclaimer must equal the short form of legal.md,
 // which must equal the quote of 04:10.5. These are the sources properties/04-haunted-directory/
 // report-words.ts reads, so a drift in either place fails the build.
-const REPORT_KEYS = ["control", "sampleMarker", "legalSentence", "disclaimer", "copied", "fallback", "noReportRecordsMatch", "noReportUnknown"];
+// Task 16.7 (04:10.1, 04:10.13): show, hide, panelIntro and copy, the words of the report panel;
+// `control` keeps its words and is no longer drawn.
+const REPORT_KEYS = ["control", "show", "hide", "panelIntro", "copy", "sampleMarker", "legalSentence", "disclaimer", "copied", "fallback", "noReportRecordsMatch", "noReportUnknown"];
 
 // Every "..." quote on the line of criterion <req>.<criterion> of the spec 04 requirements.
 function requirementQuotes(text, req, criterion) {

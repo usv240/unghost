@@ -184,7 +184,11 @@ export interface StateWords {
 // (04:10.4, 04:10.5, .kiro/steering/legal.md), and the loader fails the build if either differs
 // from its source; no entry holds a placeholder.
 export interface ReportWords {
-  readonly control: string;              // the card control (04:10.1)
+  readonly control: string;              // the card control of revision 8, no longer drawn (task 16.7)
+  readonly show: string;                 // the card control that opens the report panel (04:10.1)
+  readonly hide: string;                 // the same control while the panel is open (04:10.13)
+  readonly panelIntro: string;           // the panel's first sentence (04:10.13)
+  readonly copy: string;                 // the panel's copy control (04:10.13)
   readonly sampleMarker: string;         // the first line of every report (04:10.7)
   readonly legalSentence: string;        // the one legal sentence (04:10.4)
   readonly disclaimer: string;           // the short disclaimer of legal.md (04:10.5)

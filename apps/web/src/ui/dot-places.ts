@@ -32,7 +32,7 @@ export const DOT_PLACES: readonly DotPlace[] = [
   { id: "sha256", selector: "[data-evidence-hash] > .hash", at: "after", first: ".reason-panel" },
   { id: "candidates", selector: '[data-field="candidates-prompt"]', at: "inside" },
   { id: "at-least", selector: '[data-field="payoff-headline"] > span:first-child', at: "after" },
-  { id: "report", selector: '[data-action="copy-report"]', at: "after" },
+  { id: "report", selector: '[data-action="show-report"]', at: "after" },
   { id: "paste", selector: "#paste-heading", at: "inside" },
   { id: "how-built", selector: "#build-panel-heading", at: "inside" },
   { id: "evidence-log", selector: ".build-panel > h3:has(+ .evidence-rows)", at: "inside" },

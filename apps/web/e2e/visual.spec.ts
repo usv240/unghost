@@ -604,7 +604,7 @@ for (const theme of ["light", "dark"] as const) {
       // Actions on one row, in a secondary style that differs from the one primary button.
       const ghost = card(page, "ghost-no-such-provider");
       const toggleBox = await ghost.locator('[data-action="toggle-reasons"]').boundingBox();
-      const reportBox = await ghost.locator('[data-action="copy-report"]').boundingBox();
+      const reportBox = await ghost.locator('[data-action="show-report"]').boundingBox();
       expect(Math.abs(toggleBox!.y - reportBox!.y), "one row at 1440 px").toBeLessThan(2);
       for (const b of [toggleBox!, reportBox!]) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(43.5);
       const look = (sel: string) => page.locator(sel).first().evaluate((el) => {
@@ -615,7 +615,7 @@ for (const theme of ["light", "dark"] as const) {
       const secondary = await look('[data-listing-id="ghost-no-such-provider"] [data-action="toggle-reasons"]');
       expect(secondary.background).not.toBe(primary.background);
       expect(secondary.border).toBe("2px solid");
-      expect(secondary).toEqual(await look('[data-listing-id="ghost-no-such-provider"] [data-action="copy-report"]'));
+      expect(secondary).toEqual(await look('[data-listing-id="ghost-no-such-provider"] [data-action="show-report"]'));
       expect(offOrigin).toEqual([]);
       await context.close();
     });

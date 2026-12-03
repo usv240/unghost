@@ -11,20 +11,22 @@
 //
 // renderReportControl: the report slot of a Listing_Card. DOM contract (task 4.1 tests):
 //   - the returned element carries data-report-slot;
-//   - GHOST and LIKELY_GHOST: one <button type="button" data-action="copy-report"> with the words
-//     `report.control` (04:10.1). A click builds the report and writes it with
-//     env.clipboard.writeText. On success one [data-field="report-status"] element shows
-//     `report.copied` (04:10.8). When env.clipboard is null, or writeText throws or rejects, the
-//     slot shows `report.fallback` and one <textarea data-field="report-text" readonly> whose
-//     value is the whole report, selectable (04:10.9);
-//   - RECORDS_MATCH: no control; one [data-field="no-report"] with `report.noReportRecordsMatch`
+//   - GHOST and LIKELY_GHOST (task 16.7, 04:10.1, 04:10.13): one <button type="button"
+//     data-action="show-report"> with the words `report.show`, aria-expanded and aria-controls
+//     naming div.report-panel, hidden until the control opens it; the control then reads
+//     `report.hide`. The open panel holds a label with `report.panelIntro` around one
+//     <textarea data-field="report-text" readonly rows="12"> whose value is the whole report, then
+//     <button data-action="copy-report"> with `report.copy`. A click on it writes the report with
+//     env.clipboard.writeText; on success one [data-field="report-status"] shows `report.copied`
+//     (04:10.8); when env.clipboard is null, or writeText throws or rejects, it shows
+//     `report.fallback` and the text area stays, selectable (04:10.9);//   - RECORDS_MATCH: no control; one [data-field="no-report"] with `report.noReportRecordsMatch`
 //     (04:10.11);
 //   - UNKNOWN: no control; one [data-field="no-report"] whose text begins with
 //     `report.noReportUnknown`, followed by one space and `content.unknownNext`, the next step
 //     of 04:7.5, when the page gives it (04:10.12, task 5.2);
 //   - never a form, a link, a mailto: URL, a request or a new window (04:10.10).
-// The report is built only on a click, so before a click the slot holds the control or the
-// no-report sentence and nothing else. Every value enters as text (04:6.7).
+// The report is built only when the panel first opens, so before that the slot holds the control
+// and its empty panel, or the no-report sentence, and nothing else. Every value enters as text (04:6.7).
 import type { CheckResult, Reason } from "../engine/protocol.js";
 import { classifyRef, type ReplayHashes } from "../evidence/classify-ref.js";
 import { fill, type ReportWords, type UiContent } from "../ui/content.js";
@@ -106,6 +108,9 @@ export function buildReport(result: CheckResult, content: ReportContent, replayH
   return blocks.filter((b) => b.length > 0).map((b) => b.join("\n")).join("\n\n") + "\n";
 }
 
+// Each report panel on the page gets its own id.
+let panels = 0;
+
 export function renderReportControl(
   result: CheckResult,
   content: ReportContent,
@@ -126,51 +131,74 @@ export function renderReportControl(
     return slot;
   }
 
-  const control = el(doc, "button", report.control);
+  // Task 16.7 (04:10.1, 04:10.13): the control opens the report panel in the card, with its
+  // sentence, the report in a read-only text area and "Copy the report"; it reads "Hide the
+  // report" while the panel is open. The report is built when the panel first opens (04:10.2).
+  const panelId = `report-panel-${++panels}`;
+  const control = el(doc, "button", report.show);
   control.type = "button";
-  control.setAttribute("data-action", "copy-report");
-  // What the last click produced: the copied sentence, or the fallback sentence and text area.
-  const outcome = el(doc, "div");
-  outcome.className = "report-outcome";
-  slot.append(control, outcome);
+  control.setAttribute("data-action", "show-report");
+  control.setAttribute("aria-expanded", "false");
+  control.setAttribute("aria-controls", panelId);
+  const panel = el(doc, "div");
+  panel.className = "report-panel";
+  panel.id = panelId;
+  panel.hidden = true;
+  slot.append(control, panel);
 
-  const copied = (): void => {
-    const status = el(doc, "p", report.copied);
-    status.setAttribute("data-field", "report-status");
-    status.setAttribute("role", "status");
-    outcome.replaceChildren(status);
-  };
-  const fallback = (text: string): void => {
+  let text: string | null = null;
+  const draw = (): string => {
+    if (text !== null) return text;
+    text = buildReport(result, content, replayHashes);
     // The sentence names the text area, so the area has an accessible name with no extra words.
     const label = el(doc, "label");
-    label.className = "report-fallback";
-    const sentence = el(doc, "span", report.fallback);
+    label.className = "report-text";
+    const intro = el(doc, "span", report.panelIntro);
     const area = el(doc, "textarea");
     area.setAttribute("data-field", "report-text");
     area.readOnly = true;
     area.rows = 12;
     area.spellcheck = false;
     area.value = text;
-    label.append(sentence, area);
-    outcome.replaceChildren(label);
+    label.append(intro, area);
+    const copy = el(doc, "button", report.copy);
+    copy.type = "button";
+    copy.setAttribute("data-action", "copy-report");
+    // What the last copy produced: the copied sentence, or the select-it sentence.
+    const outcome = el(doc, "div");
+    outcome.className = "report-outcome";
+    const say = (sentence: string): void => {
+      const status = el(doc, "p", sentence);
+      status.setAttribute("data-field", "report-status");
+      status.setAttribute("role", "status");
+      outcome.replaceChildren(status);
+    };
+    copy.addEventListener("click", () => {
+      const clipboard = env.clipboard;
+      const fallback = (): void => say(report.fallback);
+      if (clipboard === null) {
+        fallback();
+        return;
+      }
+      let written: Promise<void>;
+      try {
+        written = Promise.resolve(clipboard.writeText(text!));
+      } catch {
+        fallback();
+        return;
+      }
+      written.then(() => say(report.copied), fallback);
+    });
+    panel.append(label, copy, outcome);
+    return text;
   };
 
   control.addEventListener("click", () => {
-    const text = buildReport(result, content, replayHashes);
-    const clipboard = env.clipboard;
-    if (clipboard === null) {
-      fallback(text);
-      return;
-    }
-    let written: Promise<void>;
-    try {
-      written = Promise.resolve(clipboard.writeText(text));
-    } catch {
-      fallback(text);
-      return;
-    }
-    written.then(copied, () => fallback(text));
+    const open = panel.hidden;
+    if (open) draw();
+    panel.hidden = !open;
+    control.setAttribute("aria-expanded", String(open));
+    control.textContent = open ? report.hide : report.show;
   });
-
   return slot;
 }

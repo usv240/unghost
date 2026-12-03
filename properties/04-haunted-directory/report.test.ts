@@ -182,8 +182,12 @@ test(`P4.7 | Validates: 04:10.2, 04:10.9, 04:10.10 | The report leaves the brows
       };
       const slot = renderReportControl(result, reportContent(site), replayHashes, doc, { clipboard });
       doc.body.append(slot);
+      // Task 16.7 (04:10.13): the card's control opens the panel, whose control copies.
+      const shows = slot.querySelectorAll<HTMLButtonElement>('button[data-action="show-report"]');
+      expect(shows.length, "one report control").toBe(1);
+      shows[0]!.click();
       const buttons = slot.querySelectorAll<HTMLButtonElement>('button[data-action="copy-report"]');
-      expect(buttons.length, "one report control").toBe(1);
+      expect(buttons.length, "one copy control").toBe(1);
       buttons[0]!.click();
       await settle();
 
@@ -236,7 +240,7 @@ test(`P4.9 | Validates: 04:7.8, 04:10.11 | A records match card never claims con
       const text = `${card.textContent ?? ""}\n${slot.textContent ?? ""}`;
       const fromResult = resultValues(result, site.ui.months);
       expect(ownWords(text, fw.recordsMatchConfirmation, fromResult), "no word that says someone confirmed the listing").toEqual([]);
-      expect(slot.querySelectorAll('[data-action="copy-report"]').length, "no report control").toBe(0);
+      expect(slot.querySelectorAll('[data-action="show-report"], [data-action="copy-report"]').length, "no report control").toBe(0);
     }),
     fcParams,
   );

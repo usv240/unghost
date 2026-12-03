@@ -180,8 +180,11 @@ async function unsourced(page: Page, context: BrowserContext, index: ContentInde
 async function openEverything(page: Page): Promise<void> {
   const closed = page.locator('[data-action="toggle-reasons"][aria-expanded="false"]');
   for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().click();
-  const reports = page.locator('[data-action="copy-report"]');
-  for (let i = 0; i < (await reports.count()); i++) await reports.nth(i).click();
+  // Task 16.7: each report control opens its panel, then the panel's copy control is pressed.
+  const reports = page.locator('[data-action="show-report"][aria-expanded="false"]');
+  for (let n = await reports.count(); n > 0; n = await reports.count()) await reports.first().click();
+  const copies = page.locator('[data-action="copy-report"]');
+  for (let i = 0; i < (await copies.count()); i++) await copies.nth(i).click();
 }
 
 test.describe("every visitor text comes from content, a result or a build file (04:7.11)", () => {

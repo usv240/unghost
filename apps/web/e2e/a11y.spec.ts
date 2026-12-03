@@ -92,6 +92,11 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
 async function openEverything(page: Page): Promise<void> {
   const closed = page.locator('[data-action="toggle-reasons"][aria-expanded="false"]');
   for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().click();
+  // Task 16.7 (04:10.13): every report panel open too, and its copy pressed.
+  const reports = page.locator('[data-action="show-report"][aria-expanded="false"]');
+  for (let n = await reports.count(); n > 0; n = await reports.count()) await reports.first().click();
+  const copies = page.locator('[data-action="copy-report"]');
+  for (let i = 0; i < (await copies.count()); i++) await copies.nth(i).click();
 }
 
 // Task 16.0 (04:15.1, requirements revision 9): every state at 390, 768 and 1440 px wide.
