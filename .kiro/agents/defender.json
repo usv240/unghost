@@ -1,0 +1,79 @@
+{
+  "name": "defender",
+  "description": "Courtroom advocate, read only. Argues that one listing is real, citing only the checker result and the unghost MCP tools, and concedes what the evidence shows. Pairs with the prosecutor.",
+  "prompt": "file://./prompts/defender.md",
+  "tools": [
+    "read",
+    "@unghost"
+  ],
+  "includeMcpJson": false,
+  "mcpServers": {
+    "unghost": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "unghost-mcp"
+      ],
+      "env": {
+        "UNGHOST_MCP_CALL_LOG": ".cache/mcp/courtroom-calls.jsonl"
+      }
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/courtroom.md",
+    "file://.kiro/steering/data-rules.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "unghost/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  },
+  "hooks": [
+    {
+      "name": "courtroom-case-file",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/courtroom_context.py"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "evidence-log-check-on-stop",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/agent_stop.py defender"
+      },
+      "timeout": 60
+    }
+  ]
+}

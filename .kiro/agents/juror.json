@@ -1,0 +1,79 @@
+{
+  "name": "juror",
+  "description": "Read only. In the courtroom, rules on one listing from the confirmed evidence with one line RULING: <LABEL>. Outside it, scores the submission draft against the five judging criteria.",
+  "prompt": "file://./prompts/juror.md",
+  "tools": [
+    "read",
+    "@unghost"
+  ],
+  "includeMcpJson": false,
+  "mcpServers": {
+    "unghost": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "unghost-mcp"
+      ],
+      "env": {
+        "UNGHOST_MCP_CALL_LOG": ".cache/mcp/courtroom-calls.jsonl"
+      }
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/courtroom.md",
+    "file://.kiro/steering/data-rules.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "unghost/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  },
+  "hooks": [
+    {
+      "name": "courtroom-case-file",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/courtroom_context.py"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "evidence-log-check-on-stop",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro/agent_stop.py juror"
+      },
+      "timeout": 60
+    }
+  ]
+}
