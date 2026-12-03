@@ -19,10 +19,10 @@ How to work through it:
     - `properties/08-full-kiro-toolbox/test_mcp_server.py`. The server module raises `NotImplementedError` until 2.2.
     - _Requirements: 08:2.1 to 08:2.6_
     - _Properties: P8.1, P8.2, P8.3, P8.4, P8.5_
-  - [ ] 2.2 Implement `services/mcp` (`unghost_mcp`, console script `unghost-mcp`), add it to the uv workspace, enable it in `.kiro/settings/mcp.json`
-    - P8.1 to P8.5 pass. Example test for 08:2.7.
+  - [x] 2.2 Implement `services/mcp` (`unghost_mcp`, console script `unghost-mcp`), add it to the uv workspace, enable it in `.kiro/settings/mcp.json`
+    - P8.1 to P8.5 pass (17 tests at the ci profile, 65 s). Example test for 08:2.7. The code went into the 2.1 commit, since task_commit.py stages everything; this commit only checks the task.
     - _Requirements: 08:2.1 to 08:2.7_
-  - [ ] 2.3 Call the server from a Kiro CLI session in a real task and save the call log
+  - [-] 2.3 Call the server from a Kiro CLI session in a real task and save the call log
     - `docs/agent-runs/mcp-2026-12-03.md` with the transcript and the call log lines.
     - _Requirements: 08:2.8_
 

@@ -249,3 +249,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T16:28:04Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#1` | Task 1 done: The spec and decision 0005 |
 | 2026-12-03T16:28:04Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#1.1` | Task 1.1 done: Write requirements, design and tasks, and decision 0005 (the MCP server is no longer deferred; the NPI forwarder in SAM in us-east-1) |
 | 2026-12-03T16:34:36Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#2.1` | Task 2.1 done: Write the property tests P8.1 to P8.5 |
+| 2026-12-03T16:34:44Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#2.2` | Task 2.2 done: Implement `services/mcp` (`unghost_mcp`, console script `unghost-mcp`), add it to the uv workspace, enable it in `.kiro/settings/mcp.json` |
