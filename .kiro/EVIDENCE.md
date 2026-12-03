@@ -197,3 +197,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T05:29:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14.1` | Task 14.1 done: Judges: try it, first |
 | 2026-12-03T05:30:47Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14.2` | Task 14.2 done: Third-party material and pre-existing work |
 | 2026-12-03T05:31:22Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14.3` | Task 14.3 done: How Kiro built this |
+| 2026-12-03T05:37:38Z | task | `.kiro/specs/04-haunted-directory/tasks.md#14` | Task 14 done: Rules compliance in the root README (Needed for Dec 4) |

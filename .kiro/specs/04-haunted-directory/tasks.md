@@ -1050,7 +1050,10 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - CI found two tests that did not know the new controls and texts (ci run 47038290749): the keyboard test now counts `summary` controls, and the copy-source helper accepts the two parts of a cut evidence row (29679fe, ci run 47041093702 green).
       - Linux baselines: `gh workflow run ci.yml` started run 47040873856 at 28b9ced; its `visual-baselines-linux` job passed and uploaded 25 baselines (its `web` job failed on the two tests fixed in 29679fe); `gh run download` fetched them and 139c965 commits them. The Linux skip of design revision 9 no longer applies.
       - Runs, one worker: build with every gate; `visual.spec.ts` 17 of 17 on Windows with `--update-snapshots=none`; `copy-source.spec.ts` and the keyboard test of `a11y.spec.ts` pass; `first-screen.test.ts` and `build-panel.test.ts` 26 of 26.
-- [-] 14. Rules compliance in the root README (Needed for Dec 4)
+- [x] 14. Rules compliance in the root README (Needed for Dec 4)
+  - Completed on the green ci run https://github.com/usv240/unghost/actions/runs/47043201858 (commit 93384b9, Dec 3, 2026 UTC).
+  - Open: the live page URL answers 404 until GitHub Pages is enabled for the repository (see 14.1).
+  - The task-complete-commit hook does not fire in the Kiro CLI; `python scripts/kiro/task_commit.py` was run by hand from the Kiro CLI.
   - No spec change: the README is not a spec 04 surface. A green ci run completes the task.
   - [x] 14.1 Judges: try it, first
     - A "Judges: try it" section first: the live page https://usv240.github.io/unghost/ with no login, "Check the directory", what each label means, that nothing about a real provider is shown; then the six offline command-line commands. The opening lines describe the web page (the Haunted Directory) beside the command-line tool.
