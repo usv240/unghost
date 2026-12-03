@@ -74,5 +74,5 @@ def test_the_function_folder_holds_only_the_handler():
     """08:6.3 | The deployed code is one standard-library file: nothing else is packaged."""
     files = sorted(p.name for p in (ROOT / "services/npi-forwarder").iterdir() if p.is_file())
     assert files == ["handler.py"]
-    imports = re.findall(r"^(?:import|from) (\S+)", (ROOT / "services/npi-forwarder/handler.py").read_text(encoding="utf-8"), re.M)
+    imports = re.findall(r"^(?:import|from) (\S+)", (ROOT / "services/npi-forwarder/handler.py").read_text(encoding="utf-8"), re.MULTILINE)
     assert set(imports) <= {"__future__", "base64", "hashlib", "json", "os", "re", "time", "urllib.error", "urllib.request", "collections.abc"}

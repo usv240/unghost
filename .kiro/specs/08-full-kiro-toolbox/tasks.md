@@ -76,10 +76,11 @@ How to work through it:
     - Nothing to fix: the session never reached the README. Connecting GitHub at https://app.kiro.dev/settings/general is on the "Needs confirmation" list; with it, the same command reruns the job.
     - _Requirements: 08:5.1_
 
-- [ ] 7. Hooks, steering, specs and properties used to the full
-  - [ ] 7.1 Write `property_coverage.py` with its example tests, the deferred-properties table in spec 01's design, and the CI step
+- [-] 7. Hooks, steering, specs and properties used to the full
+  - [x] 7.1 Write `property_coverage.py` with its example tests, the deferred-properties table in spec 01's design, and the CI step
+    - First run: 19 spec 01 properties had no test, P1.23 to P1.60, every one in tasks 10.1 to 15.1, deferred by decision 0002. They are listed in spec 01 design revision 7 and the script counts them as waiting; nothing was invented to fill them.
     - _Requirements: 08:7.3_
-  - [ ] 7.2 Trace lines for `copy_lint.py --hook` and `fixture_check.py --hook`; see each fire once; remove `call-script-change-reverify` and `design-inspector`; add `design-inspection.md` (manual)
+  - [-] 7.2 Trace lines for `copy_lint.py --hook` and `fixture_check.py --hook`; see each fire once; remove `call-script-change-reverify` and `design-inspector`; add `design-inspection.md` (manual)
     - _Requirements: 08:7.1, 08:7.2_
 
 - [ ] 8. The write-up

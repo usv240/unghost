@@ -281,3 +281,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T17:22:32Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#6` | Task 6 done: A second Kiro surface |
 | 2026-12-03T17:22:32Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#6.1` | Task 6.1 done: Run one cloud session on the public repository with the README's "Judges: try it" job, or record the exact message; try Crew |
 | 2026-12-03T17:22:32Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#6.2` | Task 6.2 done: Fix what the cloud session finds, or record why not |
+| 2026-12-03T17:24:20Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#7.1` | Task 7.1 done: Write `property_coverage.py` with its example tests, the deferred-properties table in spec 01's design, and the CI step |

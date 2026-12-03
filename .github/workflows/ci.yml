@@ -38,6 +38,10 @@ jobs:
       - name: Secrets and personal data
         run: uv run python scripts/kiro/pii_lint.py --all
 
+      # Spec 08 (08:7.3): every active property of every spec has a test.
+      - name: Property coverage
+        run: uv run python scripts/kiro/property_coverage.py
+
       # Everything except tests marked slow, smoke or integration (pyproject.toml addopts), in parallel.
       - name: Property and example tests
         env:

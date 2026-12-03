@@ -10,6 +10,7 @@
 | 4 | Nov 9, 2026 | Evidence anchor: 01:11.9 and P1.62 added, with the anchor storage layout, the `Anchor` model and the publish and verify algorithm. P1.43 now says the final line needs a witness (the head hint or an anchor). P1.5 gains the unsafe-entry-name clause that its algorithm paragraph already had. Traceability regenerated. No property renumbered or reused |
 | 5 | Nov 14, 2026 | P1.62 rewritten: the newest anchor names the chain tip at publish time and the links cover every earlier line, so a run that appends across midnight is handled and no date is skipped. The task 9 decisions are accepted and recorded in "Ingest path decisions (task 9)". A failed anchor publish stays non-fatal and is reported as `anchor_error` in the run record and the last log line. The Redaction section says what a Tech POC cell with no domain becomes. Tasks 10 to 18 deferred until after submission. No requirement changed, no property renumbered or reused. Approved Nov 15, 2026 |
 | 6 | Nov 15, 2026 | 01:11.9 reworded to match P1.62 (requirements revision 6). The sidecar `redaction_rule` now describes the placeholder and the whitespace rule; both sidecars regenerated, fixture bytes unchanged. P1.57's leak check becomes a differential oracle (same row with and without the hyperlink). Deferred tasks moved under their own heading in `tasks.md`. Approval pending |
+| 7 | Dec 3, 2026 | Spec 08 task 7.1: the table "Properties waiting for deferred tasks" names the 19 properties whose tests belong to tasks 10 to 14, deferred by decision 0002, so `scripts/kiro/property_coverage.py` can tell them from a missing test. No property, criterion or task changed. |
 
 ## Overview
 
@@ -628,6 +629,32 @@ Validates: 01:1.10
 
 **P1.62 An anchor catches a change to the final line.** For any sequence of runs, each appending zero or more lines at generated times across several UTC dates, including runs that append on both sides of midnight: a run that appended publishes exactly one anchor `{ seq, line_hash, utc_date, published_at }` naming the chain tip at publish time, so `seq` is the chain's last line, `line_hash` is that line's hash and `utc_date` is the UTC date of that line's `ts`; a run that appended nothing publishes none; a published anchor is never changed; and every line before the newest anchor's `seq` is covered by the chain links, whatever its UTC date: with the head hint missing, a change to line `k` is reported at `k + 1` against the newest anchor (at `k` when `k` is the anchored tip). A line appended before midnight by a run that went on appending after midnight has no anchor of its own; the links cover it. For any chain of one or more lines and any change to the final line, with the head hint missing or stale, `verify` against the newest anchor reports not intact with `first_broken_seq` equal to the final line's sequence number. Against an anchor older than the tip with a correct hash it reports intact, and against an anchor naming a line beyond the chain it reports the removed tail at the first missing sequence number.
 Validates: 01:11.9, 01:11.5
+
+### Properties waiting for deferred tasks
+
+These properties are written, and their tests are the first subtask of a task that decision 0002 deferred until after submission (`docs/decisions/0002-spec-order-after-scope-cut.md`). `scripts/kiro/property_coverage.py` reads this table (revision 7). When a task is scheduled, its row leaves this table in the same commit as its test.
+
+| Property | Waits for |
+|---|---|
+| P1.23 | task 11.1, deferred until after submission by decision 0002 |
+| P1.28 | task 11.1, deferred until after submission by decision 0002 |
+| P1.29 | task 10.1, deferred until after submission by decision 0002 |
+| P1.30 | task 10.1, deferred until after submission by decision 0002 |
+| P1.31 | task 10.1, deferred until after submission by decision 0002 |
+| P1.32 | task 10.1, deferred until after submission by decision 0002 |
+| P1.34 | task 11.1, deferred until after submission by decision 0002 |
+| P1.35 | task 11.1, deferred until after submission by decision 0002 |
+| P1.36 | task 12.1, deferred until after submission by decision 0002 |
+| P1.37 | task 12.1, deferred until after submission by decision 0002 |
+| P1.38 | task 12.1, deferred until after submission by decision 0002 |
+| P1.39 | task 12.1, deferred until after submission by decision 0002 |
+| P1.40 | task 13.1, deferred until after submission by decision 0002 |
+| P1.41 | task 13.1, deferred until after submission by decision 0002 |
+| P1.42 | task 13.1, deferred until after submission by decision 0002 |
+| P1.46 | task 14.1, deferred until after submission by decision 0002 |
+| P1.48 | task 15.1, deferred until after submission by decision 0002 |
+| P1.50 | task 14.1, deferred until after submission by decision 0002 |
+| P1.60 | task 14.1, deferred until after submission by decision 0002 |
 
 ### Not property tested
 
