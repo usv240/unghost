@@ -22,6 +22,7 @@ Decision 0002 deferred the public API and the MCP server until after submission.
 ## Consequences
 
 - `.kiro/settings/mcp.json` enables `unghost` with `uv run unghost-mcp`.
+- `.kiro/steering/api.md` asks for MCP tools derived from `services/api/openapi.yaml` and named after the API's operations. That document does not exist while the public API is deferred, so this server's three tools (`list_demo_listings`, `check_listing`, `explain_score`) are written by hand and are not an API surface. When the API is scheduled, its OpenAPI document comes first and these tools are renamed or derived from it. The tools already use the API's error body (`{"error": {"code", "message", "hint", "request_id"}}`) for their failures.
 - The live page makes one new request, to the function URL, only when a visitor presses "Check this NPI". The Content Security Policy's `connect-src` gains that origin.
 - The function logs counts only, stores nothing, and the repository still holds no real NPI.
 - If the function is removed, the box is not drawn (no `npiForwarderUrl` in `apps/web/build.config.json`), and the rest of the page is unchanged.

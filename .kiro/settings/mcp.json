@@ -1,10 +1,13 @@
 {
   "mcpServers": {
     "unghost": {
-      "command": "node",
-      "args": ["services/mcp/dist/stdio.js"],
-      "disabled": true,
-      "autoApprove": []
+      "command": "uv",
+      "args": ["run", "--quiet", "unghost-mcp"],
+      "env": {
+        "UNGHOST_MCP_CALL_LOG": ".cache/mcp/unghost-calls.jsonl"
+      },
+      "disabled": false,
+      "autoApprove": ["list_demo_listings", "check_listing", "explain_score"]
     },
     "aws-mcp": {
       "command": "uvx",

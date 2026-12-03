@@ -5,6 +5,7 @@ requires-python = "==3.12.*"
 [manifest]
 members = [
     "unghost",
+    "unghost-mcp",
     "unghost-workspace",
 ]
 
@@ -764,11 +765,23 @@ requires-dist = [
 ]
 
 [[package]]
+name = "unghost-mcp"
+version = "0.1.0"
+source = { editable = "services/mcp" }
+dependencies = [
+    { name = "unghost" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "unghost", editable = "services/pipeline" }]
+
+[[package]]
 name = "unghost-workspace"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "unghost" },
+    { name = "unghost-mcp" },
 ]
 
 [package.dev-dependencies]
@@ -784,7 +797,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "unghost", editable = "services/pipeline" }]
+requires-dist = [
+    { name = "unghost", editable = "services/pipeline" },
+    { name = "unghost-mcp", editable = "services/mcp" },
+]
 
 [package.metadata.requires-dev]
 dev = [

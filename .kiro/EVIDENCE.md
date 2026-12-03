@@ -248,3 +248,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T16:24:09Z | spec | `08-full-kiro-toolbox/requirements.md` | Spec 08 requirements revision 1 saved before any design.md existed: 31 criteria added with no property yet, 0 removed, 0 changed; design revision 1 derives them next. |
 | 2026-12-03T16:28:04Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#1` | Task 1 done: The spec and decision 0005 |
 | 2026-12-03T16:28:04Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#1.1` | Task 1.1 done: Write requirements, design and tasks, and decision 0005 (the MCP server is no longer deferred; the NPI forwarder in SAM in us-east-1) |
+| 2026-12-03T16:34:36Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#2.1` | Task 2.1 done: Write the property tests P8.1 to P8.5 |

@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "Workspace root for Unghost. The importable package lives in services/pipeline."
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
-dependencies = ["unghost"]
+dependencies = ["unghost", "unghost-mcp"]
 
 [dependency-groups]
 dev = [
@@ -24,10 +24,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/pipeline"]
+members = ["services/pipeline", "services/mcp"]
 
 [tool.uv.sources]
 unghost = { workspace = true }
+unghost-mcp = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["properties", "services/pipeline/tests"]

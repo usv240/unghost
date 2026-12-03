@@ -14,8 +14,8 @@ How to work through it:
   - [x] 1.1 Write requirements, design and tasks, and decision 0005 (the MCP server is no longer deferred; the NPI forwarder in SAM in us-east-1)
     - _Requirements: 08:1.1, 08:1.2, 08:2.7_
 
-- [ ] 2. The project's own MCP server
-  - [ ] 2.1 Write the property tests P8.1 to P8.5
+- [-] 2. The project's own MCP server
+  - [x] 2.1 Write the property tests P8.1 to P8.5
     - `properties/08-full-kiro-toolbox/test_mcp_server.py`. The server module raises `NotImplementedError` until 2.2.
     - _Requirements: 08:2.1 to 08:2.6_
     - _Properties: P8.1, P8.2, P8.3, P8.4, P8.5_

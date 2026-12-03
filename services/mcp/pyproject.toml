@@ -1,0 +1,21 @@
+[project]
+name = "unghost-mcp"
+version = "0.1.0"
+description = "Unghost MCP server: the spec 02 ghost check as read-only MCP tools over stdio (spec 08)."
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+# The MCP stdio protocol is newline-delimited JSON-RPC, written with the standard library; no MCP SDK.
+dependencies = ["unghost"]
+
+[project.scripts]
+unghost-mcp = "unghost_mcp.server:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/unghost_mcp"]
+
+[tool.uv.sources]
+unghost = { workspace = true }
