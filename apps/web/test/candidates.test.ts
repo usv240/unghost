@@ -18,7 +18,7 @@ import type { CheckResult } from "../src/engine/protocol.ts";
 import { lookupUrl, type ReplayManifest } from "../src/engine/recorded-lookup.ts";
 import type { ReplayHashes } from "../src/evidence/classify-ref.ts";
 import { isAmbiguous, renderCandidateCard } from "../src/ui/candidates.ts";
-import type { SiteContent } from "../src/ui/content.ts";
+import { fill, type SiteContent } from "../src/ui/content.ts";
 import { loadSiteContent } from "../scripts/content.mjs";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -173,7 +173,7 @@ describe("the ambiguous result (04:5.1, 04:5.2)", () => {
     const c = card(w);
     expect(c.getAttribute("data-card-state")).toBe("unknown");
     expect(labelText(c)).toMatch(/(^|[^A-Z_])UNKNOWN([^A-Z_]|$)/);
-    expect(c.querySelector('[data-field="score"]')?.textContent?.match(/\d+/g)).toEqual([String(ambiguous.score)]);
+    expect(c.querySelector('[data-field="score"]')?.textContent).toBe(fill(site.ui.card.score, { score: String(ambiguous.score) }));
     // Every reason is the ambiguous result's own, in order.
     expect(details(c)).toEqual(ambiguous.reasons.map((r) => r.detail));
     for (const p of Object.values(picks)) {
@@ -209,7 +209,7 @@ describe("a pick (04:5.3, 04:5.4, 04:5.7)", () => {
       expect(c.getAttribute("data-picked-npi")).toBe(npi);
       expect(c.getAttribute("data-card-state")).toBe(expected.state);
       expect(labelText(c)).toMatch(new RegExp(`(^|[^A-Z_])${expected.label}([^A-Z_]|$)`));
-      expect(c.querySelector('[data-field="score"]')?.textContent?.match(/\d+/g)).toEqual([String(expected.score)]);
+      expect(c.querySelector('[data-field="score"]')?.textContent).toBe(fill(site.ui.card.score, { score: String(expected.score) }));
       expect(details(c)).toEqual(result.reasons.map((r) => r.detail));
       const outcome = c.querySelectorAll('[data-field="pick-outcome"]');
       expect(outcome).toHaveLength(1);
@@ -233,7 +233,7 @@ describe("a pick (04:5.3, 04:5.4, 04:5.7)", () => {
       expect(c.getAttribute("data-picked-npi")).toBe(npi);
       expect(c.getAttribute("data-card-state")).toBe("unknown");
       expect(labelText(c)).toMatch(new RegExp(`(^|[^A-Z_])${result.label}([^A-Z_]|$)`));
-      expect(c.querySelector('[data-field="score"]')?.textContent?.match(/\d+/g)).toEqual([String(result.score)]);
+      expect(c.querySelector('[data-field="score"]')?.textContent).toBe(fill(site.ui.card.score, { score: String(result.score) }));
       expect(details(c)).toEqual(result.reasons.map((r) => r.detail));
       const outcome = c.querySelectorAll('[data-field="pick-outcome"]');
       expect(outcome).toHaveLength(1);

@@ -67,7 +67,7 @@ export function renderRealListing(words: RealListingWords, repositoryUrl: string
       const p = el(doc, "p");
       const a = el(doc, "a", step.linkText);
       a.setAttribute("href", step.linkUrl);
-      a.setAttribute("rel", "noopener noreferrer");
+      a.setAttribute("rel", "noreferrer");
       p.append(a);
       item.append(p);
     }
@@ -82,7 +82,7 @@ export function renderRealListing(words: RealListingWords, repositoryUrl: string
     const a = el(doc, "a", words.more);
     a.className = "real-more";
     a.setAttribute("href", words.moreUrl.split(PLACE).join(repositoryUrl));
-    a.setAttribute("rel", "noopener noreferrer");
+    a.setAttribute("rel", "noreferrer");
     p.append(a);
     section.append(p);
   }

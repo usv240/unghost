@@ -431,10 +431,16 @@ main > section > :last-child,
   }
 }
 
-/* Task 16.3 (04:9.11): on a phone the story, the answer lead and the button fit 844px. */
+/* Task 16.3 (04:9.11): on a phone the story, the answer lead and the button fit 844px, on Windows
+   and on Linux, whose line breaks differ by a line: the statement takes the body size there. */
 @media (max-width: 479px) {
   .answer-lead {
     margin-top: 16px;
+  }
+
+  .statement {
+    font-size: 17px;
+    line-height: 1.5;
   }
 
   .story-calls {
