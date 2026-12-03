@@ -1,4 +1,4 @@
-﻿# Implementation plan: 08 full Kiro toolbox
+# Implementation plan: 08 full Kiro toolbox
 
 Generated from `requirements.md` (revision 1) and `design.md` (revision 1), approved in advance by the user on Dec 3, 2026.
 
