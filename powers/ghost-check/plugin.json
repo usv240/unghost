@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ghost-check",
+  "version": "1.0.0",
+  "description": "Check whether a health plan's provider directory listing is a ghost: a provider who is not where the directory says, is not who it says, or does not exist. Runs the Unghost check against the federal provider registry (NPPES) and the NPPES Deactivation File, scores it with the Ghost Score, and cites the record behind every reason.",
+  "author": {
+    "name": "Unghost",
+    "url": "https://github.com/usv240/unghost"
+  },
+  "keywords": [
+    "ghost network",
+    "ghost listing",
+    "Ghost Score",
+    "provider directory",
+    "NPI",
+    "NPPES",
+    "deactivated NPI",
+    "therapist directory",
+    "No Surprises Act directory",
+    "unghost"
+  ],
+  "homepage": "https://usv240.github.io/unghost/",
+  "repository": "https://github.com/usv240/unghost",
+  "license": "Apache-2.0"
+}

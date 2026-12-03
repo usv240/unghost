@@ -253,3 +253,6 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T16:36:56Z | surface | `docs/agent-runs/mcp-2026-12-03.md` | unghost-mcp called from two Kiro CLI sessions: 19 tool calls logged, all six demo labels and scores agreed with the manifest. |
 | 2026-12-03T16:36:57Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#2` | Task 2 done: The project's own MCP server |
 | 2026-12-03T16:36:57Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#2.3` | Task 2.3 done: Call the server from a Kiro CLI session in a real task and save the call log |
+| 2026-12-03T16:37:43Z | pbt-failure | `P8.6 test_p8_6_the_power_signal_table_is_the_checkers` | P8.6 (validates 08:3.2, 08:3.4) failed at 9dbe98a+dirty with counterexample FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Hackathons\\Kiroween 2026\\projects\\unghost\\powers\\ghost-check\\skills\\check-a-listing\\references\\signals.md'; issue https://github.com/usv240/unghost/issues/16. |
+| 2026-12-03T16:38:45Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#3.1` | Task 3.1 done: Write the example test P8.6 and the power file tests |
+| 2026-12-03T16:38:45Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#3.2` | Task 3.2 done: Write `powers/ghost-check/` |

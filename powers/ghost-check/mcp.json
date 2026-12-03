@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "unghost": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "--project", "${UNGHOST_REPO}", "unghost-mcp"],
+      "env": {
+        "UNGHOST_REPO": "${UNGHOST_REPO}"
+      }
+    }
+  }
+}
