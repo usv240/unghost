@@ -1,5 +1,5 @@
 // Accessibility on the built page (spec 04 task 9.2). Validates: 04:4.7, 04:4.8, 04:14.1, 04:14.2,
-// 04:14.3, 04:14.7, 04:14.8, 04:14.9, 04:15.1.
+// 04:14.3, 04:14.7, 04:14.8, 04:14.9, 04:15.1 (at 390, 768 and 1440 px since task 16.0).
 //
 // axe (WCAG 2.0, 2.1 and 2.2, levels A and AA) on every page state of 04:8.1 in light and dark,
 // failing on any violation of any impact: engine loading and checks queued (the Pyodide files held
@@ -92,49 +92,53 @@ async function openEverything(page: Page): Promise<void> {
   for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().click();
 }
 
-for (const theme of ["light", "dark"] as const) {
-  test.describe(`axe on every page state, ${theme} (04:14.1, 04:15.1)`, () => {
-    test(`engine loading and checks queued, ${theme}`, async ({ browser }, testInfo) => {
+// Task 16.0 (04:15.1, requirements revision 9): every state at 390, 768 and 1440 px wide.
+const WIDTHS = [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }] as const;
+
+for (const theme of ["light", "dark"] as const) for (const viewport of WIDTHS) {
+  const at = `${theme}, ${viewport.width} px`;
+  test.describe(`axe on every page state, ${at} (04:14.1, 04:15.1)`, () => {
+    test(`engine loading and checks queued, ${at}`, async ({ browser }, testInfo) => {
       test.setTimeout(ENGINE_TIMEOUT_MS + 60_000);
-      const { context, page, offOrigin, releasePyodide } = await openPage(browser, testInfo, { theme, holdPyodide: true });
+      const { context, page, offOrigin, releasePyodide } = await openPage(browser, testInfo, { theme, viewport, holdPyodide: true });
       await page.goto("/");
       await expect(pageState(page)).toHaveAttribute("data-page-state", "engine_loading", { timeout: 30_000 });
-      await expectNoViolations(page, `engine loading, ${theme}`);
+      await expectNoViolations(page, `engine loading, ${at}`);
       await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
       await expect(pageState(page)).toHaveAttribute("data-page-state", "checks_queued");
-      await expectNoViolations(page, `checks queued, ${theme}`);
+      await expectNoViolations(page, `checks queued, ${at}`);
       releasePyodide();
       expect(offOrigin).toEqual([]);
       await context.close();
     });
 
-    test(`not checked, checking, verdicts with every panel open, and the Technical view, ${theme}`, async ({ browser }, testInfo) => {
+    test(`not checked, checking, verdicts with every panel open, and the Technical view, ${at}`, async ({ browser }, testInfo) => {
       test.setTimeout(ENGINE_TIMEOUT_MS + CHECKS_TIMEOUT_MS + 60_000);
-      const { context, page, offOrigin } = await openPage(browser, testInfo, { theme });
+      const { context, page, offOrigin } = await openPage(browser, testInfo, { theme, viewport });
       await page.goto("/");
       await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
-      await expectNoViolations(page, `not checked, ${theme}`);
+      await expectNoViolations(page, `not checked, ${at}`);
       await page.evaluate(() => (window as unknown as HoldWindow).__hold.hold.add("result"));
       await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
       await expect(pageState(page)).toHaveAttribute("data-page-state", "checking");
-      await expectNoViolations(page, `checking, ${theme}`);
+      await expectNoViolations(page, `checking, ${at}`);
       await page.evaluate(() => (window as unknown as HoldWindow).__hold.releaseAll());
       for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
       await expect(pageState(page)).toHaveAttribute("data-page-state", "verdicts");
       await openEverything(page);
-      await expectNoViolations(page, `verdicts, every panel open, ${theme}`);
+      await expectNoViolations(page, `verdicts, every panel open, ${at}`);
       await page.locator('[data-action="toggle-view"]').click();
-      await expectNoViolations(page, `verdicts, Technical view, ${theme}`);
+      await expectNoViolations(page, `verdicts, Technical view, ${at}`);
       expect(offOrigin).toEqual([]);
       await context.close();
     });
 
-    test(`engine failed, ${theme}`, async ({ browser }, testInfo) => {
+    test(`engine failed, ${at}`, async ({ browser }, testInfo) => {
       test.setTimeout(ENGINE_TIMEOUT_MS + 60_000);
-      const { context, page, offOrigin } = await openPage(browser, testInfo, { theme, abort: "/pyodide/pyodide.asm.wasm" });
+      const { context, page, offOrigin } = await openPage(browser, testInfo, { theme, viewport, abort: "/pyodide/pyodide.asm.wasm" });
       await page.goto("/");
       await expect(pageState(page)).toHaveAttribute("data-page-state", "engine_failed", { timeout: ENGINE_TIMEOUT_MS });
-      await expectNoViolations(page, `engine failed, ${theme}`);
+      await expectNoViolations(page, `engine failed, ${at}`);
       expect(offOrigin).toEqual([]);
       await context.close();
     });

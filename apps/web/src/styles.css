@@ -950,7 +950,9 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
 .paste-example pre {
   margin: 8px 0 0;
   padding: 12px;
-  overflow-x: auto;
+  /* Task 16.0: wrap, not scroll, so no unfocusable scroll region at 390 and 768 px (axe). */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--surface);
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 14px;
