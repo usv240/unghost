@@ -976,6 +976,7 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - Ask the user to fire the hook once by hand in this Kiro install and say whether the agent run was seen to start. Record one line with `python scripts/kiro/evidence.py --kind hook --ref ".kiro/hooks/design-inspector.kiro.hook" --sentence "<seen to start or not>"`.
     - Branch A, seen to start: keep the file. Branch B, not seen: delete the file and add a "Design inspector" section to `.kiro/README.md` with the command that runs the haunter agent by hand with the same prompt.
     - Done: the evidence line exists, and `.kiro/hooks/` holds no hook file that was not seen to fire.
+    - Dec 3, 2026, spec 08 task 7.2: branch B taken without the IDE attempt, because no user is present in these runs and the Kiro docs say CLI V3 cannot start a Manual hook. The file is deleted and its prompt is now the manual steering file `.kiro/steering/design-inspection.md`, which `.kiro/README.md` names. The evidence line of this subtask is still to be written by whoever makes the IDE attempt, so the box stays open.
     - _Requirements: 04:18.9, 04:18.10, 04:18.11, 04:18.12_
   - [~] 11.3 Run the design inspection once
     - Ask the user to run `npm run preview` in `apps/web`. Start one Design_Inspector_Run (the hook in branch A, the documented command in branch B). It captures, runs axe, and appends its line through `evidence.py` (`--kind hook` in A, `--kind surface` in B).

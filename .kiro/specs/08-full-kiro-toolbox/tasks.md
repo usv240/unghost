@@ -76,11 +76,13 @@ How to work through it:
     - Nothing to fix: the session never reached the README. Connecting GitHub at https://app.kiro.dev/settings/general is on the "Needs confirmation" list; with it, the same command reruns the job.
     - _Requirements: 08:5.1_
 
-- [-] 7. Hooks, steering, specs and properties used to the full
+- [x] 7. Hooks, steering, specs and properties used to the full
   - [x] 7.1 Write `property_coverage.py` with its example tests, the deferred-properties table in spec 01's design, and the CI step
     - First run: 19 spec 01 properties had no test, P1.23 to P1.60, every one in tasks 10.1 to 15.1, deferred by decision 0002. They are listed in spec 01 design revision 7 and the script counts them as waiting; nothing was invented to fill them.
     - _Requirements: 08:7.3_
-  - [-] 7.2 Trace lines for `copy_lint.py --hook` and `fixture_check.py --hook`; see each fire once; remove `call-script-change-reverify` and `design-inspector`; add `design-inspection.md` (manual)
+  - [x] 7.2 Trace lines for `copy_lint.py --hook` and `fixture_check.py --hook`; see each fire once; remove `call-script-change-reverify` and `design-inspector`; add `design-inspection.md` (manual)
+    - `copy_lint.py --hook` and `fixture_check.py --hook` now write a trace line. `schema-validate-fixtures` fired on an edit-tool save of a fixture in this session. `copy-rules` did not seem to fire at first: a probe hook (deleted after) with the same matcher fired, which showed the matcher was fine and my trace edit had not applied (`copy_lint.py` has CRLF line ends in the working copy); with the trace in place, it fired in a fresh CLI session. Hooks load at session start in CLI V3, so a hook file changed mid-session takes effect in the next session.
+    - `spec-change-regenerate-properties` fired on the save of this spec's requirements.md (evidence line 2026-12-03T16:24:09Z). `pbt-failure-to-evidence` and `phi-pii-linter` fired on every shell command. `task-complete-commit` is kept: it has IDE runs, and in this CLI run `task_commit.py` was run by hand after each task, since tasks were checked by editing tasks.md, not by the spec task tool that sends Post Task Execution.
     - _Requirements: 08:7.1, 08:7.2_
 
 - [ ] 8. The write-up

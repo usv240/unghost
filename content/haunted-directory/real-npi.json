@@ -14,7 +14,7 @@
   "limited": "Too many checks from here in the last minute. Try again in {seconds} seconds.",
   "upstream": "The federal registry did not answer as expected. Nothing was stored. Try again in a minute.",
   "unreachable": "We could not reach the Unghost server function. Nothing was sent to the registry. Check your connection and try again.",
-  "checkFailed": "The check could not finish on this answer. Nothing was stored. The command-line tool in the steps above runs the same check on your computer.",
+  "checkFailed": "The check could not finish on this answer. Nothing was stored. The command-line tool in the steps below runs the same check on your computer.",
   "done": "Checked live against the federal registry. The card below is a real result, not a sample.",
   "limits": "What this box cannot check: the specialty, because the taxonomy code set's license keeps it off this page, and whether an NPI the registry does not know was deactivated, because the NPPES Deactivation File is not on this page either. Those reasons show as not checked. The command-line tool checks both."
 }

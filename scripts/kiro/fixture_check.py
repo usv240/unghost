@@ -33,7 +33,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from _common import ROOT, path_from_args_or_input, read_hook_input, relative
+from _common import ROOT, path_from_args_or_input, read_hook_input_within, relative, trace
 
 FIXTURES = ROOT / "fixtures"
 RAW = FIXTURES / "puf" / "raw"
@@ -230,11 +230,14 @@ def all_fixtures() -> list[Path]:
 def main(argv: list[str]) -> int:
     hook = "--hook" in argv
     argv = [a for a in argv if a != "--hook"]
-    target = path_from_args_or_input(argv, read_hook_input() if hook else {})
+    payload = read_hook_input_within(2.0) if hook else {}
+    target = path_from_args_or_input(argv, payload)
     paths = [target] if target else all_fixtures()
     problems = check_paths(paths)
     for problem in problems:
         print(problem)
+    if hook:  # spec 08 task 7.2: a hook run leaves a trace line, so a firing can be seen (08:7.1)
+        trace("schema-validate-fixtures", payload, f"{relative(target) if target else 'all'}: {len(problems)} problem(s)")
     if problems:
         return 1
     if not target:
