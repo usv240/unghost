@@ -1263,6 +1263,17 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Bytes (gzip level 9): the first screen 178,168 (unchanged by the command line).
     - Earlier note, kept: not built in the first run of Dec 3, 2026 (UTC, Kiro CLI). It adds no page bytes, so the budget does not stop it; it was cut for time. It needs a Python port of `buildReport`, `classifyRef`, `citedDates` and `formatUiDate`, the replay hashes the build writes, and the parity global setup extended, and the run gave the CI run and the Linux baselines first. Note for whoever builds it: the report also uses words from `page.json` (`card.score`, `card.noNpi`, `listing.*`, `panel.noRecord`, `panel.sourceDate`), which 04:24.6 should add to its list of files.
 
+- [ ] 17. Fixes from the live page
+  - From two bugs the user found on the live page, Dec 3, 2026 (Kiro CLI): requirements revision 11, design revision 14. Condition: no verdict, score or reason text of spec 02 changes; if the reason wording itself had to change, the run would stop and report. Test first, one subtask one commit, local runs with one worker, a green ci run and a complete pages run on the last commit complete the task.
+  - [ ] 17.1 The report prints every listing field in plain words
+    - `buildReport` and `unghost/cli/report.py`: one line per listing field in the card's order from its raw value, "not listed" for a missing one, no derived key. `page.json` `listing.notListed` and `listing.missing`. Tests first: `test/report.test.ts` and `test_cli_report.py` examples with missing fields; P4.6 over the spec 02 listing shape; `parity.spec.ts` compares the page's report and `--report` for the pasted listing `apps/web/test/fixtures/ghost-missing-fields-listing-synthetic.json`.
+    - _Requirements: 04:10.3, 04:10.14, 04:24.5, 04:24.7_
+    - _Properties: P4.6_
+  - [ ] 17.2 A hard finding says why the score is 90
+    - `page.json` `panel.hardRule`, drawn by `reason-panel.ts` on each fired hard reason with the result's score. Tests first: P4.1, a `cards.test.ts` example on the `ghost-no-such-provider` shape, `parity.spec.ts`.
+    - _Requirements: 04:2.15_
+    - _Properties: P4.1_
+
 ## Traceability
 
 Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.

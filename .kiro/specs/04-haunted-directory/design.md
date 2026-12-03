@@ -19,6 +19,7 @@ Spec 04, haunted-directory. Design for requirements revision 5.
 | 11 | Dec 3, 2026 | For requirements revision 8, from the user's round 3 review for first-time visitors and judges (task 15, "Round 3: first-time visitors and judges"): one Info_Button component on the toggletip pattern in `src/ui/infodot.ts`, its places and short `tip` texts from `content/glossary.json`, the "New here?" strip with its one session value, the principles table of 04:23.1, and properties P4.16 and P4.17 | Approved in advance by the user, Dec 3, 2026, on the four conditions of requirements revision 8 |
 | 12 | Dec 3, 2026 | For requirements revision 9, from the user's design review round 3 of Dec 3, 2026 (task 16, "Design review round 3"): the CORS finding that keeps real listings off the page, the "Check a real listing" section and `--report`, the story opening, light on every first visit (P4.8 changed), the legend, the score's range and the next step, the demo note, the report panel (P4.7's text area is the panel's), the paste form, the axe widths, the close and motion, and the measured first-screen bytes that decide which of them ship | Approved in advance by the user, Dec 3, 2026, on the six conditions of requirements revision 9 |
 | 13 | Dec 3, 2026 | For requirements revision 10 and decision 0004 ("The page split at the first screen"): the first screen keeps `index.html`, `styles.css`, `main.js` and the font; the directory's code, the paste form, "Check a real listing", "What is stitched together", "How this was built", the report panel, the close and their styles and copy move to `later.js`, `later.css` and `later.html`, loaded after first paint under headings `index.html` holds. A row for 04:16.11 in "Not property tested". P4.1 to P4.17 unchanged | Approved by the user, Dec 3, 2026 (decision 0004) |
+| 14 | Dec 3, 2026 | For requirements revision 11 (task 17, two bugs found on the live page): the report's listing lines come from each field's raw value in the card's order, a missing field as "not listed" (04:10.14, "Report builder"; P4.6 changed, its generator now gives the result's listing in the spec 02 shape of `unghost.check.listing`, field objects and the two derived keys, where it gave plain values); a fired hard reason carries the scoring rule of 02:8.2 filled with the result's score (04:2.15, "Reason panel"; P4.1 changed). The 04:24.5 to 04:24.7 row of "Not property tested" names the pasted listing with missing fields | Asked for by the user, Dec 3, 2026 |
 
 Numbering rule, as in the requirements: a property number is never reused. Properties are numbered `P4.<n>` and each ends with a `Validates:` line citing `04:<req>.<criterion>`, per `testing.md`.
 
@@ -400,6 +401,7 @@ The `ReasonPanel` opens from a card's "Show the reasons" control (04:4.9). It li
 - for a reason that cites a record, the date of the cited source version in the UI date form; for a reason that cites none, the plain reason from `detail` (04:2.7).
 - for each `source_record_ref` entry, the evidence hash: the full 64 hex characters available to assistive technology and to copy, with its origin by the case `classifyRef` finds (04:2.8, 04:2.13): the replay set file's name, "the listing as shown", or "built in your browser from {file}" with the full SHA-256 of the source file beside it; or, for an entry that fits no case, the sentence "This page cannot name the file this hash came from." and no file name (04:2.14).
 - every note, including the replay note (04:2.10).
+- for a reason with `kind` `hard` and status `fired`, after its points, one `p[data-field="hard-rule"]` with `page.json` `panel.hardRule` filled with the result's `score` (04:2.15, revision 14). The words restate 02:8.2 (`score.py`: `HARD_FLOOR = 90`, `max(90, soft sum)` capped at 100); the page fills in the score the result gives and adds nothing it computed (04:2.3). The points stay "{points} points", so 04:2.5 and the parity test's integer check hold.
 
 The Technical view adds each reason's `signal`, `status` and `source` values, the `source_record_ref` keys, and the result's `versions` and `source_versions` (04:2.12), and this check's evidence lines (requirement 20).
 
@@ -470,6 +472,7 @@ Both comparisons are exact strings with no case, order or encoding normalization
 `ReportBuilder` builds a plain-text report in the browser from the result alone, with no network request (04:10.2), for a `GHOST` or `LIKELY_GHOST` result (04:10.1). The report contains:
 
 - the listing as shown (each raw field of the result's `listing`), the plain label and the score.
+  Revision 14 (04:10.14): the result's `listing` is the normalized listing of `unghost.check.listing`, each of the eight fields a `{raw, reason, value}` object, plus `address_key` and `phone_digits`. The report prints one line per field in the order of `FIELDS` (the card's order): the `raw` value, a string as written and any other value as JSON text, with the card words for the NPI, the last update date and the accepting status. A field that is absent, or whose `raw` is null or whose `reason` is `MISSING`, prints with `page.json` `listing.notListed` ("not listed") in the same template, or `card.noNpi`, or `listing.missing.<field>` for name, specialty, address, phone and state. The two derived keys and any other key are not printed. A plain value in place of a field object is read as the raw value, so results written before spec 02 kept field objects still print. `unghost/cli/report.py` follows the same rule, byte for byte.
 - for each reason with status `fired`: its plain name, its `detail`, its public source, the date, and its evidence hash (04:10.3).
 - the one legal sentence, verbatim from `legal.md`: "Federal law requires plans and issuers to verify and update provider directory information at least once every 90 days (42 U.S.C. 300gg-115(a)(2)(A))." and no other legal claim (04:10.4).
 - the short disclaimer from `legal.md`, verbatim (04:10.5).
@@ -876,9 +879,9 @@ TypeScript properties are fast-check tests under `properties/04-haunted-director
 
 ### P4.1: Every reason, its source and the origin of each hash appear in the accessible text
 
-For any generated spec 02 result and replay set hashes, with references of every case of 04:2.13 (replay set file, stored listing, built file) and references that fit none, the accessible text of the rendered listing card and reason panel contains, for every reason, its plain name, its status word, its source name, its date in the UI date form when it cites a record, and every evidence hash as the full 64 hex characters followed by its origin: the replay set file's name, "the listing as shown", or "built in your browser from {file}" with the full SHA-256 of that source file, or the sentence of 04:2.14 with no file name; and it contains the label, the score and the count of fired reasons. (Changed in design revision 2: the origin of each hash, including the built file case, is asserted.)
+For any generated spec 02 result and replay set hashes, with references of every case of 04:2.13 (replay set file, stored listing, built file) and references that fit none, the accessible text of the rendered listing card and reason panel contains, for every reason, its plain name, its status word, its source name, its date in the UI date form when it cites a record, and every evidence hash as the full 64 hex characters followed by its origin: the replay set file's name, "the listing as shown", or "built in your browser from {file}" with the full SHA-256 of that source file, or the sentence of 04:2.14 with no file name; and it contains the label, the score and the count of fired reasons. (Changed in design revision 2: the origin of each hash, including the built file case, is asserted.) For every reason with `kind` `hard` and status `fired`, its row holds the 04:2.15 sentence filled with the result's `score`, and no other row holds it. (Changed in design revision 14.)
 
-**Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:14.3, 04:14.4, 04:15.2**
+**Validates: 04:2.4, 04:2.5, 04:2.6, 04:2.7, 04:2.8, 04:2.14, 04:2.15, 04:14.3, 04:14.4, 04:15.2**
 
 ### P4.2: Generated text renders as text, never as markup
 
@@ -906,9 +909,9 @@ For any generated pasted text, the paste reader runs a check if and only if the 
 
 ### P4.6: The report carries every fired reason, the law and the disclaimer, and no clinician claim
 
-For any `GHOST` or `LIKELY_GHOST` result, the built report contains the listing as shown, the plain label and the score, and for every fired reason its plain name, detail, source, date and evidence hash; it contains the one legal sentence and the short disclaimer verbatim; it begins with the sample marker; and it contains no word that names a licensed clinical role and no claim of intent or remedy.
+For any `GHOST` or `LIKELY_GHOST` result, the built report contains the listing as shown, the plain label and the score, and for every fired reason its plain name, detail, source, date and evidence hash; it contains the one legal sentence and the short disclaimer verbatim; it begins with the sample marker; and it contains no word that names a licensed clinical role and no claim of intent or remedy. With the result's listing in the spec 02 shape (field objects with any raw value or none, and the derived keys), the report's listing block is exactly one line per field in the card's order, each the raw value in its card words or the not-listed words of 04:10.14, and the report holds no `{"raw"` text and neither derived key's value as a line. (Changed in design revision 14.)
 
-**Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7**
+**Validates: 04:10.3, 04:10.4, 04:10.5, 04:10.6, 04:10.7, 04:10.14**
 
 ### P4.7: The report leaves the browser nowhere
 
@@ -1074,7 +1077,7 @@ Every active criterion of requirements revision 4 is covered by a property above
 | 04:12.10 (revision 12) | P4.8 (the initial theme); `style-lint.test.ts` (no `prefers-color-scheme` block); `visual.spec.ts` (a dark system with nothing stored renders light, a stored dark applies before `DOMContentLoaded`) | The first paint is measured in a browser |
 | 04:15.1 (changed in revision 12) | `a11y.spec.ts` at the three widths in both themes | CI wiring |
 | 04:24.1 to 04:24.4 (revision 12) | `first-screen.test.ts` examples for the section's parts and filled URLs; `copy-source.spec.ts`; `privacy.spec.ts` (no new request) | Fixed static words |
-| 04:24.5 to 04:24.7 (revision 12) | pytest examples for each label; `parity.spec.ts` compares the `--report` text with the page's report for every demo listing | Six fixed results; the page's report is already P4.6 |
+| 04:24.5 to 04:24.7 (revision 12, 04:24.7 changed in revision 14) | pytest examples for each label and for a listing with missing fields; `parity.spec.ts` compares the `--report` text with the page's report for every demo listing and for the pasted listing `apps/web/test/fixtures/ghost-missing-fields-listing-synthetic.json` (a name, an NPI and a state only) | Six fixed results; the page's report is already P4.6 |
 | 04:25.1 to 04:25.4 (revision 12) | `first-screen.test.ts` for the footer; `visual.spec.ts` for the payoff end state, `data-done`, the keyboard scroll and reduced motion | Fixed words and motion measured in a browser |
 
 
