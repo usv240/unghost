@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { CheckResult, FailedStep } from "../../apps/web/src/engine/protocol.ts";
 import { readPaste } from "../../apps/web/src/paste/reader.ts";
 import { initialState, reduce, type PageEvent, type PageState } from "../../apps/web/src/state/machine.ts";
-import { PREF_KEYS, readPrefs, savePrefs, type Theme, type View } from "../../apps/web/src/state/prefs.ts";
+import { initialTheme, PREF_KEYS, readPrefs, savePrefs, type Theme, type View } from "../../apps/web/src/state/prefs.ts";
 import { fcParams, profile } from "./fc-settings.ts";
 import { npiString, renderWorldArb, richText } from "./strategies.ts";
 
@@ -211,7 +211,7 @@ const seedArb = fc.record(
 
 const worldArb = fc.record({
   seed: seedArb,
-  systemTheme: fc.constantFrom(...THEMES), // prefers-color-scheme when nothing is stored
+  // Design revision 12 (04:12.10): no system theme. The page is light unless a choice is stored.
   clock: fc.integer({ min: 0, max: 4_102_444_800_000 }), // the injected clock at page load, ms
   results: fc.array(renderWorldArb().map((w) => w.result), { minLength: 1, maxLength: 3 }),
   actions: fc.array(actionArb, { maxLength: 24 }),
@@ -254,24 +254,25 @@ function toEvent(a: Action, results: readonly CheckResult[], now: () => number):
 // The property.
 
 describe("P4.8", () => {
-  test(`P4.8 | Validates: 04:12.3, 04:12.5, 04:12.6, 04:15.6 | No listing or result reaches storage or the URL (${profile} profile, ${fcParams.numRuns} runs)`, () => {
+  test(`P4.8 | Validates: 04:12.3, 04:12.5, 04:12.6, 04:12.10, 04:15.6 | No listing or result reaches storage or the URL (${profile} profile, ${fcParams.numRuns} runs)`, () => {
     fc.assert(
-      fc.property(worldArb, ({ seed, systemTheme, clock, results, actions }) => {
+      fc.property(worldArb, ({ seed, clock, results, actions }) => {
         const seedCopy: Record<string, string> = { ...seed };
         const env = install(seedCopy);
 
         const stored = readPrefs(env.local);
         // The model of the two choices, independent of the page: what a valid stored value or
-        // the system says first, then each choice the visitor makes.
+        // light says first, then each choice the visitor makes.
         const seededTheme = seed[PREF_KEYS.theme];
         const seededView = seed[PREF_KEYS.view];
-        let theme: Theme = seededTheme === "light" || seededTheme === "dark" ? seededTheme : systemTheme;
+        let theme: Theme = seededTheme === "light" || seededTheme === "dark" ? seededTheme : "light";
         let view: View = seededView === "simple" || seededView === "technical" ? seededView : "simple";
         let themeChanges = 0;
         let viewChanges = 0;
 
         let now = clock;
-        let state: PageState = initialState(IDS, now, { theme: stored.theme ?? systemTheme, view: stored.view }).state;
+        let state: PageState = initialState(IDS, now, { theme: initialTheme(stored), view: stored.view }).state;
+        expect(state.theme, "the initial theme is the stored choice, or light").toBe(theme);
         for (const a of actions) {
           if (a.kind === "tick" || a.kind === "retryLoad") now += a.dt;
           const next = reduce(state, toEvent(a, results, () => now)).state;

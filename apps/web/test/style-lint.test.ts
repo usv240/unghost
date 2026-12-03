@@ -4,11 +4,12 @@
 // Validates: 04:4.10, 04:4.11, 04:14.6.
 //
 // Contract fixed here for task 6.3:
-// - tokens.css holds only custom property declarations, in three blocks: `:root` (the light
-//   theme), `:root[data-theme="dark"]`, and `@media (prefers-color-scheme: dark)` holding
-//   `:root:not([data-theme="light"])`. The design-system colour tokens take the values of its
-//   table, the light values in the first block and the dark values in the other two. Spec 04 sets
-//   --surface, --surface-2, --ink-muted, --ok, --warn, --bad and --focus in all three. The motion
+// - tokens.css holds only custom property declarations, in two blocks: `:root` (the light
+//   theme) and `:root[data-theme="dark"]`. Task 16.4 (04:12.10) removed the third,
+//   `@media (prefers-color-scheme: dark)`: the page is light on every first visit. The
+//   design-system colour tokens take the values of its table, the light values in the first block
+//   and the dark values in the other. Spec 04 sets
+//   --surface, --surface-2, --ink-muted, --ok, --warn, --bad and --focus in both. The motion
 //   tokens and --radius are in `:root`, with the design-system values.
 // - styles.css holds no raw colour: no hex value, no colour function, and no named colour in a
 //   colour property. Every var() it uses names a token tokens.css defines.
@@ -137,7 +138,6 @@ const SPEC04 = ["--surface", "--surface-2", "--ink-muted", "--ok", "--warn", "--
 
 const LIGHT = ":root";
 const DARK = ':root[data-theme="dark"]';
-const SYSTEM_DARK = ':root:not([data-theme="light"])';
 
 function tokenBlock(selector: string, inMedia: boolean): Block | undefined {
   return tokenBlocks.find((b) => b.prelude === selector && (inMedia ? b.parents.some((p) => /prefers-color-scheme: ?dark/.test(p)) : b.parents.length === 0));
@@ -157,30 +157,27 @@ const COLOUR_KEYWORDS = new Set(["transparent", "currentcolor", "inherit", "init
 // ---------------------------------------------------------------------------------------------
 
 describe("tokens (04:4.10)", () => {
-  test("tokens.css holds only custom properties, in the light, dark and system dark blocks", () => {
+  test("tokens.css holds only custom properties, in the light and dark blocks", () => {
     for (const b of tokenBlocks.filter((x) => x.decls.length > 0)) {
-      expect([LIGHT, DARK, SYSTEM_DARK], b.prelude).toContain(b.prelude);
+      expect([LIGHT, DARK], b.prelude).toContain(b.prelude);
       for (const d of b.decls) expect(d.prop, `${b.prelude} ${d.prop}`).toMatch(/^--/);
     }
     expect(tokenBlock(LIGHT, false), ":root").toBeDefined();
     expect(tokenBlock(DARK, false), DARK).toBeDefined();
-    expect(tokenBlock(SYSTEM_DARK, true), `${SYSTEM_DARK} in @media (prefers-color-scheme: dark)`).toBeDefined();
   });
 
   test("the design-system colour tokens have the values of its table in both themes", () => {
     expect(COLOURS.size).toBeGreaterThanOrEqual(5);
     const light = declsOf(tokenBlock(LIGHT, false));
     const dark = declsOf(tokenBlock(DARK, false));
-    const system = declsOf(tokenBlock(SYSTEM_DARK, true));
     for (const [name, v] of COLOURS) {
       expect(light.get(name)?.toLowerCase(), `light ${name}`).toBe(v.light);
       expect(dark.get(name)?.toLowerCase(), `dark ${name}`).toBe(v.dark);
-      expect(system.get(name)?.toLowerCase(), `system dark ${name}`).toBe(v.dark);
     }
   });
 
   test("spec 04 sets --surface, --surface-2, --ink-muted, --ok, --warn, --bad and --focus in every theme block", () => {
-    for (const [selector, media] of [[LIGHT, false], [DARK, false], [SYSTEM_DARK, true]] as const) {
+    for (const [selector, media] of [[LIGHT, false], [DARK, false]] as const) {
       const d = declsOf(tokenBlock(selector, media));
       for (const name of SPEC04) expect(d.get(name), `${selector} ${name}`).toBeTruthy();
     }
@@ -224,8 +221,10 @@ describe("tokens (04:4.10)", () => {
     }
   });
 
-  test("the system dark block and the dark block are the same", () => {
-    expect(declsOf(tokenBlock(SYSTEM_DARK, true))).toEqual(declsOf(tokenBlock(DARK, false)));
+  // Task 16.4 (04:12.10): light on every first visit, whatever the system setting.
+  test("neither stylesheet holds a prefers-color-scheme block", () => {
+    expect(stripComments(tokensCss)).not.toMatch(/prefers-color-scheme/);
+    expect(stripComments(stylesCss)).not.toMatch(/prefers-color-scheme/);
   });
 });
 

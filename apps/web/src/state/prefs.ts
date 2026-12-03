@@ -10,7 +10,7 @@ import type { PageState } from "./machine.js";
 export type Theme = "light" | "dark";
 export type View = "simple" | "technical";
 
-// Theme `null`: no stored choice, so the page follows prefers-color-scheme.
+// Theme `null`: no stored choice, so the page is light.
 export interface Prefs {
   readonly theme: Theme | null;
   readonly view: View;
@@ -37,6 +37,12 @@ export function readPrefs(storage: Pick<Storage, "getItem">): Prefs {
     theme: THEMES.find((t) => t === theme) ?? null,
     view: VIEWS.find((v) => v === view) ?? "simple",
   };
+}
+
+// Task 16.4 (04:12.10): the theme a visit starts with, the stored choice or light, whatever the
+// system setting.
+export function initialTheme(stored: Prefs): Theme {
+  return stored.theme ?? "light";
 }
 
 // Called after every page state transition: writes the theme key exactly when `next.theme`

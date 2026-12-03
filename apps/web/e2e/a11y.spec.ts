@@ -56,6 +56,8 @@ async function openPage(browser: Browser, testInfo: TestInfo, opts: { theme?: Th
   const baseURL = testInfo.project.use.baseURL!;
   const origin = new URL(baseURL).origin;
   const context: BrowserContext = await browser.newContext({ baseURL, colorScheme: opts.theme ?? "light", viewport: opts.viewport ?? { width: 1440, height: 900 } });
+  // Task 16.4 (04:12.10): dark comes only from the stored choice, so the dark runs store it.
+  if (opts.theme === "dark") await context.addInitScript(() => localStorage.setItem("unghost-theme", "dark"));
   const offOrigin: string[] = [];
   let releasePyodide: () => void = () => {};
   const pyodideGate = new Promise<void>((done) => { releasePyodide = done; });

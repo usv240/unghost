@@ -31,7 +31,7 @@ import { isRecordedLookup, type ReplayManifest } from "./engine/recorded-lookup.
 import type { ReplayHashes } from "./evidence/classify-ref.js";
 import type { PasteKey, PastedListing } from "./paste/reader.js";
 import { initialState, mb, PASTED_ID, reduce, visibleStatus, type CardState, type CardView, type Command, type PageEvent, type PageState, type StateCopy, type VisibleStatus } from "./state/machine.js";
-import { readPrefs, savePrefs, type Theme } from "./state/prefs.js";
+import { initialTheme, readPrefs, savePrefs, type Theme } from "./state/prefs.js";
 import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import type { ReportClipboard } from "./report/builder.js";
 import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
@@ -140,10 +140,6 @@ function prefsStorage(): Storage | null {
   } catch {
     return null;
   }
-}
-
-function systemTheme(): Theme {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function paragraph(text: string, field: string): HTMLParagraphElement {
@@ -381,7 +377,7 @@ function start(clock: Clock): void {
     const first = initialState(
       listings.map((l) => l.entry.id),
       clock.now(),
-      { theme: stored.theme ?? systemTheme(), view: stored.view },
+      { theme: initialTheme(stored), view: stored.view },
     );
     let state: PageState = first.state;
 
@@ -810,5 +806,9 @@ function start(clock: Clock): void {
     return send;
   }
 }
+
+// Task 16.4: light on first visit whatever the system says; a stored choice applies before first paint.
+const earlyTheme = readPrefs(prefsStorage() ?? { getItem: () => null }).theme;
+if (earlyTheme !== null) document.documentElement.setAttribute("data-theme", earlyTheme);
 
 start(systemClock);

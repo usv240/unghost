@@ -1153,10 +1153,17 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
   - [ ] 16.3 Open on the person, then the product answer
     - `page.json` `h1`, `first-screen.json` story, answer lead, statement, privacy and numbers lead; `landing.mjs` order; styles. Tests first: `first-screen.test.ts`, `first-screen.spec.ts` (viewport at 390 by 844, 768 by 1024, 1440 by 900), `copy-source.spec.ts`.
     - _Requirements: 04:9.1, 04:9.2, 04:9.11, 04:9.12_
-  - [ ] 16.4 Light on every first visit
+    - Not built, Dec 3, 2026 (UTC, Kiro CLI): it would cross the first-screen budget (condition 2). Measured by writing the new `h1`, the story, the answer lead, the new statement with its four Info_Buttons, the privacy and numbers lead lines into the built `index.html`, and the prompt's eight rules, minified, into `styles.css` at 7fabee3: `index.html` 240 bytes more and `styles.css` 99 more (gzip level 9), 339 in all, against 64 left. Task 16.4 frees about 29 bytes of CSS, which does not close the gap.
+  - [x] 16.4 Light on every first visit
     - Both `prefers-color-scheme` blocks removed; `stored.theme ?? "light"`; a stored choice applied before first paint; dark e2e tests seed `unghost-theme`. Tests first: `style-lint.test.ts`, P4.8, `visual.spec.ts`.
     - _Requirements: 04:12.10_
     - _Properties: P4.8_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Red first: `style-lint.test.ts` 2 of 15 failed (the system dark block was still there); P4.8 failed on the `initialTheme` stub that throws `NotImplemented`, the expected red phase, which the pbt-failure-to-evidence hook logged as a `pbt-failure` line at 2026-12-03T08:30:20Z (it is not a defect); the new `visual.spec.ts` test failed with `aria-pressed` "true" on a dark system with nothing stored.
+      - Built: both `prefers-color-scheme` blocks removed, token values unchanged; `initialTheme(stored)` in `prefs.ts` (the stored choice or light), used by `setup`; `systemTheme()` deleted; at module top level `main.ts` applies a stored choice to `html[data-theme]` before `start` runs. P4.8 now checks the page's own `initialTheme` against the model (stored or light).
+      - The dark runs of `visual.spec.ts` and `a11y.spec.ts` store `unghost-theme` = `dark` with `context.addInitScript`. No baseline changed: `visual.spec.ts` 20 of 20 with `--update-snapshots=none`, the dark card, payoff and stitched baselines included.
+      - Runs, one worker: tsc; `style-lint.test.ts` and P4.8 (dev, and ci at 200 runs) green; `visual.spec.ts` 20 of 20; `a11y.spec.ts` 22 of 22 (axe clean at three widths in both themes); `privacy.spec.ts` green; `perf.spec.ts` 4 of 4. In one run of the three files together the first-screen perf test failed once; it passed alone and in a second run of the whole perf spec, with the bytes within budget each time (`reports/perf/perf.json`).
+      - Bytes: `styles.css` 3,950 (25 fewer), `main.js` 22,934, `index.html` 2,825; total 199,897, 103 under.
   - [ ] 16.5 Every verdict explains itself
     - The legend, "Ghost Score {score} of 100" (the report keeps its words), the next step on Ghost and Likely ghost cards. Tests first: `cards.test.ts`, `states.test.ts`, `copy-source.spec.ts`, the report parity check.
     - _Requirements: 04:4.18, 04:4.19, 04:4.20_

@@ -104,6 +104,8 @@ async function openPage(browser: Browser, testInfo: TestInfo, opts: { theme?: Th
     colorScheme: opts.theme ?? "light",
     reducedMotion: opts.reducedMotion ?? "no-preference",
   });
+  // Task 16.4 (04:12.10): dark comes only from the stored choice, so the dark runs store it.
+  if (opts.theme === "dark") await context.addInitScript(() => localStorage.setItem("unghost-theme", "dark"));
   const offOrigin: string[] = [];
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -517,6 +519,29 @@ test.describe("themes (design-system.md, 04:12.6)", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator('[data-action="toggle-theme"]')).toHaveAttribute("aria-pressed", "true");
     expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  // Task 16.4 (04:12.10): light on every first visit, whatever the system says; a stored choice
+  // applies before the first paint.
+  test("a dark system with nothing stored shows the light theme, and a stored dark choice applies before DOMContentLoaded", async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL!;
+    const context = await browser.newContext({ baseURL, viewport: VIEWPORTS.desktop, colorScheme: "dark" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator('[data-action="toggle-theme"]')).toHaveAttribute("aria-pressed", "false");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(244, 245, 247)");
+    expect(await page.locator("html").getAttribute("data-theme")).not.toBe("dark");
+
+    await page.addInitScript(() => {
+      localStorage.setItem("unghost-theme", "dark");
+      document.addEventListener("DOMContentLoaded", () => {
+        (window as unknown as { __themeAtReady: string | null }).__themeAtReady = document.documentElement.getAttribute("data-theme");
+      });
+    });
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await page.evaluate(() => (window as unknown as { __themeAtReady: string | null }).__themeAtReady)).toBe("dark");
     await context.close();
   });
 });

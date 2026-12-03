@@ -4,8 +4,7 @@
    --ink is at least 12.34:1 on ground and both surfaces in both themes (dark, on --surface-2);
    --ink-muted, --ok, --warn and --bad at least 4.88:1 (light, --ok on --surface-2), and --ink-muted
    at least 7.42:1 on ground (the ghost listing text); --accent-line at least 6.27:1 (light, on
-   --surface-2). The dark surfaces stand 1.27:1 and 1.48:1 from the ground (design revision 9). The light theme is the default; dark follows the system unless the visitor
-   chose light, or applies when the visitor chose dark. The build puts this file first in
+   --surface-2). The dark surfaces stand 1.27:1 and 1.48:1 from the ground (design revision 9). The light theme is the default on every first visit, whatever the system setting; dark applies when the visitor chose it with the header toggle (design revision 12). The build puts this file first in
    dist/styles.css. */
 :root {
   --ground: #F4F5F7;
@@ -42,21 +41,4 @@
   --warn: #F0C05A;
   --bad: #FF8F85;
   --focus: var(--accent-line);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --ground: #030407;
-    --ink: #F2F2F2;
-    --accent: #D4FF24;
-    --accent-ink: #030407;
-    --accent-line: #D4FF24;
-    --surface: #1C212B;
-    --surface-2: #272D39;
-    --ink-muted: #A7AEBB;
-    --ok: #7CD992;
-    --warn: #F0C05A;
-    --bad: #FF8F85;
-    --focus: var(--accent-line);
-  }
 }
