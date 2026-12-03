@@ -176,6 +176,19 @@ async function expectNoTallBlank(page: Page, state: string): Promise<void> {
 test.describe("page states on the built page", () => {
   test.describe.configure({ timeout: 300_000 });
 
+  // Task 16.6 and 16.5 (04:8.15, 04:4.18): right under "The demo directory", the note, then the legend.
+  test("the demo note and then the legend sit right under the directory heading (04:8.15, 04:4.18)", async ({ browser }, testInfo) => {
+    const { context, page } = await openPage(browser, testInfo, {});
+    await page.goto("/");
+    const order = await page.locator(".directory").evaluate(async (dir) => {
+      for (let i = 0; i < 100 && !dir.querySelector(".legend"); i++) await new Promise((r) => setTimeout(r, 100));
+      return Array.from(dir.children).slice(0, 3).map((c) => `${c.tagName.toLowerCase()}.${c.className}`);
+    });
+    expect(order).toEqual(["h2.", "p.demo-note", "div.legend"]);
+    await expect(page.locator('.directory > .demo-note > .stitched-kind[data-kind="synthetic"]')).toHaveCount(1);
+    await context.close();
+  });
+
   test("every other control stays usable while a check runs (04:8.5)", async ({ browser }, testInfo) => {
     const { context, page, offOrigin } = await openPage(browser, testInfo);
     await page.goto("/");

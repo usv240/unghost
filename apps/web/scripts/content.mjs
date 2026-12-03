@@ -580,6 +580,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const guide = loadGuide(await readObject(contentDir, "guide.json"));
   const buildPanel = loadBuildPanel(await readObject(contentDir, "build-panel.json"));
   const realListing = loadRealListing(await readObject(contentDir, "real-listing.json"));
+  if (!nonEmpty((await readObject(contentDir, "stitched.json")).kinds?.synthetic)) throw new Error('content/haunted-directory/stitched.json: no entry for "kinds.synthetic"');
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -630,6 +631,9 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       themeToggle: s("themeToggle"),
       skipToCards: s("skipToCards"),
       cardsHeading: s("cardsHeading"),
+      // Task 16.6 (04:8.15): the demo note, opened by the "Synthetic stand-in" badge of stitched.json.
+      demoNote: s("demoNote"),
+      syntheticBadge: (await readObject(contentDir, "stitched.json")).kinds?.synthetic,
       // Task 16.5 (04:4.18): one sentence per label, in the order of 04:2.1, and the score's range.
       legend: { GHOST: s("legend.GHOST"), LIKELY_GHOST: s("legend.LIKELY_GHOST"), RECORDS_MATCH: s("legend.RECORDS_MATCH"), UNKNOWN: s("legend.UNKNOWN"), score: s("legend.score") },
       progress: s("progress"),

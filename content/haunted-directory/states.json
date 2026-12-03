@@ -1,6 +1,6 @@
 {
   "status": {
-    "engineLoading": "The checker is loading in your browser. You can read the listings now, and the checks start once it has loaded.",
+    "engineLoading": "You can read the listings while the checker loads.",
     "notChecked": "No listing has been checked yet. Choose Check the directory to check the demo listings.",
     "checksQueued": "{count} checks are queued. They start as soon as the checker has loaded.",
     "engineFailed": "The checker could not load, so no listing was checked. You can try loading it again."

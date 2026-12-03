@@ -105,6 +105,10 @@ export interface PageContent {
   // Task 16.5 (04:4.18): the legend under "The demo directory". Optional for the render
   // properties; the build loader requires it.
   readonly legend?: LegendWords;
+  // Task 16.6 (04:8.15): the demo note and the shared badge that opens it. Optional for the same
+  // reason; the build loader requires both.
+  readonly demoNote?: string;
+  readonly syntheticBadge?: string;
   readonly progress: string;      // "{n}", "{total}" (04:8.11)
   readonly payoff: PayoffWords;   // the payoff line (04:8.14, task 13.1)
   readonly notChecked: string;    // 04:8.3

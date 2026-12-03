@@ -45,6 +45,7 @@ import { createFadeQueue } from "./ui/fade.js";
 import { payoffAnnouncement } from "./ui/payoff.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { placeDots } from "./ui/dot-places.js";
+import { renderDemoNote } from "./ui/demo-note.js";
 import { renderLegend } from "./ui/legend.js";
 import { renderRealListing } from "./ui/real-listing.js";
 import { fillLater, placeLater } from "./ui/later-sections.js";
@@ -260,7 +261,9 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
   cardsList.className = "cards";
   section.append(heading);
   if (existing === null) section.append(button);
-  // Task 16.5 (04:4.18): the legend of the four labels and the score's range, under the heading.
+  // Task 16.6 (04:8.15): the demo note right under the heading, then (task 16.5, 04:4.18) the
+  // legend of the four labels and the score's range.
+  if (page.demoNote && page.syntheticBadge) section.append(renderDemoNote(page.demoNote, page.syntheticBadge, document));
   if (page.legend) section.append(renderLegend(page.legend, ui.labels, document));
   section.append(status, payoffEl, failure, guideSlot, cardsList);
   if (!section.isConnected) {

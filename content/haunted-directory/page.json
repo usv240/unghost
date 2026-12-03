@@ -5,6 +5,7 @@
   "themeToggle": "Dark theme",
   "skipToCards": "Skip to the directory",
   "cardsHeading": "The demo directory",
+  "demoNote": "Six made-up listings for this demo. Every name ends in Synthetic, so none can be mistaken for a real office.",
   "legend": {
     "GHOST": "The records say this listing is wrong.",
     "LIKELY_GHOST": "Several small things do not add up.",

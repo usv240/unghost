@@ -227,3 +227,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T10:21:14Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.3` | Task 16.3 done: Open on the person, then the product answer |
 | 2026-12-03T10:32:39Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.5` | Task 16.5 done: Every verdict explains itself |
 | 2026-12-03T10:40:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.1` | Task 16.1 done: Check a real listing |
+| 2026-12-03T10:49:48Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.6` | Task 16.6 done: The directory says once that its listings are made up |

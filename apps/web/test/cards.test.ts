@@ -289,3 +289,35 @@ describe("every verdict explains itself (04:4.18 to 04:4.20)", () => {
     expect(site.ui.card.reportScore).toBe("Ghost Score {score}");
   });
 });
+
+// Task 16.6 (04:8.15, requirements revision 9). Contract: renderDemoNote of src/ui/demo-note.ts gives
+// p.demo-note[data-field="demo-note"] opening with span.stitched-kind[data-kind="synthetic"] holding
+// the "Synthetic stand-in" badge of stitched.json, then one space and page.json demoNote. The loading
+// status of states.json is the shorter sentence of design revision 12.
+describe("the directory says once that its listings are made up (04:8.15)", () => {
+  const pageJson = readJson<{ demoNote: string }>(join(contentDir, "page.json"));
+  const stitchedJson = readJson<{ kinds: { synthetic: string } }>(join(contentDir, "stitched.json"));
+  const statesJson = readJson<{ status: { engineLoading: string } }>(join(contentDir, "states.json"));
+
+  test("the note opens with the shared synthetic badge, then says the listings are made up and why every name ends in Synthetic", async () => {
+    const { renderDemoNote } = await import("../src/ui/demo-note.ts");
+    expect(pageJson.demoNote).toBe("Six made-up listings for this demo. Every name ends in Synthetic, so none can be mistaken for a real office.");
+    expect(site.page.demoNote).toBe(pageJson.demoNote);
+    expect(site.page.syntheticBadge).toBe(stitchedJson.kinds.synthetic);
+    const note = renderDemoNote(site.page.demoNote!, site.page.syntheticBadge!, newDoc());
+    expect(note.matches('p.demo-note[data-field="demo-note"]')).toBe(true);
+    const badge = note.firstElementChild!;
+    expect(badge.matches('span.stitched-kind[data-kind="synthetic"]')).toBe(true);
+    expect(badge.textContent).toBe("Synthetic stand-in");
+    expect(note.textContent).toBe(`Synthetic stand-in ${pageJson.demoNote}`);
+    // Every demo name ends in Synthetic, as the note says (04:12.2).
+    for (const entry of demo.listings) {
+      const listing = readJson<{ name: string }>(join(repoRoot, entry.listing));
+      expect(listing.name).toMatch(/Synthetic$/);
+    }
+  });
+
+  test("the loading status is the shorter sentence", () => {
+    expect(statesJson.status.engineLoading).toBe("You can read the listings while the checker loads.");
+  });
+});

@@ -180,7 +180,7 @@ export function stitchedHtml({ stitched, pyodideVersion, commit, infoDots, gloss
         `<h3 class="stitched-name">${escapeHtml(it.name)}</h3>` +
         `<p data-field="stitched-what">${escapeHtml(it.what)}</p>` +
         `<p data-field="stitched-adds">${escapeHtml(it.adds)}</p>` +
-        `<p class="stitched-source"><span class="stitched-kind" data-field="stitched-kind">${escapeHtml(stitched.kinds[it.kind])}</span>${it.kind === "synthetic" ? dot("synthetic-stand-in") : ""} ` +
+        `<p class="stitched-source"><span class="stitched-kind" data-field="stitched-kind" data-kind="${escapeHtml(it.kind)}">${escapeHtml(stitched.kinds[it.kind])}</span>${it.kind === "synthetic" ? dot("synthetic-stand-in") : ""} ` +
         `<span class="stitched-note" data-field="stitched-note">${escapeHtml(it.note)}</span></p>${extra}</li>`
       );
     }),

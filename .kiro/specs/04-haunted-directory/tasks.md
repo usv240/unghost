@@ -1199,9 +1199,15 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - `copy_lint.py` on `page.json`: exit 0.
       - Bytes (gzip level 9): the first screen is unchanged at 177,954 (every new word is in `later.js`, now 22,418, and `later.css`, 2,374).
     - Not built, Dec 3, 2026 (UTC, Kiro CLI): it would cross the first-screen budget (condition 2), because every card word ships in `main.js`. Measured by adding the legend, the next-step line and a minimal legend renderer to the built `main.js` and the prompt's rules, minified, to `styles.css` at f3c40ed: `main.js` 463 bytes more and `styles.css` 83 more (gzip level 9), 546 in all, against 103 left.
-  - [ ] 16.6 The directory says once that its listings are made up
+  - [x] 16.6 The directory says once that its listings are made up
     - The demo note with the shared synthetic badge; the shorter loading status. Tests first: `states.test.ts`, `copy-source.spec.ts`.
     - _Requirements: 04:8.15_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI), built after 16.12:
+      - Red first: the two new `cards.test.ts` examples failed (no `demoNote`, no `src/ui/demo-note.ts`, the old loading sentence). The new `states.spec.ts` test (the note, then the legend, right under the heading) was written with them and run after the build.
+      - Built with the design prompt's words: `page.json` `demoNote`; `states.json` `status.engineLoading` "You can read the listings while the checker loads." (the guide's lines unchanged); `content.mjs` gives `page.demoNote` and `page.syntheticBadge` (stitched.json `kinds.synthetic`); `src/ui/demo-note.ts` draws `p.demo-note` opening with `span.stitched-kind[data-kind="synthetic"]`; the stitched badges carry `data-kind` too, and the dashed badge rule moved to the shared `.stitched-kind[data-kind="synthetic"]` selector. The names keep "Synthetic" (04:12.2, 02:13.15).
+      - Runs, one worker: tsc; the build; every Vitest file, 344 of 344; `states.spec.ts`, `copy-source.spec.ts`, `a11y.spec.ts` (390, 768 and 1440 px in both themes), `first-screen.spec.ts`, `info.spec.ts`, `principles.spec.ts` and `engine-failure.spec.ts`, 59 of 59.
+      - `copy_lint.py` on `page.json` and `states.json`: exit 0.
+      - Bytes (gzip level 9): the first screen 177,994 (`styles.css` 2,340; the note and its rules are in `later.js` and `later.css`).
     - Not built, Dec 3, 2026 (UTC, Kiro CLI): it would cross the first-screen budget (condition 2). Built test first and measured at f3c40ed: the new `states.test.ts` example and `states.spec.ts` test failed red, then passed with the note, the shared badge selector and the shorter status sentence; but `main.js` grew from 22,934 to 23,082 bytes and `styles.css` from 3,950 to 3,958 (gzip level 9), so the first screen came to 200,055 bytes, 55 over. The shorter status sentence alone saves bytes, but the note's words are fixed by the prompt, so both changes and their tests were reverted, not committed.
   - [ ] 16.7 The report opens in the card (After Dec 4 if time runs out)
     - _Requirements: 04:10.1, 04:10.2, 04:10.8, 04:10.9_
