@@ -26,13 +26,13 @@ How to work through it:
     - `docs/agent-runs/mcp-2026-12-03.md` with the transcript and the call log lines.
     - _Requirements: 08:2.8_
 
-- [-] 3. The ghost-check power
+- [x] 3. The ghost-check power
   - [x] 3.1 Write the example test P8.6 and the power file tests
     - _Requirements: 08:3.1, 08:3.3, 08:3.4_
     - _Properties: P8.6_
   - [x] 3.2 Write `powers/ghost-check/`
     - _Requirements: 08:3.1 to 08:3.4_
-  - [-] 3.3 Install it with `kiro-cli powers install`, use it once from chat on one synthetic listing, save the transcript; try one published AWS power
+  - [x] 3.3 Install it with `kiro-cli powers install`, use it once from chat on one synthetic listing, save the transcript; try one published AWS power
     - `docs/agent-runs/power-2026-12-03.md`.
     - _Requirements: 08:3.5, 08:3.6_
 
