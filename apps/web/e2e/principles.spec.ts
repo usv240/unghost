@@ -88,14 +88,16 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         // Points of the part of the box inside the viewport: 2.4.11 asks that it is not entirely hidden.
         const v = { left: Math.max(box.left, 0), top: Math.max(box.top, 0), right: Math.min(box.right, window.innerWidth - 1), bottom: Math.min(box.bottom, window.innerHeight - 1) };
         const points = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]].map(([x, y]) => [v.left + (v.right - v.left) * x!, v.top + (v.bottom - v.top) * y!] as const);
-        const onTop = points.some(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit !== null && (hit === el || el.contains(hit)); });
-        return { key, inView, onTop, label: key.split("|").slice(0, 3).join(" ") };
+        const hits = points.map(([x, y]) => document.elementFromPoint(x, y));
+        const onTop = hits.some((hit) => hit !== null && (hit === el || el.contains(hit)));
+        const by = hits.find((hit) => hit !== null && hit !== el && !el.contains(hit));
+        return { key, inView, onTop, label: key.split("|").slice(0, 3).join(" "), by: by ? `${by.tagName}.${by.className}` : "" };
       });
       if (r === null) break;
       if (seen.has(r.key)) break;
       seen.add(r.key);
       if (!r.inView) problems.push(`${r.label}: not in view`);
-      else if (!r.onTop) problems.push(`${r.label}: covered`);
+      else if (!r.onTop) problems.push(`${r.label}: covered by ${r.by}`);
     }
     expect(seen.size, "the keyboard path reaches the controls").toBeGreaterThan(20);
     expect(problems).toEqual([]);
