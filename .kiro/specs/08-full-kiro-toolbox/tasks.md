@@ -48,12 +48,12 @@ How to work through it:
     - Findings about the courtroom itself, recorded and not changed: the verifier struck D1 of ghost-deactivated ("the provider was real" from a record that says only "issued"), and in records-match struck P2 (a count of practice locations the result does not hold) and D5 (the 90-day threshold, which the `clear` detail does not state; the threshold is in `data-rules.md`, so this strike is stricter than the rules require). In the ghost-deactivated defender session the CLI printed "MCP servers were still connecting after 30000ms; continuing without their tools"; the tools loaded later in the same turn.
     - _Requirements: 08:4.4, 08:4.5_
 
-- [ ] 5. Check a real NPI
-  - [ ] 5.1 Write the property tests P8.8 to P8.11 and the template example tests
+- [-] 5. Check a real NPI
+  - [x] 5.1 Write the property tests P8.8 to P8.11 and the template example tests
     - `properties/08-full-kiro-toolbox/test_npi_forwarder.py`, `test_npi_forwarder_template.py`.
     - _Requirements: 08:6.1 to 08:6.4_
     - _Properties: P8.8, P8.9, P8.10, P8.11_
-  - [ ] 5.2 Implement `services/npi-forwarder/handler.py` and `infra/npi-forwarder/template.json`
+  - [x] 5.2 Implement `services/npi-forwarder/handler.py` and `infra/npi-forwarder/template.json`
     - _Requirements: 08:6.1 to 08:6.4_
   - [ ] 5.3 Write the property tests P8.12 and P8.13
     - `properties/08-full-kiro-toolbox/npi-box.test.ts`, `live-check.test.ts`.

@@ -265,3 +265,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T16:55:15Z | surface | `docs/agent-runs/courtroom-2026-12-03-records-match.md` | Courtroom on records-match: 7 claims confirmed and 2 struck by the verifier, juror RULING: RECORDS_MATCH equals the checker, so no disagreement finding; 4 SessionStart and 4 Stop hook runs logged. |
 | 2026-12-03T16:55:33Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#4` | Task 4 done: The courtroom |
 | 2026-12-03T16:55:33Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#4.3` | Task 4.3 done: Run the courtroom on `ghost-deactivated` and `records-match`; save the transcripts; record and test any disagreement |
+| 2026-12-03T16:58:09Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#5.1` | Task 5.1 done: Write the property tests P8.8 to P8.11 and the template example tests |
+| 2026-12-03T16:58:09Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#5.2` | Task 5.2 done: Implement `services/npi-forwarder/handler.py` and `infra/npi-forwarder/template.json` |
