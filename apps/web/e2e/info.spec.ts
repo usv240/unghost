@@ -165,15 +165,20 @@ test("a tap opens a popover, a second tap closes it, and a tap outside closes it
 });
 
 for (const width of WIDTHS) {
-  test(`the New here strip: three steps above the action, closing and opening move nothing, and it stays closed for the session (04:22.1 to 04:22.6) at ${width} px`, async ({ browser }, testInfo) => {
+  test(`the New here strip: three steps after the citation, closing and opening move nothing, and it stays closed for the session (04:22.1 to 04:22.6) at ${width} px`, async ({ browser }, testInfo) => {
     const { context, page, offOrigin } = await openPage(browser, testInfo, { width, height: 900 });
     await page.goto("/");
+    // The later part (task 16.12) fills its sections after first paint; measure once it has.
+    await expect(page.locator('[data-section="build-panel"]')).toBeAttached();
+    await expect(page.locator('[data-section="stitched"] [data-stitched-item]')).toHaveCount(4);
+    await expect(page.locator("[data-page-state]")).not.toHaveAttribute("data-page-state", "engine_loading", { timeout: 120_000 });
     const strip = page.locator('[data-section="first-screen"] [data-newcomer]');
     await expect(strip.locator("h2")).toHaveText(firstScreen.newcomer.heading);
     await expect(strip.locator("ol > li")).toHaveText(firstScreen.newcomer.steps);
     for (const step of await strip.locator("ol > li").all()) await expect(step).toBeVisible();
-    const action = page.locator('[data-action="check-directory"]');
-    expect((await strip.boundingBox())!.y).toBeLessThan((await action.boundingBox())!.y);
+    // Task 16.3 (04:22.1 as changed in requirements revision 10): after the citation.
+    const citation = page.locator('[data-section="first-screen"] .citation');
+    expect((await strip.boundingBox())!.y).toBeGreaterThan((await citation.boundingBox())!.y);
     const close = strip.getByRole("button", { name: firstScreen.newcomer.close, exact: true });
     const show = strip.getByRole("button", { name: firstScreen.newcomer.show, exact: true });
     await expect(close).toBeVisible();
@@ -190,6 +195,9 @@ for (const width of WIDTHS) {
         for (const e of list.getEntries()) (window as unknown as { __shifts: number[] }).__shifts.push((e as unknown as { value: number }).value);
       }).observe({ type: "layout-shift", buffered: false });
     });
+    // Task 16.3: the strip sits after the citation, below the first viewport on a phone; it is
+    // scrolled into view first, so the click on it scrolls nothing and its box compares as is.
+    await strip.scrollIntoViewIfNeeded();
     const stripBox = await strip.boundingBox();
     const before = await boxes();
     await close.click();

@@ -85,6 +85,11 @@ export interface FirstScreenWords {
   numbers: { value: string; meaning: string }[];
   citation: string;
   citationLink: string;
+  // Task 16.3 (04:9.1, 04:9.2, 04:9.11, 04:9.12, requirements revision 9).
+  story: { open: string; calls: string[]; close: string };
+  answerLead: string;
+  privacy: string;
+  numbersLead: string;
 }
 
 export function firstScreenWords(): FirstScreenWords {
@@ -107,6 +112,19 @@ export function firstScreenWords(): FirstScreenWords {
     }),
     citation: str(FIRST_SCREEN_FILE, fs, "citation", "citation"),
     citationLink: str(FIRST_SCREEN_FILE, fs, "citationLink", "citationLink"),
+    story: (() => {
+      const s = obj(FIRST_SCREEN_FILE, fs.story, "story");
+      const calls = s.calls;
+      if (!Array.isArray(calls)) throw new Error(`${FIRST_SCREEN_FILE}: "story.calls" is missing or not a list`);
+      return {
+        open: str(FIRST_SCREEN_FILE, s, "open", "story.open"),
+        calls: calls.map((c, i) => str(FIRST_SCREEN_FILE, { c }, "c", `story.calls[${i}]`)),
+        close: str(FIRST_SCREEN_FILE, s, "close", "story.close"),
+      };
+    })(),
+    answerLead: str(FIRST_SCREEN_FILE, fs, "answerLead", "answerLead"),
+    privacy: str(FIRST_SCREEN_FILE, fs, "privacy", "privacy"),
+    numbersLead: str(FIRST_SCREEN_FILE, fs, "numbersLead", "numbersLead"),
   };
 }
 

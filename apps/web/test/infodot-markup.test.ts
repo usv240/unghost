@@ -80,7 +80,8 @@ describe("the built Info_Buttons (04:21.2, 04:21.8, 04:9.8)", () => {
 });
 
 describe("the Newcomer_Strip as built (04:22.1, 04:22.6)", () => {
-  test("a heading, three steps from first-screen.json and two secondary buttons, above Check the directory", () => {
+  // Task 16.3 (04:22.1 as changed in requirements revision 10): after the citation.
+  test("a heading, three steps from first-screen.json and two secondary buttons, after the citation", () => {
     const words = firstScreen.newcomer;
     expect(words, "first-screen.json has no newcomer").toBeDefined();
     expect(words!.steps).toHaveLength(3);
@@ -96,8 +97,8 @@ describe("the Newcomer_Strip as built (04:22.1, 04:22.6)", () => {
     expect(show.textContent).toBe(words!.show);
     expect(show.hidden).toBe(true);
     for (const b of [close, show]) expect(b.classList.contains("primary")).toBe(false);
-    const action = screen.querySelector('[data-action="check-directory"]')!;
-    expect(strip!.compareDocumentPosition(action) & 4, "the strip is before the action").toBe(4);
+    const citation = screen.querySelector(".citation")!;
+    expect(citation.compareDocumentPosition(strip!) & 4, "the strip comes after the citation").toBe(4);
     for (const s of words!.steps) expect(wordCount(s)).toBeLessThan(30);
   });
 });

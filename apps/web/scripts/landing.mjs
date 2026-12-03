@@ -1,7 +1,9 @@
 // The first screen (requirement 9) and "What is stitched together" (requirement 11), written into
 // dist/index.html as built (spec 04 task 5.4). The DOM contract is the header of
 // apps/web/test/first-screen.test.ts:
-//   - section[data-section="first-screen"]: the only h1, [data-field="statement"] (one span per
+//   - section[data-section="first-screen"]: the only h1, then (task 16.3) p[data-field="story-open"],
+//     ul[data-field="story-calls"] of three li, p[data-field="story-close"] and
+//     p[data-field="answer-lead"], then [data-field="statement"] (one span per
 //     sentence, joined by one space), [data-field="synthetic"], the one
 //     button[data-action="check-directory"], two [data-number] items with
 //     [data-field="number-value"] and [data-field="number-meaning"], then [data-field="citation"]
@@ -86,21 +88,32 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glos
   const html = [
     '<section data-section="first-screen" class="first-screen" aria-labelledby="first-screen-heading">',
     `<h1 id="first-screen-heading">${escapeHtml(page.h1)}</h1>`,
+    // Task 16.3 (04:9.1, 04:9.2, requirements revision 9): the story, then the answer lead naming
+    // Unghost, then the statement.
+    `<p class="story-open" data-field="story-open">${escapeHtml(firstScreen.story.open)}</p>`,
+    `<ul class="story-calls" data-field="story-calls">${firstScreen.story.calls.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`,
+    `<p class="story-close" data-field="story-close">${escapeHtml(firstScreen.story.close)}</p>`,
+    `<p class="answer-lead" data-field="answer-lead">${escapeHtml(firstScreen.answerLead)}</p>`,
     `<p data-field="statement" class="statement">${firstScreen.statement.map((s) => `<span>${d(s)}</span>`).join(" ")}</p>`,
-    `<p data-field="synthetic">${d(firstScreen.synthetic)}</p>`,
-    // Design revision 11 (04:22.1): the "New here?" strip, above the one primary action.
-    '<section class="newcomer" data-newcomer aria-labelledby="newcomer-heading">',
-    `<div class="newcomer-head"><h2 id="newcomer-heading">${escapeHtml(nc.heading)}</h2>` +
-      `<p class="newcomer-actions"><button type="button" data-action="newcomer-close">${escapeHtml(nc.close)}</button><button type="button" data-action="newcomer-show" hidden>${escapeHtml(nc.show)}</button></p></div>`,
-    `<ol class="newcomer-steps">${nc.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`,
-    "</section>",
     `<p class="action-row"><button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>${infoDotHtml("check-directory", infoDots.terms["check-directory"], button)}</p>`,
+    // 04:9.12: directly under the button, the check runs in the browser; then the synthetic
+    // sentence and the line before the numbers.
+    `<p class="privacy" data-field="privacy">${escapeHtml(firstScreen.privacy)}</p>`,
+    `<p data-field="synthetic">${d(firstScreen.synthetic)}</p>`,
+    `<p class="numbers-lead" data-field="numbers-lead">${escapeHtml(firstScreen.numbersLead)}</p>`,
     '<ul class="numbers">',
     ...firstScreen.numbers.map(
       (n) => `<li data-number><span data-field="number-value" class="number-value">${escapeHtml(n.value)}</span> <span data-field="number-meaning">${d(n.meaning)}</span></li>`,
     ),
     "</ul>",
     `<p class="citation"><span data-field="citation">${d(firstScreen.citation)}</span> <a data-field="citation-link" href="${escapeHtml(citationUrl)}" rel="noopener noreferrer">${escapeHtml(firstScreen.citationLink)}</a></p>`,
+    // Design revision 11 (04:22.1): the "New here?" strip; after the citation from task 16.3, so the
+    // one primary action stays in the first viewport at 390 by 844 px (04:9.11).
+    '<section class="newcomer" data-newcomer aria-labelledby="newcomer-heading">',
+    `<div class="newcomer-head"><h2 id="newcomer-heading">${escapeHtml(nc.heading)}</h2>` +
+      `<p class="newcomer-actions"><button type="button" data-action="newcomer-close">${escapeHtml(nc.close)}</button><button type="button" data-action="newcomer-show" hidden>${escapeHtml(nc.show)}</button></p></div>`,
+    `<ol class="newcomer-steps">${nc.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`,
+    "</section>",
     "</section>",
   ];
   const missing = textDots.filter((dot) => !placed.has(dot.id)).map((dot) => dot.term);

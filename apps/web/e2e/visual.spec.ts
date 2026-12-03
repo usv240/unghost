@@ -758,9 +758,12 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
     await context.close();
   });
 
-  test("at 1440 by 900 the first screen stays in view while the directory scrolls; in a window shorter than it, it scrolls", async ({ browser }, testInfo) => {
+  // Task 16.3: with the story the first screen is 1,278 px tall at 1440 px, so the window that keeps
+  // it in view is 1440 by 1400; at 1440 by 900 it now scrolls with the page (04:9.10).
+  test("at 1440 by 1400 the first screen stays in view while the directory scrolls; in a window shorter than it, it scrolls", async ({ browser }, testInfo) => {
     test.setTimeout(300_000);
-    const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 1440, height: 900 } });
+    const TALL = 1400;
+    const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 1440, height: TALL } });
     await checkTheDirectory(page);
     await fadesDone(page);
     const placed = async () =>
@@ -770,15 +773,15 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
         return { top: fs.top, bottom: fs.bottom, height: fs.height, dirTop: dir.top, dirBottom: dir.bottom };
       });
     const before = await placed();
-    expect(before.height, "the first screen fits in 900 px").toBeLessThanOrEqual(900);
+    expect(before.height, `the first screen fits in ${TALL} px`).toBeLessThanOrEqual(TALL);
     // Scroll to the middle of the directory: its top has gone above the window, its bottom not yet.
     const toMiddle = () => page.evaluate(() => { const d = document.querySelector(".directory")!.getBoundingClientRect(); window.scrollTo(0, Math.round(window.scrollY + d.top + d.height / 2 - window.innerHeight / 2)); });
     await toMiddle();
     const during = await placed();
     expect(during.dirTop, "the directory has scrolled up").toBeLessThan(0);
-    expect(during.dirBottom, "the directory is still in view").toBeGreaterThan(900);
+    expect(during.dirBottom, "the directory is still in view").toBeGreaterThan(TALL);
     expect(Math.abs(during.top), `the first screen keeps its place at the top (${during.top})`).toBeLessThanOrEqual(1);
-    expect(during.bottom).toBeLessThanOrEqual(901);
+    expect(during.bottom).toBeLessThanOrEqual(TALL + 1);
 
     await page.setViewportSize({ width: 1440, height: Math.floor(before.height) - 40 });
     await page.evaluate(() => window.scrollTo(0, 0));

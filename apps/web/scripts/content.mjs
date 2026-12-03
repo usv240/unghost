@@ -372,6 +372,16 @@ function loadFirstScreen(data) {
     : [];
   if (numbers.length !== 2) problems.push('"numbers" must hold exactly two numbers (04:9.4)');
   const words = {
+    // Task 16.3 (04:9.1, 04:9.2, 04:9.12, requirements revision 9): the story, the answer lead, the
+    // browser sentence and the line before the numbers. One sentence each, no number.
+    story: {
+      open: text("story.open", data.story?.open),
+      calls: Array.isArray(data.story?.calls) ? data.story.calls.map((s, i) => text(`story.calls[${i}]`, s)) : [],
+      close: text("story.close", data.story?.close),
+    },
+    answerLead: text("answerLead", data.answerLead),
+    privacy: text("privacy", data.privacy),
+    numbersLead: text("numbersLead", data.numbersLead),
     statement,
     synthetic: text("synthetic", data.synthetic),
     numbers,
@@ -386,8 +396,14 @@ function loadFirstScreen(data) {
     },
   };
   if (words.newcomer.steps.length !== 3) problems.push('"newcomer.steps" must hold exactly three steps (04:22.1)');
+  if (words.story.calls.length !== 3) problems.push('"story.calls" must hold exactly three calls (04:9.2)');
+  for (const [path, s] of [["story.open", words.story.open], ...words.story.calls.map((c, i) => [`story.calls[${i}]`, c]), ["story.close", words.story.close], ["answerLead", words.answerLead], ["privacy", words.privacy], ["numbersLead", words.numbersLead]]) {
+    if (s && !oneSentence(s)) problems.push(`"${path}" must be one sentence`);
+    if (/\d/.test(s)) problems.push(`"${path}" must hold no number (04:9.2)`);
+  }
+  if (words.answerLead && !words.answerLead.includes("Unghost")) problems.push('"answerLead" must name Unghost (04:9.2)');
   for (const [i, s] of words.newcomer.steps.entries()) if (s && s.split(/\s+/).filter(Boolean).length >= 30) problems.push(`"newcomer.steps[${i}]" must be under 30 words`);
-  const known = ["statement", "synthetic", "numbers", "citation", "citationLink", "newcomer"];
+  const known = ["story", "answerLead", "statement", "privacy", "synthetic", "numbersLead", "numbers", "citation", "citationLink", "newcomer"];
   for (const k of Object.keys(data)) if (!known.includes(k)) problems.push(`"${k}" is not a first screen entry`);
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
   return words;

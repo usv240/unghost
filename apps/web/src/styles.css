@@ -272,7 +272,51 @@ textarea {
 
 .first-screen h1 {
   margin: 0 0 16px;
-  max-width: 16ch;
+  max-width: 18ch;
+}
+
+/* Task 16.3 (04:9.1, 04:9.2, 04:9.12, design revision 12): the story opens the first screen. The
+   three calls take the ghost card's dashed edge, so the story's dead ends look like the ghosts the
+   page goes on to find; their text stays in --ink. No new type size. */
+.story-open,
+.story-close {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.story-calls {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.story-calls li {
+  /* 6px, not 8px: the fallback the design prompt names, so the button fits at 390 by 844 px. */
+  padding: 6px 12px;
+  border: 2px dashed var(--ink-muted);
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.answer-lead {
+  margin: 24px 0 8px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.privacy {
+  margin: 0 0 16px;
+  font-weight: 600;
+}
+
+.numbers-lead {
+  margin: 32px 0 8px;
+  font-weight: 700;
 }
 
 .statement {
@@ -281,7 +325,7 @@ textarea {
 }
 
 .first-screen .primary {
-  margin: 16px 0 32px;
+  margin: 16px 0 8px;
 }
 
 .numbers {
@@ -374,10 +418,10 @@ main > section > :last-child,
 }
 
 /* Task 13.4 (04:9.10): from 1200px, the first screen stays in view beside the directory while it
-   scrolls, when the window is taller than the first screen. Measured again in task 15.5 (Dec 3,
-   2026), with the New here strip: 906px tall at 1200 and 1280px wide, 878px at 1440 and 1920px, so
-   each query asks for that height plus 16px. A shorter window scrolls the first screen. */
-@media (min-width: 1200px) and (min-height: 922px), (min-width: 1440px) and (min-height: 894px) {
+   scrolls, when the window is taller than the first screen. Measured again in task 16.3 (Dec 3,
+   2026), with the story: 1,337px tall at 1200px wide, 1,306px at 1280px, 1,278px at 1440 and
+   1920px, so the query asks for the largest plus 48px. A shorter window scrolls the first screen. */
+@media (min-width: 1200px) and (min-height: 1385px) {
   .top-row > .first-screen {
     position: sticky;
     top: 0;
@@ -385,6 +429,16 @@ main > section > :last-child,
   }
 }
 
+/* Task 16.3 (04:9.11): on a phone the story, the answer lead and the button fit 844px. */
+@media (max-width: 479px) {
+  .answer-lead {
+    margin-top: 16px;
+  }
+
+  .story-calls {
+    gap: 6px;
+  }
+}
 .directory h2 {
   margin-bottom: 8px;
   scroll-margin-top: 16px;

@@ -138,6 +138,32 @@ for (const viewport of VIEWPORTS) {
       await context.close();
     });
 
+    // Task 16.3 (04:9.1, 04:9.2, 04:9.11, 04:9.12, requirements revision 9).
+    test(`the story, the answer lead and Check the directory are in the first viewport, with the browser sentence under the button (04:9.11, 04:9.12) at ${viewport.width} px`, async ({ browser }, testInfo) => {
+      const words = firstScreenWords();
+      const { context, page, offOrigin } = await openPage(browser, testInfo, viewport);
+      await page.goto("/");
+      const screen = firstScreen(page);
+      await expect(screen.locator('[data-field="story-open"]')).toBeVisible();
+      expect(await wordsOf(screen.locator('[data-field="story-open"]'))).toBe(words.story.open);
+      const calls = screen.locator('[data-field="story-calls"] > li');
+      await expect(calls).toHaveCount(3);
+      for (let i = 0; i < 3; i++) expect(await wordsOf(calls.nth(i))).toBe(words.story.calls[i]!);
+      expect(await wordsOf(screen.locator('[data-field="story-close"]'))).toBe(words.story.close);
+      expect(await wordsOf(screen.locator('[data-field="answer-lead"]'))).toBe(words.answerLead);
+      for (const sel of ["h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-field="answer-lead"]', '[data-action="check-directory"]']) {
+        expect(await inView(page, `[data-section="first-screen"] ${sel}`), `${sel} in the first viewport`).toBe(true);
+      }
+      const button = await screen.locator('[data-action="check-directory"]').boundingBox();
+      expect(button!.y + button!.height, "the whole button inside the first viewport").toBeLessThanOrEqual(viewport.height);
+      // 04:9.12: directly under the button, one sentence that the check runs in the browser.
+      const under = await screen.locator(".action-row").evaluate((row) => row.nextElementSibling?.getAttribute("data-field") ?? null);
+      expect(under).toBe("privacy");
+      expect(await wordsOf(screen.locator('[data-field="privacy"]'))).toBe(words.privacy);
+      expect(offOrigin).toEqual([]);
+      await context.close();
+    });
+
     test(`each landing term's Info_Button opens its glossary tip on focus and closes on Escape (04:9.8, 04:21.6) at ${viewport.width} px`, async ({ browser }, testInfo) => {
       const { context, page, offOrigin } = await openPage(browser, testInfo, viewport);
       await page.goto("/");

@@ -168,10 +168,44 @@ describe("the first screen in the built page (04:9)", () => {
     expect(statement.length).toBeLessThanOrEqual(2);
     for (const s of statement) expect(isOneSentence(s), `one sentence: ${s}`).toBe(true);
     const joined = statement.join(" ").toLowerCase();
-    for (const word of ["listing", "public", "federal", "record", "therapist", "insurer", "directory", "call"]) {
+    for (const word of ["listing", "public", "federal", "record", "therapist", "insurer", "directory"]) {
       expect(joined, `the statement says "${word}"`).toContain(word);
     }
     expect(textOf(one(section("first-screen"), '[data-field="statement"]'))).toBe(statement.join(" "));
+  });
+
+  // Task 16.3 (requirements revision 9): the h1 opens the story, in the second person.
+  test("the h1 opens the story in the second person, with no number and no glossary term (04:9.1)", () => {
+    const { h1 } = firstScreenWords();
+    expect(h1, "the h1 speaks to the visitor").toMatch(/\byou\b/i);
+    expect(h1).not.toMatch(/\d/);
+    for (const id of INFODOT_IDS) expect(h1.toLowerCase(), `the h1 holds no glossary term (${id})`).not.toContain(glossaryEntry(id).term.toLowerCase());
+  });
+
+  test("the story, then the answer lead naming Unghost, then the statement, the button and the browser sentence, in that order (04:9.2, 04:9.12)", () => {
+    const words = firstScreenWords();
+    const screen = section("first-screen");
+    expect(words.story.calls).toHaveLength(3);
+    for (const s of [words.story.open, ...words.story.calls, words.story.close, words.answerLead, words.privacy]) {
+      expect(isOneSentence(s), `one sentence: ${s}`).toBe(true);
+      expect(s, `no number in the story: ${s}`).not.toMatch(/\d/);
+    }
+    expect(words.story.open).toMatch(/\byou/i);
+    expect(words.answerLead).toContain("Unghost");
+    for (const w of ["browser", "no server"]) expect(words.privacy).toContain(w);
+    expect(textOf(one(screen, '[data-field="story-open"]'))).toBe(words.story.open);
+    const calls = Array.from(one(screen, 'ul[data-field="story-calls"]').querySelectorAll(":scope > li"));
+    expect(calls.map(textOf)).toEqual(words.story.calls);
+    expect(textOf(one(screen, '[data-field="story-close"]'))).toBe(words.story.close);
+    expect(textOf(one(screen, '[data-field="answer-lead"]'))).toBe(words.answerLead);
+    expect(textOf(one(screen, '[data-field="privacy"]'))).toBe(words.privacy);
+    expect(textOf(one(screen, '[data-field="numbers-lead"]'))).toBe(words.numbersLead);
+    const order = ["h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-field="answer-lead"]', '[data-field="statement"]', '[data-action="check-directory"]', '[data-field="privacy"]', '[data-field="synthetic"]', '[data-field="numbers-lead"]', ".numbers", '[data-field="citation"]'];
+    const els = order.map((s) => one(screen, s));
+    for (let i = 1; i < els.length; i++) {
+      expect(els[i - 1]!.compareDocumentPosition(els[i]!) & 4, `${order[i - 1]} comes before ${order[i]}`).toBe(4);
+    }
+    expect(one(screen, ".action-row").nextElementSibling?.getAttribute("data-field"), "the browser sentence directly under the button").toBe("privacy");
   });
 
   test("the first screen says every listing and record is synthetic demonstration data (04:9.3)", () => {
