@@ -873,6 +873,14 @@ for (const theme of ["light", "dark"] as Theme[]) {
         await expect(page.locator('[data-field="payoff"]')).toHaveScreenshot(`payoff-${width}-${theme}.png`);
         const strip = page.locator('[data-section="stitched"]');
         await strip.scrollIntoViewIfNeeded();
+        // Spec 08 task 7.3: the masked commit is 40 hex characters in a proportional face, so its
+        // width, and at 390 px the line breaks around it, changed with every commit (ci runs
+        // 47156407715 and 47161341441). The test sets it to 40 zeros, which take tabular figures, so
+        // the strip's layout no longer depends on the commit under test; the six Linux baselines were
+        // made again with this text. The mask still hides the value.
+        await strip.locator('[data-field="unghost-commit"]').evaluate((el) => {
+          el.textContent = (el.textContent ?? "").replace(/[0-9a-f]{40}/, "0".repeat(40));
+        });
         await expect(strip).toHaveScreenshot(`stitched-${width}-${theme}.png`, { mask: [strip.locator('[data-field="unghost-commit"]')] });
       }
       await page.locator('[data-action="toggle-view"]').click();
