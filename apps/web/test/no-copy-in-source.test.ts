@@ -28,6 +28,10 @@ const NOT_VISITOR_TEXT: readonly { file: string; includes: string; why: string }
   { file: "engine/worker.ts", includes: "def _unghost_engine_link(", why: "the Python source the worker runs in Pyodide" },
   { file: "engine/worker.ts", includes: "the check failed: ", why: "a regular expression inside the Python source, matched against stderr" },
   { file: "ui/date.ts", includes: "not an ISO 8601 date", why: "RangeError message for a value that is not a date; never shown" },
+  { file: "ui/paste-box.ts", includes: "not accepting", why: "a spec 02 accepting value (02:1.1), the value of a form option; its words come from page.json (task 16.8)" },
+  { file: "ui/paste-box.ts", includes: "accepting in some locations", why: "the same, the third spec 02 accepting value" },
+  { file: "ui/content.ts", includes: "not accepting", why: "the same value as a key of the PasteWords type (task 16.8)" },
+  { file: "ui/content.ts", includes: "accepting in some locations", why: "the same" },
 ];
 
 const TWO_WORDS = /\p{L}{2,} \p{L}/u;

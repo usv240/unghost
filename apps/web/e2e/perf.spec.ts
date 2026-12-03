@@ -196,7 +196,8 @@ test.describe("performance budgets (04:16)", () => {
       return [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family);
     });
     expect(fonts.some((f) => f.includes("Source Sans 3")), "the font loaded").toBe(true);
-    expect(requests.some((r) => ENGINE_PATH.test(r.path)), "the page asked for the engine and was refused").toBe(true);
+    // Task 16.12: the engine request comes from the later part, after first paint; wait for it.
+    await expect.poll(() => requests.some((r) => ENGINE_PATH.test(r.path)), { message: "the page asked for the engine and was refused", timeout: 30_000 }).toBe(true);
     expect(offOrigin).toEqual([]);
     await context.close();
   });

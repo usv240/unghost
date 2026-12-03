@@ -92,6 +92,8 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
 async function openEverything(page: Page): Promise<void> {
   const closed = page.locator('[data-action="toggle-reasons"][aria-expanded="false"]');
   for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().click();
+  // Task 16.8 (04:6.11): the JSON box open (the states before it have it closed).
+  await page.locator("details.paste-json:not([open]) > summary").click();
   // Task 16.7 (04:10.13): every report panel open too, and its copy pressed.
   const reports = page.locator('[data-action="show-report"][aria-expanded="false"]');
   for (let n = await reports.count(); n > 0; n = await reports.count()) await reports.first().click();
@@ -171,7 +173,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
     // Every focusable control, in document order, is reached by Tab in that order.
     const expected = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("a[href], button, summary, textarea, input, select, [tabindex]:not([tabindex='-1'])")]
-      .filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert]")).length);
+      .filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert], details:not([open]) > :not(summary)")).length);
     // Start from the top of the document: a blur alone leaves the sequential focus point at the
     // last control, so Tab would start after it and wrap.
     await page.evaluate(() => {
@@ -188,7 +190,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
       await page.keyboard.press("Tab");
       const at = await page.evaluate(() => {
         const all = [...document.querySelectorAll<HTMLElement>("a[href], button, summary, textarea, input, select, [tabindex]:not([tabindex='-1'])")]
-          .filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert]"));
+          .filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert], details:not([open]) > :not(summary)"));
         return all.indexOf(document.activeElement as HTMLElement);
       });
       if (at < 0 || reached.includes(at)) break;

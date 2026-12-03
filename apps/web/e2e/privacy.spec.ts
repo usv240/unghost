@@ -20,7 +20,7 @@ const fixtures = fileURLToPath(new URL("../test/fixtures/", import.meta.url));
 const pageContent = JSON.parse(readFileSync(join(repoRoot, "content", "haunted-directory", "page.json"), "utf8")) as {
   h1: string;
   checkDirectory: string;
-  paste: { label: string; check: string };
+  paste: { label: string; check: string; checkJson: string; jsonSummary: string };
 };
 const demo = JSON.parse(readFileSync(join(repoRoot, "fixtures", "check-demo", "demo-synthetic.json"), "utf8")) as {
   listings: { id: string; listing: string }[];
@@ -126,6 +126,11 @@ function instrument(): void {
 
 type PrivacyWindow = { __privacy: { log: { api: string; args: string }[]; tapped: string[]; startUrl: string; startLength: number } };
 
+// Task 16.8 (04:6.11): the JSON text field sits in a closed details element under the form.
+async function openJson(page: Page): Promise<void> {
+  const details = page.locator("details.paste-json");
+  if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator("summary").click();
+}
 test("page load, the six demo checks and one pasted check store nothing but the two choices, keep the URL, ask only own-origin GETs and log no listing or result (04:12.4, 04:12.8, 04:12.9, 04:15.6, 04:15.7)", async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
   const baseURL = testInfo.project.use.baseURL!;
@@ -160,8 +165,9 @@ test("page load, the six demo checks and one pasted check store nothing but the 
   await expect
     .poll(() => page.evaluate(() => (window as unknown as PrivacyWindow).__privacy.tapped.length), { timeout: CHECKS_TIMEOUT_MS, message: "six result messages" })
     .toBeGreaterThanOrEqual(IDS.length);
+  await openJson(page);
   await page.getByLabel(pageContent.paste.label, { exact: true }).fill(listingText);
-  await page.getByRole("button", { name: pageContent.paste.check, exact: true }).click();
+  await page.getByRole("button", { name: pageContent.paste.checkJson, exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as PrivacyWindow).__privacy.tapped.length), { timeout: CHECKS_TIMEOUT_MS, message: "the pasted result message" })
     .toBeGreaterThanOrEqual(IDS.length + 1);

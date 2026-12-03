@@ -94,9 +94,13 @@ function button(w: World, name: string): HTMLButtonElement {
   return found[0]!;
 }
 
+// Task 16.8 (04:6.11): the JSON text field sits in a closed details element, with its own
+// "Check the pasted JSON"; "Check this listing" checks the form.
+const CHECK_JSON = "Check the pasted JSON";
+
 async function paste(w: World, text: string): Promise<void> {
   field(w).value = text;
-  button(w, CHECK).click();
+  button(w, CHECK_JSON).click();
   await flush();
   await flush();
 }
@@ -131,6 +135,7 @@ describe("the field and its example (04:6.1)", () => {
     // The spec 02 listing form: its eight keys in the order spec 02 lists them.
     expect(Object.keys(shown)).toEqual(KEY_ORDER.filter((k) => k in demoListing));
     expect(button(w, CHECK).getAttribute("data-action")).toBe("check-paste");
+    expect(button(w, CHECK_JSON).getAttribute("data-action")).toBe("check-json");
     expect(button(w, CLEAR).getAttribute("data-action")).toBe("clear-paste");
     expect(pastedCards(w)).toHaveLength(0);
     expect(w.calls).toHaveLength(0);
@@ -267,5 +272,93 @@ describe("refusals run no check and say what was wrong (04:6.3, 04:6.10)", () =>
       expect(m?.getAttribute("data-paste-code"), code).toBe(code);
       expect(m?.textContent, code).toBe(sentence);
     }
+  });
+});
+
+// Task 16.8 (04:6.11, requirements revision 9). Contract: the paste box holds, before the details
+// element, a form of the eight listing fields, each an input (a select for accepting) with a
+// visible label above it and data-paste-key=<key>, filled with the example listing on load;
+// "Check this listing" builds the listing from the fields (an empty field left out, "Not shown"
+// leaving accepting out) and passes its JSON text through readPaste, as the JSON path does;
+// "Fill in the example listing" (data-action="fill-example") fills the example again; "Clear the
+// pasted listing" empties the form and the text field and drops the result. The JSON text field,
+// the example and "Check the pasted JSON" are inside one details element, closed, whose summary is
+// page.json paste.jsonSummary.
+describe("a plain form for the pasted listing (04:6.11)", () => {
+  const FIELDS = ["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"];
+  const input = (w: World, key: string) => w.doc.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-paste-key="${key}"]`)!;
+  const checkForm = async (w: World) => { button(w, CHECK).click(); await flush(); await flush(); };
+
+  test("eight labelled fields filled with the example, before a closed details element holding the JSON field", () => {
+    const w = mount();
+    for (const key of FIELDS) {
+      const el = input(w, key);
+      expect(el, key).not.toBeNull();
+      const label = w.doc.querySelector(`label[for="${el.id}"]`);
+      expect(label?.textContent, `${key} has its label`).toBe(site.paste.fields![key as keyof typeof site.paste.fields]);
+      expect(el.value, `${key} holds the example`).toBe(key in demoListing ? String(demoListing[key]) : key === "accepting" ? "" : "");
+    }
+    expect(input(w, "accepting").tagName).toBe("SELECT");
+    const options = Array.from((input(w, "accepting") as HTMLSelectElement).options).map((o) => [o.value, o.textContent]);
+    expect(options).toEqual([["", site.paste.acceptingOptions!.none], ["accepting", site.paste.acceptingOptions!.accepting], ["not accepting", site.paste.acceptingOptions!["not accepting"]], ["accepting in some locations", site.paste.acceptingOptions!["accepting in some locations"]]]);
+    const details = w.doc.querySelector("details")!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toBe(site.paste.jsonSummary);
+    expect(details.contains(field(w))).toBe(true);
+    expect(details.contains(button(w, CHECK_JSON))).toBe(true);
+    expect(details.contains(button(w, CHECK))).toBe(false);
+    expect(input(w, "name").compareDocumentPosition(details) & 4, "the form comes first").toBe(4);
+  });
+
+  test("Check this listing on the example checks the same listing as the JSON path", async () => {
+    const w = mount();
+    await checkForm(w);
+    const viaJson = mount();
+    await paste(viaJson, JSON.stringify(demoListing));
+    expect(w.calls).toEqual(viaJson.calls);
+    expect(w.calls).toEqual([demoListing]);
+  });
+
+  test("an empty field and Not shown are left out of the listing", async () => {
+    const w = mount();
+    input(w, "phone").value = "";
+    input(w, "accepting").value = "";
+    await checkForm(w);
+    expect(w.calls).toHaveLength(1);
+    expect(Object.keys(w.calls[0]!)).not.toContain("phone");
+    expect(Object.keys(w.calls[0]!)).not.toContain("accepting");
+  });
+
+  test("an NPI starting with 1 is refused as on the JSON path, and runs no check", async () => {
+    const w = mount();
+    input(w, "npi").value = "1000000000";
+    await checkForm(w);
+    expect(w.calls).toHaveLength(0);
+    expect(message(w)?.getAttribute("data-paste-state")).toBe("refused");
+    expect(message(w)?.textContent).toBe(NPI_REFUSED);
+  });
+
+  test("a bad date reaches the check as written, as on the JSON path", async () => {
+    const w = mount();
+    input(w, "last_updated_on").value = "2026-13-45";
+    await checkForm(w);
+    const viaJson = mount();
+    await paste(viaJson, JSON.stringify({ ...demoListing, last_updated_on: "2026-13-45" }));
+    expect(w.calls).toEqual(viaJson.calls);
+  });
+
+  test("Fill in the example listing fills the example again; Clear the pasted listing empties the form, the field and the result", async () => {
+    const w = mount();
+    input(w, "name").value = "Changed Synthetic";
+    button(w, site.paste.fillExample!).click();
+    expect(input(w, "name").value).toBe(String(demoListing.name));
+    await checkForm(w);
+    expect(pastedCards(w)).toHaveLength(1);
+    field(w).value = "{}";
+    button(w, CLEAR).click();
+    for (const key of FIELDS) expect(input(w, key).value, key).toBe("");
+    expect(field(w).value).toBe("");
+    expect(pastedCards(w)).toHaveLength(0);
+    expect(w.box.pastedResult()).toBeNull();
   });
 });

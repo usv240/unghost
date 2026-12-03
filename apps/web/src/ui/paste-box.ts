@@ -115,6 +115,57 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
   heading.id = "paste-heading";
   section.setAttribute("aria-labelledby", heading.id);
 
+  // Task 16.8 (04:6.11): a form of the eight listing fields, each with a visible label above it,
+  // filled with the example listing. "Check this listing" builds the listing from it.
+  const ACCEPTING = ["accepting", "not accepting", "accepting in some locations"] as const;
+  const form = el(doc, "div");
+  form.className = "paste-form";
+  if (words.intro) form.append(el(doc, "p", words.intro));
+  const inputs = new Map<PasteKey, HTMLInputElement | HTMLSelectElement>();
+  for (const key of LISTING_KEYS) {
+    const row = el(doc, "div");
+    row.className = "paste-row";
+    const id = `paste-${key.replace(/_/g, "-")}`;
+    const name = el(doc, "label", words.fields?.[key] ?? key);
+    name.htmlFor = id;
+    let control: HTMLInputElement | HTMLSelectElement;
+    if (key === "accepting") {
+      const select = el(doc, "select");
+      const option = (value: string, text: string): void => {
+        const o = el(doc, "option", text);
+        o.value = value;
+        select.append(o);
+      };
+      option("", words.acceptingOptions?.none ?? "");
+      for (const v of ACCEPTING) option(v, words.acceptingOptions?.[v] ?? v);
+      control = select;
+    } else {
+      const input = el(doc, "input");
+      input.type = "text";
+      input.setAttribute("autocomplete", "off");
+      input.spellcheck = false;
+      control = input;
+    }
+    control.id = id;
+    control.setAttribute("data-paste-key", key);
+    inputs.set(key, control);
+    row.append(name, control);
+    form.append(row);
+  }
+  const fillForm = (listing: Readonly<Record<string, unknown>>): void => {
+    for (const [key, control] of inputs) {
+      const v = listing[key];
+      control.value = v === undefined || v === null ? "" : typeof v === "string" ? v : JSON.stringify(v);
+    }
+  };
+  fillForm(options.exampleListing);
+  // The listing the form shows: every field that is not empty, as text, in the spec 02 order.
+  const formText = (): string => {
+    const listing: Record<string, string> = {};
+    for (const [key, control] of inputs) if (control.value !== "") listing[key] = control.value;
+    return JSON.stringify(listing);
+  };
+
   const entry = el(doc, "div");
   entry.className = "paste-entry";
   const label = el(doc, "label", words.label);
@@ -140,18 +191,27 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
   layout.append(entry, example);
 
   const checkButton = button(doc, words.check, "check-paste");
+  const fillButton = button(doc, words.fillExample ?? "", "fill-example");
   const clearButton = button(doc, words.clear, "clear-paste");
   const actions = el(doc, "div");
   actions.className = "paste-actions";
-  actions.append(checkButton, " ", clearButton);
+  actions.append(checkButton, " ", fillButton, " ", clearButton);
+
+  // The JSON text field, its example and its own check, in a closed details element (04:6.11).
+  const checkJsonButton = button(doc, words.checkJson ?? words.check, "check-json");
+  const jsonActions = el(doc, "div");
+  jsonActions.className = "paste-actions";
+  jsonActions.append(checkJsonButton);
+  const details = el(doc, "details");
+  details.className = "paste-json";
+  details.append(el(doc, "summary", words.jsonSummary ?? words.label), layout, jsonActions);
 
   const slot = el(doc, "div");
   slot.className = "pasted-slot";
   slot.setAttribute("data-field", "pasted-slot");
   slot.setAttribute("aria-live", "polite");
 
-  section.append(heading, layout, actions, slot);
-
+  section.append(heading, form, actions, details, slot);
   // What the page holds for the pasted listing. A new paste or a clear starts a new generation,
   // and a check of an older generation is ignored when it ends.
   let generation = 0;
@@ -201,10 +261,12 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
     show(card);
   };
 
-  checkButton.addEventListener("click", () => {
+  // Both paths read their text with readPaste, so every validation, refusal and message is the
+  // same (04:6.2, 04:6.3, 04:6.10, 04:6.11).
+  const check = (text: string): void => {
     drop();
     const mine = generation;
-    const outcome = readPaste(field.value);
+    const outcome = readPaste(text);
     if (outcome.code !== "accepted") {
       const message = el(doc, "p", refusalText(outcome, words));
       message.className = "paste-message";
@@ -220,10 +282,13 @@ export function renderPasteBox(options: PasteBoxOptions): PasteBox {
       (result) => finish(mine, listing, result),
       () => finish(mine, listing, null),
     );
-  });
-
+  };
+  checkButton.addEventListener("click", () => check(formText()));
+  checkJsonButton.addEventListener("click", () => check(field.value));
+  fillButton.addEventListener("click", () => fillForm(options.exampleListing));
   clearButton.addEventListener("click", () => {
     field.value = "";
+    for (const control of inputs.values()) control.value = "";
     drop();
     options.onCleared?.();
   });

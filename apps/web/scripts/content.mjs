@@ -677,6 +677,13 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       found: Object.fromEntries(["array", "object", "string", "number", "boolean", "null"].map((k) => [k, s(`paste.found.${k}`)])),
       npiNotRecorded: s("paste.npiNotRecorded"),
       nameNotRecorded: s("paste.nameNotRecorded"),
+      // Task 16.8 (04:6.11): the form of the eight listing fields and the closed JSON box.
+      intro: s("paste.intro"),
+      fields: Object.fromEntries(["name", "specialty", "address", "phone", "state", "npi", "last_updated_on", "accepting"].map((k) => [k, s(`paste.fields.${k}`)])),
+      acceptingOptions: { none: s("paste.acceptingOptions.none"), accepting: pick(page, "paste.acceptingOptions.accepting"), "not accepting": pick(page, "paste.acceptingOptions.not accepting"), "accepting in some locations": pick(page, "paste.acceptingOptions.accepting in some locations") },
+      fillExample: s("paste.fillExample"),
+      jsonSummary: s("paste.jsonSummary"),
+      checkJson: s("paste.checkJson"),
     },
   };
 }

@@ -3,6 +3,7 @@
 // Types only: this file holds no visitor-facing text. A template holds its placeholders in
 // braces, for example "{score}".
 import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
+import type { PasteKey } from "../paste/reader.js";
 import type { BuildPanelWords } from "./build-panel.js";
 import type { DotWords } from "./infodot.js";
 import type { PayoffWords } from "./payoff.js";
@@ -135,6 +136,15 @@ export interface PasteWords {
   readonly example: string;         // 04:6.1, the caption of the example built from a demo listing
   readonly check: string;           // 04:6.1
   readonly clear: string;           // 04:6.9
+  // Task 16.8 (04:6.11): the form of the eight listing fields, the accepting choices (spec 02's
+  // three values and "none" for Not shown), and the closed JSON box. Optional in the type for the
+  // tests that build the words by hand; the build loader requires each.
+  readonly intro?: string;
+  readonly fields?: Readonly<Record<PasteKey, string>>;
+  readonly acceptingOptions?: { readonly none: string; readonly accepting: string; readonly "not accepting": string; readonly "accepting in some locations": string };
+  readonly fillExample?: string;
+  readonly jsonSummary?: string;
+  readonly checkJson?: string;
   readonly tooLarge: string;        // "{bytes}", "{limit}" (04:6.3)
   readonly invalidJson: string;     // "{line}", "{column}" (04:6.3)
   readonly notObject: string;       // "{found}" (04:6.3)

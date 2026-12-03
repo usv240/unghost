@@ -25,7 +25,7 @@ const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const pageContent = JSON.parse(readFileSync(join(repoRoot, "content", "haunted-directory", "page.json"), "utf8")) as {
   checkDirectory: string;
   candidates: { pick: string };
-  paste: { label: string; check: string };
+  paste: { label: string; check: string; checkJson: string; jsonSummary: string };
 };
 const demo = JSON.parse(readFileSync(join(repoRoot, "fixtures", "check-demo", "demo-synthetic.json"), "utf8")) as {
   listings: { id: string }[];
@@ -79,6 +79,11 @@ function wrapWorker(): void {
 
 type CopyWindow = { __copy: { hold: Set<string>; held: unknown[]; tapped: unknown[]; releaseOne(): boolean; releaseAll(): void } };
 
+// Task 16.8 (04:6.11): the JSON text field sits in a closed details element under the form.
+async function openJson(page: Page): Promise<void> {
+  const details = page.locator("details.paste-json");
+  if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator("summary").click();
+}
 async function openPage(browser: Browser, testInfo: TestInfo, opts: { abort?: string } = {}) {
   const baseURL = testInfo.project.use.baseURL!;
   const origin = new URL(baseURL).origin;
@@ -222,8 +227,10 @@ test.describe("every visitor text comes from content, a result or a build file (
     await openEverything(page);
     bad.push(...(await unsourced(page, context, index, "unknown for an unrecorded request")));
 
+    await openJson(page);
+
     const field = page.getByLabel(pageContent.paste.label, { exact: true });
-    const checkThis = page.getByRole("button", { name: pageContent.paste.check, exact: true });
+    const checkThis = page.getByRole("button", { name: pageContent.paste.checkJson, exact: true });
     await field.fill("{");
     await checkThis.click();
     await expect(page.locator('[data-paste-state="invalid"]')).toHaveCount(1);

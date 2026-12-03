@@ -82,6 +82,9 @@ const NOT_WORLD_NUMBERS: { phrases: string[]; why: string; source: string; evide
   { phrases: ["Python 3.12"], why: "the Python version the command line needs", source: "README.md", evidence: ["Python 3.12"] },
   { phrases: ["Version 2"], why: "the version of the CMS Deactivation File", source: "README.md", evidence: ["Version 2"] },
   { phrases: ["NPPES_Deactivated_NPI_Report_110926_V2.zip"], why: "the example file name the CMS page gives", source: "README.md", evidence: ["NPPES_Deactivated_NPI_Report_110926_V2.zip"] },
+  // Task 16.8 (04:6.11): the paste form's labels.
+  { phrases: ["start with 3"], why: "the synthetic NPI rule", source: ".kiro/steering/testing.md", evidence: ["NPIs starting with 3"] },
+  { phrases: ["2026-05-01"], why: "an example date in the date form, a demo listing's last update", source: "fixtures/check-demo/listings/likely-ghost-synthetic.json", evidence: ["2026-05-01"] },
 ];
 
 // Never shown on the page (its own "about" says so).

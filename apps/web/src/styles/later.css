@@ -492,6 +492,60 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   margin-top: 24px;
 }
 
+/* Task 16.8 (04:6.11): the form of the eight listing fields, each label above its field, two
+   columns from 768px; the JSON box below it in a closed details element. */
+.paste-form {
+  display: grid;
+  gap: 12px;
+}
+
+.paste-form > p {
+  margin: 0;
+}
+
+.paste-row label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.paste-row input,
+.paste-row select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+@media (min-width: 768px) {
+  .paste-form {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+
+  .paste-form > p {
+    grid-column: 1 / -1;
+  }
+}
+
+.paste-json {
+  margin-top: 24px;
+}
+
+.paste-json summary {
+  display: list-item;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.paste-json > .paste-layout {
+  margin-top: 8px;
+}
 /* ---------------------------------------------------------------- the stitched strip */
 
 /* Task 13.2 (04:11.6, design revision 10): four panels in alternating surface tones, one

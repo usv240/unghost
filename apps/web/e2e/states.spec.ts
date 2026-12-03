@@ -22,7 +22,7 @@ const pageContent = JSON.parse(readFileSync(join(repoRoot, "content", "haunted-d
   checkDirectory: string;
   card: { showReasons: string };
   candidates: { pick: string };
-  paste: { label: string; check: string; clear: string };
+  paste: { label: string; check: string; checkJson: string; jsonSummary: string; clear: string };
 };
 const demo = JSON.parse(readFileSync(join(repoRoot, "fixtures", "check-demo", "demo-synthetic.json"), "utf8")) as {
   listings: { id: string }[];
@@ -81,6 +81,11 @@ function holdWorkerMessages(): void {
 
 type HoldWindow = { __hold: { hold: Set<string>; held: unknown[]; seen: string[]; releaseOne(): boolean; releaseAll(): void } };
 
+// Task 16.8 (04:6.11): the JSON text field sits in a closed details element under the form.
+async function openJson(page: Page): Promise<void> {
+  const details = page.locator("details.paste-json");
+  if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator("summary").click();
+}
 async function openPage(browser: Browser, testInfo: TestInfo, opts: { viewport?: { width: number; height: number }; abort?: string; delayMs?: number } = {}) {
   const baseURL = testInfo.project.use.baseURL!;
   const origin = new URL(baseURL).origin;
@@ -201,12 +206,13 @@ test.describe("page states on the built page", () => {
     await expect(demoCard(page, IDS[0]!)).toHaveAttribute("data-card-state", "checking");
 
     // The paste field, "Clear the pasted listing" and "Check this listing" respond.
+    await openJson(page);
     const field = page.getByLabel(pageContent.paste.label, { exact: true });
     await field.fill("{}");
     await expect(field).toHaveValue("{}");
     await page.getByRole("button", { name: pageContent.paste.clear, exact: true }).click();
     await expect(field).toHaveValue("");
-    const checkThis = page.getByRole("button", { name: pageContent.paste.check, exact: true });
+    const checkThis = page.getByRole("button", { name: pageContent.paste.checkJson, exact: true });
     await expect(checkThis).toBeEnabled();
     await expect(checkThis).not.toHaveAttribute("aria-disabled", "true");
     await field.fill(listingText);
@@ -263,8 +269,10 @@ test.describe("page states on the built page", () => {
       await expect(ambiguous).toHaveAttribute("data-picked-npi", /^3[0-9]{9}$/, { timeout: CHECKS_TIMEOUT_MS });
       await expectNoTallBlank(page, "unknown for an unrecorded request");
 
+      await openJson(page);
+
       const field = page.getByLabel(pageContent.paste.label, { exact: true });
-      const checkThis = page.getByRole("button", { name: pageContent.paste.check, exact: true });
+      const checkThis = page.getByRole("button", { name: pageContent.paste.checkJson, exact: true });
       await field.fill("{");
       await checkThis.click();
       await expect(page.locator('[data-paste-state="invalid"]')).toHaveCount(1);

@@ -388,7 +388,8 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
       view: () => state.view,
       report: REPORT,
     }).element;
-    const pasteCheck = pasteEl.querySelector<HTMLElement>('[data-action="check-paste"]');
+    // Task 16.8: "Check this listing" (the form) and "Check the pasted JSON" both need the engine.
+    const pasteChecks = Array.from(pasteEl.querySelectorAll<HTMLElement>('[data-action="check-paste"], [data-action="check-json"]'));
     const pasteReason = paragraph("", "check-paste-reason");
     pasteReason.id = "check-paste-reason";
     pasteReason.hidden = true;
@@ -397,7 +398,7 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
     pasteEl.addEventListener(
       "click",
       (event) => {
-        const target = event.target instanceof Element ? event.target.closest('[data-action="check-paste"]') : null;
+        const target = event.target instanceof Element ? event.target.closest('[data-action="check-paste"], [data-action="check-json"]') : null;
         if (target !== null && target.getAttribute("aria-disabled") === "true") {
           event.preventDefault();
           event.stopImmediatePropagation();
@@ -683,7 +684,7 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
       }
 
       const pasteControl = v.controls.find((c) => c.id === "checkPasted");
-      if (pasteCheck && pasteControl) setAvailability(pasteCheck, pasteReason, pasteControl.available ? null : pasteControl.reason);
+      if (pasteControl) for (const control of pasteChecks) setAvailability(control, pasteReason, pasteControl.available ? null : pasteControl.reason);
 
       for (const id of state.order) {
         const card = state.cards[id]!;

@@ -800,7 +800,8 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
       const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport });
       await checkTheDirectory(page);
       await fadesDone(page);
-      const targets = [".paste h2", ".paste textarea", ".real-listing h2", ".stitched h2", ".build-panel h2"];
+      // Task 16.8: the paste text area is in a closed details element; the form's first field stands in.
+      const targets = [".paste h2", ".paste input", ".real-listing h2", ".stitched h2", ".build-panel h2"];
       let measured = 0;
       for (const selector of targets) {
         await expect(page.locator(selector).first()).toBeAttached();

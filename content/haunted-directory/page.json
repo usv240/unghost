@@ -60,6 +60,26 @@
     "example": "An example in the listing form, built from a demo listing:",
     "check": "Check this listing",
     "clear": "Clear the pasted listing",
+    "intro": "Change a listing and check it again. This page checks made-up listings only, so an NPI must start with 3.",
+    "fields": {
+      "name": "Name",
+      "specialty": "Specialty",
+      "address": "Address",
+      "phone": "Phone",
+      "state": "State, two letters",
+      "npi": "NPI, 10 digits (leave empty if the directory shows none)",
+      "last_updated_on": "Last updated (for example 2026-05-01)",
+      "accepting": "New patients"
+    },
+    "acceptingOptions": {
+      "none": "Not shown",
+      "accepting": "Accepting",
+      "not accepting": "Not accepting",
+      "accepting in some locations": "Accepting in some locations"
+    },
+    "fillExample": "Fill in the example listing",
+    "jsonSummary": "Paste the listing as JSON instead",
+    "checkJson": "Check the pasted JSON",
     "tooLarge": "The pasted text is {bytes} bytes, and the limit is {limit} bytes. Nothing was checked.",
     "invalidJson": "The pasted text is not valid JSON. The first problem is at line {line}, column {column}. Nothing was checked.",
     "notObject": "The pasted text is {found}, not one listing in braces (a JSON object). Nothing was checked.",
