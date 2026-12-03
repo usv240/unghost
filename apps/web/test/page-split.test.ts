@@ -38,6 +38,8 @@ const text = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " "
 // The later sections and their headings, in page order.
 const LATER = [
   { name: "paste", heading: "paste-heading", words: () => page.paste.heading },
+  // Task 16.1 (04:24.1).
+  { name: "real-listing", heading: "real-listing-heading", words: () => (content("real-listing.json") as { heading: string }).heading },
   { name: "stitched", heading: "stitched-heading", words: () => stitched.heading },
   { name: "build-panel", heading: "build-panel-heading", words: () => buildPanel.heading },
 ];

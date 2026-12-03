@@ -95,6 +95,7 @@ function indexHtml(page, landing, info, site) {
     directoryHtml(page),
     "</div>",
     laterSlotHtml({ name: "paste", className: "paste", headingId: "paste-heading", heading: site.paste.heading }),
+    laterSlotHtml({ name: "real-listing", className: "real-listing", headingId: "real-listing-heading", heading: site.realListing.heading }),
     laterSlotHtml({ name: "stitched", className: "stitched", headingId: "stitched-heading", heading: landing.stitched.heading }),
     laterSlotHtml({ name: "build-panel", className: "build-panel", headingId: "build-panel-heading", heading: site.buildPanel.heading }),
     "</main>",

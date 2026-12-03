@@ -776,6 +776,53 @@ main:not([data-view="technical"]) [data-technical-only] {
     margin-bottom: 8px;
   }
 }
+/* ---------------------------------------------------------------- check a real listing (task 16.1) */
+
+/* Requirement 24: the steps as a real ordered list, each command in a code block that wraps, so no
+   block scrolls (as .paste-example pre, task 16.0). */
+.real-listing h2 {
+  margin-bottom: 16px;
+}
+
+.real-privacy {
+  font-weight: 600;
+}
+
+.real-steps {
+  margin: 16px 0;
+  padding-left: 24px;
+}
+
+.real-steps li {
+  margin-bottom: 16px;
+}
+
+.real-steps li > p {
+  margin: 0 0 4px;
+}
+
+/* A real code block, the one place for a monospace face (design-system.md, "Type"). */
+.real-listing pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.real-listing code {
+  font: inherit;
+}
+
+/* Each link stands alone on its line, so it is a 44px target (04:14.5). */
+.real-listing a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 /* ---------------------------------------------------------------- reduced motion */
 
 /* No drift, fade or blur; every end state at once, with its opacity kept (design-system.md,

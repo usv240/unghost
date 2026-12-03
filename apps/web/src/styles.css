@@ -349,6 +349,7 @@ textarea {
    and gives up the bottom margin of its last child, so the gaps between sections are equal. */
 .directory,
 .paste,
+.real-listing,
 .stitched,
 .build-panel {
   margin-top: 64px;
@@ -362,6 +363,7 @@ main > section > :last-child,
 @media (min-width: 768px) {
   .directory,
   .paste,
+  .real-listing,
   .stitched,
   .build-panel {
     margin-top: 120px;

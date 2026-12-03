@@ -226,3 +226,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T10:07:56Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 10 corrected for task 16.3 (04:22.1: the New here strip after the citation) and compared with design revision 13: 0 added, 0 removed, 0 changed, because 04:22.1 is tested by examples in info.spec.ts and infodot-markup.test.ts, not by a property. |
 | 2026-12-03T10:21:14Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.3` | Task 16.3 done: Open on the person, then the product answer |
 | 2026-12-03T10:32:39Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.5` | Task 16.5 done: Every verdict explains itself |
+| 2026-12-03T10:40:58Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.1` | Task 16.1 done: Check a real listing |

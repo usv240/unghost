@@ -795,6 +795,7 @@ The user's decision of Dec 3, 2026 keeps the 200,000-byte budget and splits the 
 - Headings: `index.html` holds `section.directory` with `h2#directory-heading` inside the top row, and after it one placeholder per later section, each holding its heading (`#paste-heading`, `#real-listing-heading`, `#stitched-heading`, `#build-panel-heading`) and `data-later="<name>"`, then `footer.page-close[data-later="close"]` after `</main>`. `later.js` replaces each placeholder with its full section, the same heading text and id, or fills it in place. Every later section sits below the first viewport at 390, 768 and 1440 px, or (the directory at 1440 px) was already drawn only after the demo files were read, after first paint (04:16.4).
 - No request goes to another origin; the CSP is unchanged (`script-src 'self'`, `style-src 'self'`, `connect-src 'self'`).
 - `later.js` waits for `later.css` before it draws, so no later section is ever drawn unstyled.
+- "Check a real listing" (task 16.1) is drawn by `src/ui/real-listing.ts` in `later.js`, not written into `later.html`: its `{repositoryUrl}` is filled from `build-info.json` at run time, as the Build_Panel's links are, because the repository-url gate of 04:19.16 allows the URL in `dist/` only as that file's value. Its placeholder sits between the paste box and the stitched strip.
 
 ## Security and privacy
 

@@ -720,7 +720,7 @@ test.describe("design review fixes (design revision 9)", () => {
 // from each row's lowest bottom to the next row's highest top.
 async function sectionGaps(page: Page): Promise<{ gaps: number[]; rows: string[] }> {
   return page.evaluate(() => {
-    const els = [...document.querySelectorAll("main .first-screen, main .directory, main > .paste, main > .stitched, main > .build-panel")]
+    const els = [...document.querySelectorAll("main .first-screen, main .directory, main > .paste, main > .real-listing, main > .stitched, main > .build-panel")]
       .filter((e) => e.getClientRects().length > 0)
       .map((e) => ({ name: e.className.split(" ")[0]!, r: e.getBoundingClientRect() }))
       .sort((a, b) => a.r.top - b.r.top);
@@ -793,7 +793,7 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
   });
 
   // Task 16.2 (04:9.10, requirements revision 9): the sticky first screen ends with the directory.
-  // The section "Check a real listing" is measured once task 16.1 has built it.
+  // Task 16.1 built "Check a real listing", so every target is measured.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
     test(`at ${viewport.width} by ${viewport.height} no later section scrolls under the first screen`, async ({ browser }, testInfo) => {
       test.setTimeout(300_000);
@@ -803,10 +803,7 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
       const targets = [".paste h2", ".paste textarea", ".real-listing h2", ".stitched h2", ".build-panel h2"];
       let measured = 0;
       for (const selector of targets) {
-        if ((await page.locator(selector).count()) === 0) {
-          expect(selector, "only the section of task 16.1 may be absent").toBe(".real-listing h2");
-          continue;
-        }
+        await expect(page.locator(selector).first()).toBeAttached();
         const overlap = await page.locator(selector).first().evaluate((el) => {
           const r0 = el.getBoundingClientRect();
           window.scrollTo(0, Math.round(window.scrollY + r0.top - 120));
@@ -818,7 +815,7 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
         expect(overlap.hit, `${selector} at ${overlap.top} px, the first screen at ${overlap.fsTop} to ${overlap.fsBottom} px`).toBe(false);
         measured += 1;
       }
-      expect(measured).toBeGreaterThanOrEqual(4);
+      expect(measured).toBe(targets.length);
       expect(offOrigin).toEqual([]);
       await context.close();
     });

@@ -78,6 +78,10 @@ const NOT_WORLD_NUMBERS: { phrases: string[]; why: string; source: string; evide
   { phrases: ["of 100"], why: "the top of the Ghost Score (04:4.19)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["capped at 100"] },
   { phrases: ["90 or more"], why: "the checker's GHOST floor for a hard signal (02:8.2)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["`max(90, soft sum)`"] },
   { phrases: ["50 or more"], why: "the checker's LIKELY_GHOST threshold (02:8.3)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["when that sum is at least 50"] },
+  // Task 16.1 (04:24.3): the README's own words for the tool's needs and the CMS file name.
+  { phrases: ["Python 3.12"], why: "the Python version the command line needs", source: "README.md", evidence: ["Python 3.12"] },
+  { phrases: ["Version 2"], why: "the version of the CMS Deactivation File", source: "README.md", evidence: ["Version 2"] },
+  { phrases: ["NPPES_Deactivated_NPI_Report_110926_V2.zip"], why: "the example file name the CMS page gives", source: "README.md", evidence: ["NPPES_Deactivated_NPI_Report_110926_V2.zip"] },
 ];
 
 // Never shown on the page (its own "about" says so).

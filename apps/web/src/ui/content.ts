@@ -6,6 +6,7 @@ import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol
 import type { BuildPanelWords } from "./build-panel.js";
 import type { DotWords } from "./infodot.js";
 import type { PayoffWords } from "./payoff.js";
+import type { RealListingWords } from "./real-listing.js";
 
 export type Label = CheckResult["label"];
 
@@ -223,6 +224,9 @@ export interface SiteContent {
   readonly buildPanel: BuildPanelWords;
   // content/glossary.json (task 15.2): the Info_Button name template and each entry's term and tip.
   readonly dots: DotWords;
+  // real-listing.json (task 16.1, requirement 24). Optional for the tests that build a SiteContent
+  // by hand; the build loader requires it.
+  readonly realListing?: RealListingWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

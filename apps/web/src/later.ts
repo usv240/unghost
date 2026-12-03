@@ -46,13 +46,14 @@ import { payoffAnnouncement } from "./ui/payoff.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { placeDots } from "./ui/dot-places.js";
 import { renderLegend } from "./ui/legend.js";
+import { renderRealListing } from "./ui/real-listing.js";
 import { fillLater, placeLater } from "./ui/later-sections.js";
 import type { Handoff } from "./handoff.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states, report, guide, buildPanel, dots } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report, guide, buildPanel, dots, realListing } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states, labels: ui.labels };
 
 // The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
@@ -290,9 +291,19 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
   // Task 8.3 (04:19.1, 04:19.8): "How this was built", in its placeholder after the stitched strip,
   // from the static build-evidence.json and the repositoryUrl of build-info.json, both written at
   // build time. A file that cannot be read leaves the panel out; nothing is computed here.
+  // Task 16.1 (requirement 24): "Check a real listing", in its placeholder, with the repository URL
+  // of build-info.json as the Build_Panel gets it (04:19.13, 04:19.16).
+  const buildInfo = afterFirstPaint.then(() => getJson("build-info.json"));
+  const repositoryOf = (info: unknown): string | null =>
+    typeof (info as { repositoryUrl?: unknown }).repositoryUrl === "string" ? (info as { repositoryUrl: string }).repositoryUrl : null;
+  if (realListing) {
+    buildInfo.then(repositoryOf, () => null).then((repositoryUrl) => {
+      placeLater(document, "real-listing", renderRealListing(realListing, repositoryUrl, buildPanel.noRepository, document));
+    });
+  }
   afterFirstPaint.then(async () => {
-    const [evidence, info] = await Promise.all([getJson("build-evidence.json"), getJson("build-info.json")]);
-    const repositoryUrl = typeof (info as { repositoryUrl?: unknown }).repositoryUrl === "string" ? (info as { repositoryUrl: string }).repositoryUrl : null;
+    const [evidence, info] = await Promise.all([getJson("build-evidence.json"), buildInfo]);
+    const repositoryUrl = repositoryOf(info);
     const built = renderBuildPanel(evidence as BuildEvidence, buildPanel, repositoryUrl, ui.months, document);
     if (main.querySelector('[data-later="build-panel"]')) placeLater(document, "build-panel", built);
     else {

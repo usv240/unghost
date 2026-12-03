@@ -1,0 +1,15 @@
+{
+  "heading": "Check a real listing",
+  "why": "This page checks made-up listings only. A web page cannot ask the federal provider registry (NPPES) itself, because the registry does not accept requests from other websites, and the license of the taxonomy code set the check needs does not let this page ship it.",
+  "where": "So a real check runs on your own computer, with the same Python check this page runs.",
+  "privacy": "On your computer, the tool sends the NPI, or the name when the listing shows no NPI, to the federal registry, and nothing to Unghost.",
+  "steps": [
+    { "text": "Get the code and install it. You need uv and Python 3.12.", "code": "git clone {repositoryUrl}\ncd unghost\nuv sync" },
+    { "text": "Download the taxonomy classes to your computer.", "code": "uv run python scripts/nucc_classes.py" },
+    { "text": "Download the NPPES Monthly NPI Deactivation File, Version 2, from the CMS page, and keep the zip in the unghost folder.", "linkText": "Open the CMS download page", "linkUrl": "https://download.cms.gov/nppes/NPI_Files.html" },
+    { "text": "Write the listing as the directory shows it into listing.json, with the fields of the example above." },
+    { "text": "Run the check, with the name of the zip you downloaded.", "code": "uv run unghost check --listing listing.json --deactivation-file NPPES_Deactivated_NPI_Report_110926_V2.zip --out out/live" }
+  ],
+  "more": "Read every step in the README",
+  "moreUrl": "{repositoryUrl}#check-a-real-listing"
+}

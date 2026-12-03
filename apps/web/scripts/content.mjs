@@ -191,6 +191,50 @@ function loadBuildPanel(data) {
   return { ...Object.fromEntries(Object.keys(BUILD_PANEL_KEYS).map((k) => [k, data[k]])), repositoryPaths: [...paths] };
 }
 
+// real-listing.json (task 16.1, 04:24.1 to 04:24.4): the words of "Check a real listing". Every
+// text required non-empty; `{repositoryUrl}` only in a step's code and in `moreUrl`, which must end
+// with the README section's anchor; every link to an https URL; no 10-digit number (04:24.4).
+const REAL_KEYS = ["heading", "why", "where", "privacy", "steps", "more", "moreUrl"];
+const STEP_KEYS = ["text", "code", "linkText", "linkUrl"];
+
+function loadRealListing(data) {
+  const file = "content/haunted-directory/real-listing.json";
+  const problems = [];
+  const text = (path, v, allowUrl = false) => {
+    if (!nonEmpty(v)) { problems.push(`no entry for "${path}"`); return ""; }
+    const names = placeholderNames(v);
+    if (names.some((n) => !allowUrl || n !== "repositoryUrl")) problems.push(`"${path}" must hold ${allowUrl ? "no placeholder but {repositoryUrl}" : "no placeholder"}`);
+    if (/(?<!\d)\d{10}(?!\d)/.test(v)) problems.push(`"${path}" holds a 10-digit number (04:24.4)`);
+    return v;
+  };
+  for (const k of Object.keys(data)) if (!REAL_KEYS.includes(k)) problems.push(`"${k}" is not an entry of the section`);
+  const steps = Array.isArray(data.steps) ? data.steps.map((s, i) => {
+    for (const k of Object.keys(s ?? {})) if (!STEP_KEYS.includes(k)) problems.push(`"steps[${i}].${k}" is not a step field`);
+    const step = { text: text(`steps[${i}].text`, s?.text) };
+    if (s?.code !== undefined) step.code = text(`steps[${i}].code`, s.code, true);
+    if ((s?.linkText === undefined) !== (s?.linkUrl === undefined)) problems.push(`"steps[${i}]" needs both linkText and linkUrl, or neither`);
+    if (s?.linkText !== undefined) {
+      step.linkText = text(`steps[${i}].linkText`, s.linkText);
+      step.linkUrl = text(`steps[${i}].linkUrl`, s.linkUrl);
+      if (!/^https:\/\//.test(step.linkUrl)) problems.push(`"steps[${i}].linkUrl" must be an https URL`);
+    }
+    return step;
+  }) : [];
+  if (steps.length === 0) problems.push('"steps" must be a list of steps (04:24.3)');
+  const words = {
+    heading: text("heading", data.heading),
+    why: text("why", data.why),
+    where: text("where", data.where),
+    privacy: text("privacy", data.privacy),
+    steps,
+    more: text("more", data.more),
+    moreUrl: text("moreUrl", data.moreUrl, true),
+  };
+  if (words.moreUrl && words.moreUrl !== "{repositoryUrl}#check-a-real-listing") problems.push('"moreUrl" must be {repositoryUrl}#check-a-real-listing, the README section');
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return words;
+}
+
 // technical.json (task 3.5): the words of the Simple and Technical view, the TechnicalWords of
 // src/ui/content.ts. Every key required non-empty, no other key; no entry holds a placeholder.
 // The SafeTransport sentence must say the class is present in the wheel and never constructed on
@@ -535,6 +579,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const report = await loadReport(repoRoot, await readObject(contentDir, "report.json"));
   const guide = loadGuide(await readObject(contentDir, "guide.json"));
   const buildPanel = loadBuildPanel(await readObject(contentDir, "build-panel.json"));
+  const realListing = loadRealListing(await readObject(contentDir, "real-listing.json"));
   const s = (path) => {
     const v = pick(page, path);
     for (const name of PLACEHOLDERS[path] ?? []) {
@@ -599,6 +644,8 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
     report,
     guide,
     buildPanel,
+    // Task 16.1 (requirement 24).
+    realListing,
     // Design revision 11 (04:21.6): the Info_Button name template, and each entry's term and tip.
     dots: await loadDots(repoRoot),
     candidates: {
