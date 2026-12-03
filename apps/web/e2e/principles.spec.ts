@@ -74,12 +74,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   test(`every control the keyboard reaches is in view and not covered when it has focus (04:23.3, WCAG 2.4.11) at ${viewport.width} px`, async ({ browser }, testInfo) => {
     const { context, page, offOrigin } = await openPage(browser, testInfo, viewport);
     await checkTheDirectory(page, false);
+    // The signature fade has ended on every ghost card, so nothing is still moving.
+    for (const el of await page.locator(".card[data-fade]").all()) await expect(el).toHaveAttribute("data-fade", "done", { timeout: 10_000 });
     await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
     const problems: string[] = [];
     const seen = new Set<string>();
     for (let step = 0; step < 400; step++) {
       await page.keyboard.press("Tab");
-      const r = await page.evaluate(() => {
+      const look = () => page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
         if (!el || el === document.body) return null;
         const key = `${el.tagName}|${el.getAttribute("data-action") ?? el.getAttribute("data-infodot") ?? ""}|${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}|${Array.from(document.querySelectorAll("*")).indexOf(el)}`;
@@ -93,6 +95,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         const by = hits.find((hit) => hit !== null && hit !== el && !el.contains(hit));
         return { key, inView, onTop, label: key.split("|").slice(0, 3).join(" "), by: by ? `${by.tagName}.${by.className}` : "" };
       });
+      const r = await look();
       if (r === null) break;
       if (seen.has(r.key)) break;
       seen.add(r.key);

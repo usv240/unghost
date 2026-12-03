@@ -51,7 +51,7 @@ The web page only checks the six synthetic listings. To check a real listing fro
 
    The tool looks the provider up in the live NPPES NPI Registry API (https://npiregistry.cms.hhs.gov/api/?version=2.1), by NPI, or by name when the listing has no NPI, and never guesses an NPI from a name. The first run builds an index of the Deactivation File and says how long it took; later runs read the stored index.
 
-It prints a verdict: the Ghost Score from 0 to 100 and the label, then one line per reason, each with its status and the record it came from. Add `--json` for the whole result, with the SHA-256 of every stored reply. The replies, the result and the evidence lines are written under `out/live/`, which git ignores. Live mode and the offline demo cannot share an `--out` folder; the tool refuses a folder used by the other mode. In spec 02 task 8, one real listing checked this way, by NPI and again by name, took under 1 second with one NPPES request each (`docs/status.md`).
+It prints a verdict: the Ghost Score from 0 to 100 and the label, then one line per reason, each with its status and the record it came from. Add `--json` for the whole result, with the SHA-256 of every stored reply. The replies, the result and the evidence lines are written under `out/live/`, which git ignores. Live mode and the offline demo cannot share an `--out` folder; the tool refuses a folder used by the other mode. In the spec 02 task 9 rerun of the task 8 live check, one real listing checked this way, by NPI and again by name, took under 1 second with one NPPES request each (`docs/status.md`).
 
 ## Run the same check on the command line, offline
 
@@ -88,7 +88,8 @@ Records cannot see every ghost: an office that never answers can still match its
 
 ## How Kiro built this
 
-- Specs: `.kiro/specs/` holds three specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory), each with requirements, a design and a task list, every change recorded as a dated revision row. The page's "How this was built" section counts those rows.
+- Specs: `.kiro/specs/` holds three specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory), each with requirements, a design and a task list, every change recorded as a dated revision row. The page's "How this was built" section counts those rows. Spec 04's round 3 (requirements 21 to 23, task 15) added the "i" buttons, the "New here?" steps and a table of usability principles, each tied to the test that checks it.
+- Spec-driven compared with chat: spec 02 tasks 1 to 7 were first run in chat, not from the task list (commit 179f985, d997b00 before the history rewrite of `docs/history-rewrite.md`). The task hook never saw them, so they were committed by hand and have no evidence log line. Every later task ran from a task list, test first where a test can express it.
 - Hooks: `.kiro/hooks/` holds eight hooks: commit each finished task, log property-test failures, block commits with secrets or personal data, lint product copy, validate fixtures, re-derive the properties when requirements change, re-verify the call script, and the design inspector. `.kiro/README.md` says which have run.
 - Steering: `.kiro/steering/` holds ten files. Product, data rules, testing, AWS, copy and security load always; design system, API, legal and calling rules load when a matching file is open.
 - Custom agents: `.kiro/agents/` defines seven: verifier, scribe, haunter, auditor, juror, prosecutor and defender. `.kiro/README.md` records which have run so far.

@@ -2,7 +2,7 @@
 // task 15.1, design revision 11). Validates: 04:21.2, 04:21.3, 04:21.4, 04:21.6.
 //
 // The model, per button: open, opened by a click, a pointer resting on it, a 400 ms timer
-// pending; and the focused button. The actions are dispatched on one jsdom document, bound once
+// pending; and the focused button. A focus move closes every popover but the focused one's. The actions are dispatched on one jsdom document, bound once
 // for the whole test (a new JSDOM window per run is never freed), with the words object and the
 // timers swapped in for each run.
 import fc from "fast-check";
@@ -123,11 +123,11 @@ describe("P4.16", () => {
 
           const openAny = () => model.some((m) => m.open);
           const close = (m: Model) => { m.open = false; m.byClick = false; m.timer = false; };
-          const blurModel = () => {
-            if (focused === null) return;
-            const m = model[focused]!;
-            if (!m.hover) close(m);
-            focused = null;
+          // 04:21.4 (task 15.5): focus moving to any element closes every popover but that
+          // element's own, so an open popover never covers the focused control.
+          const focusMoves = (to: number | null) => {
+            model.forEach((m, k) => { if (k !== to) close(m); });
+            focused = to;
           };
 
           for (const a of actions.map(fold)) {
@@ -158,14 +158,14 @@ describe("P4.16", () => {
                 break;
               case "focus":
                 if (focused === a.i) break;
-                blurModel();
-                focused = a.i;
+                focusMoves(a.i);
                 model[a.i]!.open = true;
                 model[a.i]!.timer = false;
                 buttons[a.i]!.focus();
                 break;
               case "blur":
-                blurModel();
+                if (focused === null && doc.activeElement === outside) break;
+                focusMoves(null);
                 outside.focus();
                 break;
               case "click": {
@@ -201,7 +201,15 @@ describe("P4.16", () => {
           doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         },
       ),
-      fcParams,
+      {
+        ...fcParams,
+        // Shrunk counterexamples kept for good (testing.md): a removed button counted as open, and a
+        // pending hover open that a focus move left running.
+        examples: [
+          [[{ term: "a", tip: "a" }], [2, [{ type: "enter", i: 0 }]]],
+          [[{ term: "a", tip: "a" }, { term: "a", tip: "a" }], [2, [{ type: "enter", i: 1 }, { type: "focus", i: 0 }, { type: "advance" }]]],
+        ],
+      },
     );
   }, 60_000);
 });

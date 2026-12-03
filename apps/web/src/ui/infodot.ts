@@ -10,8 +10,9 @@
 //   - focus opens it; a click or tap (Enter and Space too) opens it, and a second one closes a
 //     popover a click opened;
 //   - Escape closes every popover and leaves focus where it is; a pointer press outside a wrap
-//     closes its popover; losing focus closes it unless a pointer rests on it; the pointer
-//     leaving closes it unless it has focus or a click opened it.
+//     closes its popover; focus moving to any element closes every other popover; focus leaving
+//     the page closes it unless a pointer rests on it; the pointer leaving closes it unless it
+//     has focus or a click opened it.
 // An open popover holds its tip as text and sits below its button, shifted to keep 8 px inside
 // the viewport. This file holds no visitor text: the words come from content/glossary.json.
 import { fill } from "./content.js";
@@ -121,7 +122,13 @@ export function bindInfoDots(doc: Document, words: DotWords, timers: DotTimers):
     d.button.setAttribute("aria-expanded", "false");
     d.wrap.removeAttribute("data-open");
   };
-  const all = (): Dot[] => [...open.keys()].map((b) => dotOf(b)).filter((d): d is Dot => d !== null);
+  // The open popovers. A button the page has since removed (a card drawn again) is forgotten, so
+  // it never counts as open.
+  const all = (): Dot[] => {
+    for (const b of [...open.keys()]) if (!b.isConnected) open.delete(b);
+    for (const b of [...hovered]) if (!b.isConnected) hovered.delete(b);
+    return [...open.keys()].map((b) => dotOf(b)).filter((d): d is Dot => d !== null);
+  };
 
   const listeners: [string, (e: Event) => void][] = [
     ["pointerover", (e) => {
@@ -129,7 +136,7 @@ export function bindInfoDots(doc: Document, words: DotWords, timers: DotTimers):
       if (!d || hovered.has(d.button)) return;
       hovered.add(d.button);
       if (open.has(d.button) || pending.has(d.button)) return;
-      if (open.size > 0) show(d, false);
+      if (all().length > 0) show(d, false);
       else pending.set(d.button, timers.set(() => { pending.delete(d.button); show(d, false); }, OPEN_DELAY_MS));
     }],
     ["pointerout", (e) => {
@@ -141,12 +148,16 @@ export function bindInfoDots(doc: Document, words: DotWords, timers: DotTimers):
       if (doc.activeElement !== d.button && !open.get(d.button)?.byClick) hide(d);
     }],
     ["focusin", (e) => {
+      // Focus moving anywhere closes every other popover, so none covers the focused control
+      // (04:21.4, WCAG 2.4.11).
+      for (const o of all()) if (o.button !== e.target) hide(o);
+      for (const b of [...pending.keys()]) { const o = dotOf(b); if (o && b !== e.target) cancel(o); }
       const d = dotOf(e.target);
       if (d && e.target === d.button) show(d, false);
     }],
     ["focusout", (e) => {
       const d = dotOf(e.target);
-      if (d && e.target === d.button && !hovered.has(d.button)) hide(d);
+      if (d && e.target === d.button && (e as FocusEvent).relatedTarget === null && !hovered.has(d.button)) hide(d);
     }],
     ["click", (e) => {
       const d = dotOf(e.target);

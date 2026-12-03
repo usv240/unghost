@@ -208,3 +208,6 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T07:27:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.2` | Task 15.2 done: The words |
 | 2026-12-03T07:27:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.3` | Task 15.3 done: The Info_Button and its places |
 | 2026-12-03T07:27:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.4` | Task 15.4 done: The Newcomer_Strip |
+| 2026-12-03T07:43:04Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 8, 04:21.4 changed in task 15.5 (a focus move closes every other popover), checked by the spec-change hook against design revision 11: 0 added, 0 removed, 1 changed (04:21.4 under P4.16), and P4.16 follows it under the advance approval of Dec 3, 2026. |
+| 2026-12-03T07:45:21Z | pbt-failure | `P4.16 P4.16 > P4.16 / Validates: 04:21.2, 04:21.3, 04:21.4, 04:21.6 / an Info_Button opens and closes by the toggletip rules, and its text is only text (ci p...` | P4.16 failed at 65f3838+dirty with counterexample Counterexample: [[{"term":"a","tip":"a"},{"term":"a","tip":"a"}]; issue https://github.com/usv240/unghost/issues/11. |
+| 2026-12-03T07:53:53Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.5` | Task 15.5 done: Principles, captures, budgets and baselines |
