@@ -11,6 +11,7 @@ Generated from `requirements.md` (revision 3) and `design.md` (revision 2), both
 | 3 | Dec 2, 2026 | Task 13 (design review round 2, for requirements revision 7 and design revision 10) and task 14 (rules compliance in the root README) added, both needed for Dec 4; their traceability rows and waves added. Tasks 1 to 12 unchanged | Approved in advance by the user, Dec 2, 2026, on the four conditions of requirements revision 7 |
 | 4 | Dec 3, 2026 | Task 16 (design review round 3, for requirements revision 9 and design revision 12) added: 16.0 to 16.6 needed for Dec 4, 16.7 to 16.11 after Dec 4 if time runs out; their traceability rows and the cut line. The prompt called it task 15; task 15 was already the Info_Button run's, which wrote no tasks revision row, so this is task 16 in tasks revision 4. Tasks 1 to 15 unchanged | Approved in advance by the user, Dec 3, 2026, on the six conditions of requirements revision 9 |
 | 5 | Dec 3, 2026 | From the user's decision of Dec 3, 2026 (decision 0004, requirements revision 10, design revision 13): subtask 16.12 splits the page at the first screen, and is done before 16.3, 16.5, 16.1, 16.6, 16.7, 16.8, 16.10 and 16.11, in that order, each measured after it ships. Its traceability row added. Tasks 1 to 15 and the shipped subtasks of 16 unchanged | Approved by the user, Dec 3, 2026 (decision 0004) |
+| 6 | Dec 3, 2026 | Task 18 (the icon and the console check, for requirements revision 12 and design revision 15) added, with its traceability rows. Tasks 1 to 17 unchanged | Asked for by the user, Dec 3, 2026 |
 
 ## How to work through it
 
@@ -1287,6 +1288,12 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Runs, one worker: tsc; `cards.test.ts` and `first-screen.test.ts`, 47 of 47; the spec 04 properties at the ci profile, 52 of 52; the build; `parity.spec.ts`, `copy-source.spec.ts`, `a11y.spec.ts` (390, 768 and 1440 px in both themes), `visual.spec.ts` and `states.spec.ts`, 66 of 66. No baseline changed: the card snapshots are taken with the reason panels closed.
       - Bytes: the first screen is unchanged; the sentence is in `later.js` only.
 
+- [ ] 18. The icon and a clean console
+  - From the user's fix asked for in Kiro CLI, Dec 3, 2026: the live page logged a 404 for `/favicon.ico`. Requirements revision 12, design revision 15. Conditions: the byte budgets kept, no request beyond the page's own built files. Test first, a green ci run and a complete pages run on the last commit complete the task.
+  - [ ] 18.1 An inline icon in every page's head, and a test for zero console errors
+    - `faviconLink` in `scripts/landing.mjs`: a ghost in the light `--ink` on the light `--ground` of `tokens.css`, square, as a `data:image/svg+xml` URI, in the head of `index.html` and `later.html`. `img-src 'self' data:` in the policy. Tests first: `smoke.test.ts` (the icon in each page, the policy), `e2e/console.spec.ts` (04:15.8), run in `ci.yml` and before the deploy in `pages.yml`.
+    - _Requirements: 04:13.1, 04:13.6, 04:15.8_
+
 ## Traceability
 
 Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to the subtasks that build and test it. Retired criteria (04:8.4, 04:13.4, 04:17.3, 04:18.1, 04:18.2) are excluded.
@@ -1349,6 +1356,7 @@ Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to 
 | 04:12.7 | 2.1, 2.3 |
 | 04:13.1, 04:13.2 | 2.1 |
 | 04:13.3, 04:13.5 | 2.3 |
+| 04:13.1, 04:13.6 (revision 12) | 18.1 |
 | 04:14.1 | 9.2, 9.3 |
 | 04:14.2, 04:14.5, 04:14.10 | 6.2, 6.3, 9.2, 9.3 |
 | 04:14.3, 04:14.4 | 2.9, 9.1 |
@@ -1360,6 +1368,7 @@ Every active criterion of requirements revision 4, and P4.1 to P4.13, mapped to 
 | 04:15.4 | 2.1, 2.12 |
 | 04:15.5 | 2.12, 9.3 |
 | 04:15.6, 04:15.7 | 3.3, 3.4 |
+| 04:15.8 (revision 12) | 18.1 |
 | 04:16.1, 04:16.6 | 1.4, 10.3, 10.4 |
 | 04:16.2, 04:16.3, 04:16.4, 04:16.7, 04:16.10 | 10.3, 10.4 |
 | 04:16.5 | 1.3, 10.3, 10.4 |
