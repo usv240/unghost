@@ -48,6 +48,7 @@ import { placeDots } from "./ui/dot-places.js";
 import { renderDemoNote } from "./ui/demo-note.js";
 import { renderLegend } from "./ui/legend.js";
 import { renderRealListing } from "./ui/real-listing.js";
+import { renderNpiBox } from "./live/npi-box.js";
 import { renderClose } from "./ui/close.js";
 import { fillLater, placeLater } from "./ui/later-sections.js";
 import type { Handoff } from "./handoff.js";
@@ -55,7 +56,7 @@ import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states, report, guide, buildPanel, dots, realListing } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report, guide, buildPanel, dots, realListing, realNpi } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states, labels: ui.labels };
 
 // The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
@@ -300,11 +301,16 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
   const buildInfo = afterFirstPaint.then(() => getJson("build-info.json"));
   const repositoryOf = (info: unknown): string | null =>
     typeof (info as { repositoryUrl?: unknown }).repositoryUrl === "string" ? (info as { repositoryUrl: string }).repositoryUrl : null;
-  if (realListing) {
-    buildInfo.then(repositoryOf, () => null).then((repositoryUrl) => {
-      placeLater(document, "real-listing", renderRealListing(realListing, repositoryUrl, buildPanel.noRepository, document));
-    });
-  }
+  // Spec 08 (08:6.5): the NPI forwarder URL of build-info.json; with none, no "Check a real NPI" box.
+  const forwarderOf = (info: unknown): string | null =>
+    typeof (info as { npiForwarderUrl?: unknown }).npiForwarderUrl === "string" ? (info as { npiForwarderUrl: string }).npiForwarderUrl : null;
+  const realPlaced: Promise<HTMLElement | null> = realListing
+    ? buildInfo.then(repositoryOf, () => null).then((repositoryUrl) => {
+      const real = renderRealListing(realListing, repositoryUrl, buildPanel.noRepository, document);
+      placeLater(document, "real-listing", real);
+      return real;
+    })
+    : Promise.resolve(null);
   // Task 16.10 (04:25.1): the close, after main, with the same repository URL.
   const closeWords = page.close;
   if (closeWords) {
@@ -418,6 +424,30 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
     // and the directory share (task 15.5) when there is none.
     if (main!.querySelector('[data-later="paste"]')) placeLater(document, "paste", pasteEl);
     else (section.parentElement?.classList.contains("top-row") ? section.parentElement : section).after(pasteEl);
+
+    // Spec 08 (08:6.5 to 08:6.7): "Check a real NPI", inside "Check a real listing", before its
+    // steps. It sends a request only on press, only to the forwarder, and draws its result with
+    // the card every check of the page uses.
+    if (realNpi) {
+      void Promise.all([realPlaced, buildInfo.then(forwarderOf, () => null)]).then(([real, url]) => {
+        if (!real || !url) return;
+        const box = renderNpiBox({
+          words: realNpi,
+          url,
+          doc: document,
+          fetchImpl: (input, init) => fetch(input, init),
+          engineReady: () => state.engine === "ready" && client !== null,
+          runLive: (npi, reply, listing) =>
+            client === null
+              ? Promise.resolve({ type: "checkError", id: "live", exitCode: null, errorClass: "EngineNotReady" } as CheckOutcome)
+              : client.checkLive(npi, reply, listing),
+          drawCard: (result, listing) => renderCard("live", result, listing, ui, replayHashes, document, state.view),
+        });
+        const steps = real.querySelector("ol.real-steps");
+        if (steps) steps.before(box);
+        else real.append(box);
+      });
+    }
 
     const first = initialState(
       listings.map((l) => l.entry.id),

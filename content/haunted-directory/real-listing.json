@@ -1,7 +1,7 @@
 {
   "heading": "Check a real listing",
-  "why": "This page checks made-up listings only. A web page cannot ask the federal provider registry (NPPES) itself, because the registry does not accept requests from other websites, and the license of the taxonomy code set the check needs does not let this page ship it.",
-  "where": "So a real check runs on your own computer, with the same Python check this page runs.",
+  "why": "The directory above holds made-up listings only. A web page cannot ask the federal provider registry (NPPES) itself, because the registry does not accept requests from other websites, so the box below asks it through one small Unghost server function. The license of the taxonomy code set the check needs does not let this page ship it, so the box cannot check the specialty.",
+  "where": "The full check, specialty and Deactivation File included, runs on your own computer, with the same Python check this page runs.",
   "privacy": "On your computer, the tool sends the NPI, or the name when the listing shows no NPI, to the federal registry, and nothing to Unghost.",
   "steps": [
     { "text": "Get the code and install it. You need uv and Python 3.12.", "code": "git clone {repositoryUrl}\ncd unghost\nuv sync" },

@@ -2,6 +2,7 @@
 // content/haunted-directory/ (04:2.11, 04:7.6, 04:7.11) and the build defines it for main.ts.
 // Types only: this file holds no visitor-facing text. A template holds its placeholders in
 // braces, for example "{score}".
+import type { NpiBoxWords } from "../live/npi-box.js";
 import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
 import type { PasteKey } from "../paste/reader.js";
 import type { BuildPanelWords } from "./build-panel.js";
@@ -254,6 +255,8 @@ export interface SiteContent {
   // real-listing.json (task 16.1, requirement 24). Optional for the tests that build a SiteContent
   // by hand; the build loader requires it.
   readonly realListing?: RealListingWords;
+  // Spec 08 (08:6.5): the words of "Check a real NPI".
+  readonly realNpi?: NpiBoxWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

@@ -43,7 +43,9 @@ export interface CheckResult {
 // Main thread to worker.
 export type ToWorker =
   | { type: "init" }
-  | { type: "check"; id: string; listing: unknown; deactivation: boolean };
+  | { type: "check"; id: string; listing: unknown; deactivation: boolean }
+  // Spec 08 (08:6.7): a live check of one NPI from the reply the NPI forwarder returned.
+  | { type: "checkLive"; id: "live"; npi: string; reply: string; listing: Readonly<Record<string, string>> };
 
 // The steps the worker names in a "failed" message. Codes, not sentences: the page takes the
 // words for each from content/.

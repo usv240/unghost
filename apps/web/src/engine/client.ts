@@ -64,6 +64,13 @@ export class EngineClient {
     return this.check("pasted", { ...listing, npi: String(npi) }, true);
   }
 
+  // Spec 08 (08:6.7): a live check of one NPI from the forwarded NPPES reply, queued like any check.
+  checkLive(npi: string, reply: string, listing: Readonly<Record<string, string>>): Promise<CheckOutcome> {
+    const run = this.queue.then(() => this.runMessage({ type: "checkLive", id: "live", npi, reply, listing }));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
   // True while a check is running in the worker.
   get busy(): boolean {
     return this.pending !== null;
@@ -74,12 +81,17 @@ export class EngineClient {
   }
 
   private runOne(id: string, listing: unknown, deactivation: boolean): Promise<CheckOutcome> {
+    return this.runMessage({ type: "check", id, listing, deactivation });
+  }
+
+  private runMessage(message: Extract<ToWorker, { type: "check" | "checkLive" }>): Promise<CheckOutcome> {
+    const id = message.id;
     if (this.workerError) {
       return Promise.resolve({ type: "checkError", id, exitCode: null, errorClass: this.workerError });
     }
     return new Promise<CheckOutcome>((resolve) => {
       this.pending = { id, resolve };
-      this.post({ type: "check", id, listing, deactivation });
+      this.post(message);
     });
   }
 

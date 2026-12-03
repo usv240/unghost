@@ -53,6 +53,16 @@ const CSP_DIRECTIVES = [
 
 const H1_MAX_CHARS = 32; // 04:9.1
 
+// An https Lambda function URL with no path, query or credentials, or null when none is set.
+export function forwarderUrlOf(value) {
+  if (value === undefined || value === null) return null;
+  const u = new URL(value);
+  if (u.protocol !== "https:" || !u.hostname.endsWith(".lambda-url.us-east-1.on.aws") || u.pathname !== "/" || u.search || u.username || u.password) {
+    throw new Error(`build.config.json: "npiForwarderUrl" must be an https Lambda function URL with no path, not ${value}`);
+  }
+  return u.href;
+}
+
 // Task 2.10: every page string from content/haunted-directory/, checked by the loader, which
 // fails the build on a missing entry (04:2.11, 04:7.6).
 async function readSiteContent() {
@@ -295,6 +305,13 @@ async function main() {
   const { page } = site;
   const landing = await loadLanding(repoRoot);
   const buildConfig = JSON.parse(await readFile(join(webRoot, "build.config.json"), "utf8"));
+  // Spec 08 (08:6.6, decision 0005): the NPI forwarder, the one origin besides the page's own that
+  // the page may connect to, only from the "Check a real NPI" box. With no URL, the box is not
+  // drawn and connect-src stays 'self'.
+  const npiForwarderUrl = forwarderUrlOf(buildConfig.npiForwarderUrl);
+  if (npiForwarderUrl !== null) {
+    CSP_DIRECTIVES[CSP_DIRECTIVES.indexOf("connect-src 'self'")] = `connect-src 'self' ${new URL(npiForwarderUrl).origin}`;
+  }
   const lock = await readEngineLock();
   const commit = git(["rev-parse", "HEAD"]);
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`git rev-parse HEAD gave "${commit}", not a 40-character commit`);
@@ -416,6 +433,7 @@ async function main() {
     fontSha256: lock.font.sha256,
     fontLicenceSha256: lock.font.oflSha256,
     repositoryUrl: buildConfig.repositoryUrl ?? null,
+    npiForwarderUrl,
     enginePayloadBudgetBytes: buildConfig.enginePayloadBudgetBytes,
     firstScreenBytes: null,
     enginePayloadBytes: null,

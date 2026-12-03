@@ -8,13 +8,16 @@ const indexPath = fileURLToPath(new URL("../dist/index.html", import.meta.url));
 const laterPath = fileURLToPath(new URL("../dist/later.html", import.meta.url));
 const tokensPath = fileURLToPath(new URL("../src/styles/tokens.css", import.meta.url));
 const pagePath = fileURLToPath(new URL("../../../content/haunted-directory/page.json", import.meta.url));
+const configPath = fileURLToPath(new URL("../build.config.json", import.meta.url));
+// Spec 08 (decision 0005, 08:6.6): with an NPI forwarder URL, connect-src also names its origin.
+const forwarder = (JSON.parse(readFileSync(configPath, "utf8")) as { npiForwarderUrl?: string }).npiForwarderUrl;
 
 // The policy of design.md, "Content Security Policy and meta headers", in order.
 const DESIGN_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self'",
-  "connect-src 'self'",
+  forwarder ? `connect-src 'self' ${new URL(forwarder).origin}` : "connect-src 'self'",
   "img-src 'self' data:",
   "style-src 'self'",
   "font-src 'self'",

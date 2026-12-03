@@ -33,7 +33,7 @@
         },
         "Policies": [
           {
-            "PolicyName": "write-own-logs-only",
+            "PolicyName": "write-own-logs-and-traces",
             "PolicyDocument": {
               "Version": "2012-10-17",
               "Statement": [
@@ -42,6 +42,12 @@
                   "Effect": "Allow",
                   "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
                   "Resource": { "Fn::Sub": "${LogGroup.Arn}" }
+                },
+                {
+                  "Sid": "SendTracesXRayTakesNoResource",
+                  "Effect": "Allow",
+                  "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"],
+                  "Resource": "*"
                 }
               ]
             }
@@ -67,6 +73,7 @@
         "MemorySize": 128,
         "Timeout": 10,
         "ReservedConcurrentExecutions": 2,
+        "Tracing": "Active",
         "Role": { "Fn::GetAtt": ["FunctionRole", "Arn"] },
         "LoggingConfig": { "LogGroup": { "Ref": "LogGroup" } },
         "Tags": {

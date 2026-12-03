@@ -1,6 +1,7 @@
 {
   "repositoryUrl": "https://github.com/usv240/unghost",
   "pagesUrl": "https://usv240.github.io/unghost/",
+  "npiForwarderUrl": "https://suapjngyddrtnaudoqmhf4onyu0mrekb.lambda-url.us-east-1.on.aws/",
   "enginePayloadBudgetBytes": 15000000,
   "enginePayloadDecision": null
 }

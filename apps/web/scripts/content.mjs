@@ -236,6 +236,29 @@ function loadRealListing(data) {
   return words;
 }
 
+// real-npi.json (spec 08, 08:6.5 to 08:6.7): the words of "Check a real NPI". Every key required
+// non-empty, no other key; only "limited" holds a placeholder, {seconds}; no 10-digit number.
+const REAL_NPI_KEYS = ["heading", "intro", "privacy", "npiLabel", "nameLabel", "addressLabel", "phoneLabel", "button", "invalid",
+  "needEngine", "asking", "checking", "limited", "upstream", "unreachable", "checkFailed", "done", "limits"];
+
+function loadRealNpi(data) {
+  const file = "content/haunted-directory/real-npi.json";
+  const problems = [];
+  for (const k of Object.keys(data)) if (!REAL_NPI_KEYS.includes(k)) problems.push(`"${k}" is not an entry of the box`);
+  const words = {};
+  for (const k of REAL_NPI_KEYS) {
+    const v = data[k];
+    if (!nonEmpty(v)) { problems.push(`no entry for "${k}"`); continue; }
+    const names = placeholderNames(v);
+    const allowed = k === "limited" ? ["seconds"] : [];
+    if (names.some((n) => !allowed.includes(n)) || (k === "limited" && !names.includes("seconds"))) problems.push(`"${k}" holds the wrong placeholders`);
+    if (/(?<!\d)\d{10}(?!\d)/.test(v)) problems.push(`"${k}" holds a 10-digit number`);
+    words[k] = v;
+  }
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return words;
+}
+
 // technical.json (task 3.5): the words of the Simple and Technical view, the TechnicalWords of
 // src/ui/content.ts. Every key required non-empty, no other key; no entry holds a placeholder.
 // The SafeTransport sentence must say the class is present in the wheel and never constructed on
@@ -583,6 +606,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const guide = loadGuide(await readObject(contentDir, "guide.json"));
   const buildPanel = loadBuildPanel(await readObject(contentDir, "build-panel.json"));
   const realListing = loadRealListing(await readObject(contentDir, "real-listing.json"));
+  const realNpi = loadRealNpi(await readObject(contentDir, "real-npi.json"));
   if (!nonEmpty((await readObject(contentDir, "stitched.json")).kinds?.synthetic)) throw new Error('content/haunted-directory/stitched.json: no entry for "kinds.synthetic"');
   const s = (path) => {
     const v = pick(page, path);
@@ -663,6 +687,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
     buildPanel,
     // Task 16.1 (requirement 24).
     realListing,
+    realNpi,
     // Design revision 11 (04:21.6): the Info_Button name template, and each entry's term and tip.
     dots: await loadDots(repoRoot),
     candidates: {

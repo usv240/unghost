@@ -28,13 +28,19 @@ def test_one_function_one_role_one_log_group():
     assert fn["CodeUri"] == "../../services/npi-forwarder"
 
 
-def test_the_role_writes_its_own_logs_and_nothing_else():
-    """08:6.3, 08:6.4 | Only logs:CreateLogStream and logs:PutLogEvents, on the function's own log group."""
+def test_the_role_writes_its_own_logs_and_traces_and_nothing_else():
+    """08:6.3, 08:6.4 | Logs on the function's own log group only; X-Ray trace writes, which take no resource ARN (aws.md: X-Ray on)."""
     role = of_type("AWS::IAM::Role")[0]["Properties"]
     assert "ManagedPolicyArns" not in role
     actions = sorted({a for s in statements() for a in (s["Action"] if isinstance(s["Action"], list) else [s["Action"]])})
-    assert actions == ["logs:CreateLogStream", "logs:PutLogEvents"]
-    assert all(s["Effect"] == "Allow" and s["Resource"] == {"Fn::Sub": "${LogGroup.Arn}"} for s in statements())
+    assert actions == ["logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTelemetryRecords", "xray:PutTraceSegments"]
+    for s in statements():
+        assert s["Effect"] == "Allow"
+        if any(a.startswith("logs:") for a in s["Action"]):
+            assert s["Resource"] == {"Fn::Sub": "${LogGroup.Arn}"}
+        else:
+            assert set(s["Action"]) == {"xray:PutTraceSegments", "xray:PutTelemetryRecords"} and s["Resource"] == "*"
+    assert of_type("AWS::Serverless::Function")[0]["Properties"]["Tracing"] == "Active"
     trust = role["AssumeRolePolicyDocument"]["Statement"][0]
     assert trust["Principal"] == {"Service": "lambda.amazonaws.com"} and "aws:SourceAccount" in json.dumps(trust["Condition"])
 

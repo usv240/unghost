@@ -1025,3 +1025,58 @@ main:not([data-view="technical"]) [data-technical-only] {
     transform: none;
   }
 }
+/* ---------------------------------------------------------------- check a real NPI (spec 08) */
+
+/* 08:6.5: the box sits in "Check a real listing", before its steps, as a step in surface tone (a
+   tone step, not a box line: design-system.md, "Layout"). Fields as the paste form's rows. */
+.real-npi {
+  margin: 24px 0 32px;
+  padding: 24px;
+  background: var(--surface);
+}
+
+.real-npi h3 {
+  margin: 0 0 8px;
+}
+
+.real-npi > p {
+  margin: 0 0 12px;
+}
+
+.real-npi-privacy {
+  font-weight: 600;
+}
+
+.real-npi .npi-field {
+  margin: 0 0 16px;
+}
+
+.real-npi .npi-field label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.real-npi .npi-field input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.real-npi [data-field="npi-status"]:empty {
+  display: none;
+}
+
+.real-npi-limits {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.real-npi-card:empty {
+  display: none;
+}

@@ -4,6 +4,7 @@
 // Everything it loads comes from its own origin; it posts codes and data, never sentences.
 // Validates: 04:1.1, 04:1.2, 04:1.3, 04:1.4, 04:1.5, 04:1.6, 04:1.9, 04:1.10, 04:1.11, 04:17.5, 04:17.6.
 import { MEMFS, buildArgv, listingPath, type ArgvEntry, type DemoEntry } from "./argv";
+import { liveRun } from "./live";
 import type { CheckResult, FailedStep, FromWorker, ToWorker } from "./protocol";
 
 // Written by scripts/build.mjs from engine-lock.json and the built unghost wheel.
@@ -94,14 +95,19 @@ def _unghost_engine_gate(replay_dir, expected_json):
             return name
     return None
 
-def _unghost_engine_check(argv, out, listing):
+def _unghost_engine_check(argv, out, listing, replies_json=None):
     from unghost.cli.main import main
     stdout, stderr = io.StringIO(), io.StringIO()
     saved = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = stdout, stderr
     code, error_class = None, None
     try:
-        code = main(list(argv))
+        if replies_json is None:
+            code = main(list(argv))
+        else:
+            from unghost.check.replay import ReplayTransport
+            replies = {url: reply.encode("utf-8") for url, reply in json.loads(replies_json)}
+            code = main(list(argv), transport=ReplayTransport(replies))
     except BaseException as exc:
         error_class = type(exc).__name__
     finally:
@@ -374,6 +380,48 @@ async function runCheck(id: string, listing: unknown, deactivation: boolean): Pr
   return { type: "result", id, result, evidenceLines: parsed.evidence };
 }
 
+// Spec 08 (08:6.7): a live check from the reply the NPI forwarder returned. main runs with no
+// --replay, so it is a live run, and its transport answers only the lookup URL of this NPI with
+// the reply's exact text (P8.13).
+async function runLiveCheck(npi: string, reply: string, listing: Readonly<Record<string, string>>): Promise<FromWorker> {
+  const id = "live";
+  const checkError = (exitCode: number | null, errorClass: string | null): FromWorker => ({ type: "checkError", id, exitCode, errorClass });
+  let ready: Engine;
+  try {
+    if (!engine) return checkError(null, "EngineNotReady");
+    ready = await engine;
+  } catch {
+    return checkError(null, "EngineNotReady");
+  }
+  checkCount += 1;
+  const out = `${MEMFS.outRoot}/live-${checkCount}`;
+  const listingFile = `${MEMFS.listingDir}/live-listing.json`;
+  const plan = liveRun(npi, reply, listing, out, listingFile);
+  const { pyodide } = ready;
+  const run = pyodide.globals.get("_unghost_engine_check");
+  const pyArgv = pyodide.toPy(plan.argv);
+  let raw: string;
+  try {
+    pyodide.FS.mkdirTree(out);
+    pyodide.FS.writeFile(listingFile, JSON.stringify(plan.listing));
+    raw = String(run(pyArgv, out, listingFile, JSON.stringify(plan.replies)));
+  } catch (error) {
+    return checkError(null, error instanceof Error ? error.name : "Error");
+  } finally {
+    pyArgv.destroy();
+    run.destroy();
+  }
+  const parsed = JSON.parse(raw) as { code: number | null; errorClass: string | null; stdout: string; evidence: string[] };
+  if (parsed.errorClass !== null || parsed.code !== 0) return checkError(parsed.code, parsed.errorClass);
+  try {
+    const result = JSON.parse(parsed.stdout.trim()) as CheckResult;
+    if (!result || typeof result !== "object" || Array.isArray(result)) return checkError(0, "ResultNotJson");
+    return { type: "result", id, result, evidenceLines: parsed.evidence };
+  } catch {
+    return checkError(0, "ResultNotJson");
+  }
+}
+
 // One check at a time, in the order the messages arrive.
 let queue: Promise<void> = Promise.resolve();
 
@@ -381,6 +429,11 @@ function isToWorker(data: unknown): data is ToWorker {
   if (!data || typeof data !== "object") return false;
   const m = data as Record<string, unknown>;
   if (m.type === "init") return true;
+  if (m.type === "checkLive") {
+    const l = m.listing;
+    return m.id === "live" && typeof m.npi === "string" && typeof m.reply === "string" && !!l && typeof l === "object" && !Array.isArray(l)
+      && Object.values(l as Record<string, unknown>).every((v) => typeof v === "string");
+  }
   return m.type === "check" && typeof m.id === "string" && typeof m.deactivation === "boolean";
 }
 
@@ -392,6 +445,7 @@ scope.addEventListener("message", (event) => {
     return;
   }
   queue = queue.then(async () => {
-    scope.postMessage(await runCheck(data.id, data.listing, data.deactivation));
+    if (data.type === "checkLive") scope.postMessage(await runLiveCheck(data.npi, data.reply, data.listing));
+    else scope.postMessage(await runCheck(data.id, data.listing, data.deactivation));
   });
 });

@@ -55,13 +55,14 @@ How to work through it:
     - _Properties: P8.8, P8.9, P8.10, P8.11_
   - [x] 5.2 Implement `services/npi-forwarder/handler.py` and `infra/npi-forwarder/template.json`
     - _Requirements: 08:6.1 to 08:6.4_
-  - [ ] 5.3 Write the property tests P8.12 and P8.13
+  - [x] 5.3 Write the property tests P8.12 and P8.13
     - `properties/08-full-kiro-toolbox/npi-box.test.ts`, `live-check.test.ts`.
     - _Requirements: 08:6.6, 08:6.7_
     - _Properties: P8.12, P8.13_
-  - [ ] 5.4 Implement the box, the worker's live message and the build changes (CSP, `build-info.json`, content)
+  - [x] 5.4 Implement the box, the worker's live message and the build changes (CSP, `build-info.json`, content)
+    - The box takes the NPI and, optionally, the name, address and phone as shown; only the NPI is sent. `e2e/real-npi.spec.ts` runs the flow in Chromium with the forwarder mocked by a route answering the synthetic reply for 3000000059: passed locally (45 s), axe found nothing in the box. Because the page holds neither the NUCC code set nor the Deactivation File, `specialty_mismatch` is not checked, so a live check's best label here is UNKNOWN; the box says so in its words. The red phase of 5.3 logged five P8.12 and P8.13 lines (issues #17 to #21), expected: the stubs threw inside `fc.assert`.
     - _Requirements: 08:6.5, 08:6.6, 08:6.7_
-  - [ ] 5.5 Deploy the function, test it once with an NPI found in the public NPPES API at run time (written to no file), put the URL in the README and the build config
+  - [-] 5.5 Deploy the function, test it once with an NPI found in the public NPPES API at run time (written to no file), put the URL in the README and the build config
     - `docs/agent-runs/npi-forwarder-2026-12-03.md` records the deploy and the test without the NPI.
     - _Requirements: 08:6.8, 08:6.9_
 
