@@ -68,11 +68,12 @@ How to work through it:
     - ci run 47160479963 (commit eae5a07) failed in `test/build-output.test.ts`: the build-info key list did not have `npiForwarderUrl`. Fixed in this commit. ci run 47156407715 (commit e5c805a, no web change) failed on a 1-pixel difference in `stitched-1440-dark.png`; the next commit, 5cdc3b4, passed the same spec unchanged (run 47156910963), so it is recorded as a rendering flake, not changed.
     - _Requirements: 08:6.8, 08:6.9_
 
-- [ ] 6. A second Kiro surface
-  - [ ] 6.1 Run one cloud session on the public repository with the README's "Judges: try it" job, or record the exact message; try Crew
+- [x] 6. A second Kiro surface
+  - [x] 6.1 Run one cloud session on the public repository with the README's "Judges: try it" job, or record the exact message; try Crew
     - `docs/agent-runs/cloud-2026-12-03.md`.
     - _Requirements: 08:5.1, 08:5.2_
-  - [ ] 6.2 Fix what the cloud session finds, or record why not
+  - [x] 6.2 Fix what the cloud session finds, or record why not
+    - Nothing to fix: the session never reached the README. Connecting GitHub at https://app.kiro.dev/settings/general is on the "Needs confirmation" list; with it, the same command reruns the job.
     - _Requirements: 08:5.1_
 
 - [ ] 7. Hooks, steering, specs and properties used to the full

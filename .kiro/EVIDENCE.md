@@ -277,3 +277,7 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T17:20:50Z | surface | `docs/agent-runs/npi-forwarder-2026-12-03.md` | NPI forwarder deployed as stack unghost-npi-forwarder; one live NPI found at run time returned byte for byte with the CORS header NPPES lacks; 5 log lines, counts only; AWS Security Analyzer power: 1 FAIL kept with reason, tracing fixed. |
 | 2026-12-03T17:20:52Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#5` | Task 5 done: Check a real NPI |
 | 2026-12-03T17:20:52Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#5.5` | Task 5.5 done: Deploy the function, test it once with an NPI found in the public NPPES API at run time (written to no file), put the URL in the README and the build config |
+| 2026-12-03T17:22:31Z | surface | `docs/agent-runs/cloud-2026-12-03.md` | Kiro cloud session ran (kiro-cli chat --cloud), but --repo needs a connected source provider and the sandbox proxy refused github.com and github.io with 403, so the README job could not run there; Crew is not installed. |
+| 2026-12-03T17:22:32Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#6` | Task 6 done: A second Kiro surface |
+| 2026-12-03T17:22:32Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#6.1` | Task 6.1 done: Run one cloud session on the public repository with the README's "Judges: try it" job, or record the exact message; try Crew |
+| 2026-12-03T17:22:32Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#6.2` | Task 6.2 done: Fix what the cloud session finds, or record why not |
