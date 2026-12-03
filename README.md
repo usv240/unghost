@@ -73,6 +73,7 @@ uv run unghost check --listing fixtures/check-demo/listings/unknown-two-candidat
 ```
 
 Add `--json` to any command to print the whole result as JSON. Each command writes its stored replies and results under its own `out/demo/` folder, which git ignores. A CI test checks on every push that the web page and these commands give the same result, byte for byte.
+
 ## What the output means
 
 The first line is the Ghost Score, from 0 to 100, and the label. The lines after it are the reasons, one per check, each with its status: fired, clear, not checked or not applicable. A fired reason adds points or, for the serious ones, makes the listing a ghost on its own.
@@ -96,7 +97,8 @@ Records cannot see every ghost: an office that never answers can still match its
 - MCP settings: `.kiro/settings/mcp.json` enables the AWS MCP server, Playwright and Context7, and lists the project's own server and two GitHub servers, disabled.
 - Property-based tests: `properties/` holds the Hypothesis (Python) and fast-check (TypeScript) tests, each named by its property id, such as P4.14, with the criteria it validates. They are written before the code they test.
 - `.kiro/EVIDENCE.md`: the Kiro evidence log, append-only and written only by hooks through `scripts/kiro/evidence.py`. The web page shows its count of property-test failures and its last ten lines.
-- The last stretch, spec 04 tasks 7, 11.1, 13, 14 and 15 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
+- The last stretch, spec 04 tasks 7, 11.1, 13, 14 and 15 and task 16 parts 16.0, 16.2, 16.4 and 16.9 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. The other parts of task 16 are open in its task list. IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
+
 ## Where things are
 
 - Specs, with requirements, design and tasks for each slice: `.kiro/specs/`.
@@ -150,6 +152,7 @@ Versions are the locked ones in `uv.lock` and `apps/web/package-lock.json`, exce
 
 - CMS Machine-Readable URL Public Use File, the NPPES NPI Registry API and the NPPES Monthly NPI Deactivation File: public data published by the Centers for Medicare & Medicaid Services. `fixtures/puf/` holds small samples of the public use file with their source URL and SHA-256. The web page and the offline demo use synthetic stand-ins in the same formats, and no real NPI ships in the page.
 - Health Care Provider Taxonomy code set: copyright American Medical Association on behalf of the NUCC. Not endorsed by the AMA or the NUCC. The code set is not included in this repository or the web page; `python scripts/nucc_classes.py` downloads it from the NUCC for the command-line tool. The demo uses synthetic `SYN` codes in its place.
+
 ## License
 
 Apache-2.0, see `LICENSE`. The license covers this repository's code and documents, not the third-party data above.
