@@ -85,8 +85,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         const key = `${el.tagName}|${el.getAttribute("data-action") ?? el.getAttribute("data-infodot") ?? ""}|${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}|${Array.from(document.querySelectorAll("*")).indexOf(el)}`;
         const box = el.getBoundingClientRect();
         const inView = box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth;
-        const points = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]].map(([x, y]) => [box.left + box.width * x!, box.top + box.height * y!] as const)
-          .filter(([x, y]) => x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight);
+        // Points of the part of the box inside the viewport: 2.4.11 asks that it is not entirely hidden.
+        const v = { left: Math.max(box.left, 0), top: Math.max(box.top, 0), right: Math.min(box.right, window.innerWidth - 1), bottom: Math.min(box.bottom, window.innerHeight - 1) };
+        const points = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]].map(([x, y]) => [v.left + (v.right - v.left) * x!, v.top + (v.bottom - v.top) * y!] as const);
         const onTop = points.some(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit !== null && (hit === el || el.contains(hit)); });
         return { key, inView, onTop, label: key.split("|").slice(0, 3).join(" ") };
       });

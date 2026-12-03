@@ -86,6 +86,8 @@ describe("P4.16", () => {
         fc.integer({ min: 1, max: 3 }).chain((n) => fc.tuple(fc.constant(n), fc.array(actionArb(n), { maxLength: 30 }))),
         (entries, [nWanted, actions]) => {
           const n = Math.min(nWanted, entries.length);
+          // Actions name buttons 0 to nWanted - 1; with fewer entries they fold onto the ones that exist.
+          const fold = (a: Action): Action => ("i" in a ? { ...a, i: a.i % n } : a);
           // A fresh page for this run, on the one bound document.
           doc.body.replaceChildren();
           pending = [];
@@ -128,7 +130,7 @@ describe("P4.16", () => {
             focused = null;
           };
 
-          for (const a of actions) {
+          for (const a of actions.map(fold)) {
             switch (a.type) {
               case "enter": {
                 const m = model[a.i]!;

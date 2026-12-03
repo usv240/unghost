@@ -336,6 +336,8 @@ const INFODOT_IDS = ["ghost-network", "npi", "nppes", "in-network"];
 // the four terms of 04:9.8, then the synthetic sentence, the citation, the primary action, the
 // stitched heading and its synthetic badges.
 export const BUILD_INFO_IDS = [...INFODOT_IDS, "synthetic-data", "secret-shopper", "check-directory", "stitched", "synthetic-stand-in"];
+// The build-time ids placed after a term in running text, at its first appearance.
+const TEXT_INFO_IDS = [...INFODOT_IDS, "synthetic-data", "secret-shopper"];
 const STITCHED_IDS = [
   ["deactivation-file", "synthetic"],
   ["registry-api", "synthetic"],
@@ -375,8 +377,17 @@ function loadFirstScreen(data) {
     numbers,
     citation: text("citation", data.citation),
     citationLink: text("citationLink", data.citationLink),
+    // Design revision 11 (04:22.1): the "New here?" strip, a heading, three steps and two buttons.
+    newcomer: {
+      heading: text("newcomer.heading", data.newcomer?.heading),
+      steps: Array.isArray(data.newcomer?.steps) ? data.newcomer.steps.map((s, i) => text(`newcomer.steps[${i}]`, s)) : [],
+      close: text("newcomer.close", data.newcomer?.close),
+      show: text("newcomer.show", data.newcomer?.show),
+    },
   };
-  const known = ["statement", "synthetic", "numbers", "citation", "citationLink"];
+  if (words.newcomer.steps.length !== 3) problems.push('"newcomer.steps" must hold exactly three steps (04:22.1)');
+  for (const [i, s] of words.newcomer.steps.entries()) if (s && s.split(/\s+/).filter(Boolean).length >= 30) problems.push(`"newcomer.steps[${i}]" must be under 30 words`);
+  const known = ["statement", "synthetic", "numbers", "citation", "citationLink", "newcomer"];
   for (const k of Object.keys(data)) if (!known.includes(k)) problems.push(`"${k}" is not a first screen entry`);
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
   return words;
@@ -438,12 +449,31 @@ function loadGlossary(data) {
     if (byId.has(e?.id)) problems.push(`duplicate id "${e.id}"`);
     byId.set(e?.id, e);
   }
-  for (const id of INFODOT_IDS) if (!byId.has(id)) problems.push(`no entry "${id}" for the InfoDot of 04:9.8`);
+  for (const id of BUILD_INFO_IDS) if (!byId.has(id)) problems.push(`no entry "${id}" for the Info_Button of 04:21.1`);
+  // Design revision 11 (04:21.7): one or two sentences under 30 words, and the name template.
+  for (const e of entries) {
+    const tip = e?.tip;
+    if (!nonEmpty(tip)) { problems.push(`entry ${e?.id} has no tip`); continue; }
+    if (tip.split(/\s+/).filter(Boolean).length >= 30) problems.push(`entry ${e.id}: the tip must be under 30 words`);
+    if (tip.split(/(?<=[.?!])\s+/).filter((s) => s.trim() !== "").length > 2) problems.push(`entry ${e.id}: the tip must be one or two sentences`);
+  }
+  if (typeof data?.button !== "string" || !data.button.includes("{term}")) problems.push('"button" must be the name template, holding {term}');
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
-  return INFODOT_IDS.map((id) => {
-    const e = byId.get(id);
-    return { id, term: e.term, plain: e.plain, why: e.why };
-  });
+  return {
+    // The words main.js needs to name every Info_Button and fill its popover: term and tip only.
+    // A build-time id needs no term in main.js: landing.mjs names its button.
+    dots: { button: data.button, entries: Object.fromEntries(entries.map((e) => [e.id, BUILD_INFO_IDS.includes(e.id) ? { tip: e.tip } : { term: e.term, tip: e.tip }])) },
+    // The build-time places: the terms whose first appearance in a text gets a button, and the
+    // fixed places of the first screen and the stitched strip.
+    textTerms: TEXT_INFO_IDS.map((id) => ({ id, term: byId.get(id).term })),
+    terms: Object.fromEntries(BUILD_INFO_IDS.map((id) => [id, byId.get(id).term])),
+  };
+}
+
+// The glossary words for main.js, the same entries the landing loader checks.
+export async function loadDots(repoRoot) {
+  const glossary = JSON.parse(await readFile(join(repoRoot, "content", "glossary.json"), "utf8"));
+  return loadGlossary(glossary).dots;
 }
 
 // The URL row of the Senate Finance source record, the link of 04:9.5.
@@ -465,6 +495,7 @@ export async function loadLanding(repoRoot, contentDir = join(repoRoot, "content
     firstScreen: loadFirstScreen(await readObject(contentDir, "first-screen.json")),
     stitched: loadStitched(await readObject(contentDir, "stitched.json")),
     infoDots: loadGlossary(glossary),
+    glossaryButton: glossary.button,
     citationUrl: await senateSourceUrl(repoRoot),
   };
 }
@@ -545,6 +576,8 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
     report,
     guide,
     buildPanel,
+    // Design revision 11 (04:21.6): the Info_Button name template, and each entry's term and tip.
+    dots: await loadDots(repoRoot),
     candidates: {
       prompt: s("candidates.prompt"),
       pick: s("candidates.pick"),

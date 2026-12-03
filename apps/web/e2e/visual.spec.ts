@@ -695,7 +695,7 @@ test.describe("design review fixes (design revision 9)", () => {
 // from each row's lowest bottom to the next row's highest top.
 async function sectionGaps(page: Page): Promise<{ gaps: number[]; rows: string[] }> {
   return page.evaluate(() => {
-    const els = [...document.querySelectorAll("main > .first-screen, main > .directory, main > .paste, main > .stitched, main > .build-panel")]
+    const els = [...document.querySelectorAll("main .first-screen, main .directory, main > .paste, main > .stitched, main > .build-panel")]
       .filter((e) => e.getClientRects().length > 0)
       .map((e) => ({ name: e.className.split(" ")[0]!, r: e.getBoundingClientRect() }))
       .sort((a, b) => a.r.top - b.r.top);

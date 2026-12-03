@@ -205,3 +205,6 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T06:11:42Z | pbt-failure | `P4.17 P4.17 > P4.17 / Validates: 04:22.2, 04:22.3, 04:22.4, 04:12.6 / the strip's closed state is the only session value, and it follows the visitor (dev pro...` | P4.17 failed at 100acd3+dirty with counterexample Counterexample: ["",{"read":false,"write":false},[]; issue https://github.com/usv240/unghost/issues/9. |
 | 2026-12-03T06:11:45Z | pbt-failure | `P4.17 P4.17 > P4.17 / Validates: 04:22.4 / no storage at all reads as open and writing does nothing` | P4.17 failed at 100acd3+dirty with counterexample NotImplemented; issue https://github.com/usv240/unghost/issues/10. |
 | 2026-12-03T06:15:14Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.1` | Task 15.1 done: Write the failing tests |
+| 2026-12-03T07:27:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.2` | Task 15.2 done: The words |
+| 2026-12-03T07:27:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.3` | Task 15.3 done: The Info_Button and its places |
+| 2026-12-03T07:27:43Z | task | `.kiro/specs/04-haunted-directory/tasks.md#15.4` | Task 15.4 done: The Newcomer_Strip |

@@ -15,5 +15,15 @@
     }
   ],
   "citation": "Senate Finance Committee, secret shopper study of 12 Medicare Advantage plans in 6 states, 120 calls, released at the committee hearing of May 3, 2023 (S.Hrg. 118-574)",
-  "citationLink": "Read the committee's release"
+  "citationLink": "Read the committee's release",
+  "newcomer": {
+    "heading": "New here?",
+    "steps": [
+      "It checks six made-up listings against federal records.",
+      "Press Check the directory.",
+      "Read the label on each card. Tap an i for any word."
+    ],
+    "close": "Close these steps",
+    "show": "Show the three steps"
+  }
 }

@@ -1,9 +1,11 @@
 {
-  "about": "The glossary of the Unghost pages (copy.md, design-system.md \"InfoDot\"). One id, one explanation, everywhere. An InfoDot shows plain, then why.",
+  "about": "The glossary of the Unghost pages (copy.md, design-system.md \"InfoDot\"). One id, one explanation, everywhere. An Info_Button shows the entry's tip, its shortest form; plain, why and technical are the longer forms.",
+  "button": "About {term}",
   "entries": [
     {
       "id": "ghost-network",
       "term": "ghost network",
+      "tip": "A directory whose listings look open but lead nowhere: the office is gone, the number is dead, or the plan is not taken.",
       "plain": "A ghost network is an insurer's directory with listings that look available but are not: the office is gone, the number does not work, or the provider does not take the plan.",
       "why": "Every wrong listing is a call that leads nowhere for someone trying to start care.",
       "technical": "The phrase the Senate Finance Committee used at its hearing on provider directory accuracy (S.Hrg. 118-574) for directories whose listings are inaccurate or cannot be reached.",
@@ -15,6 +17,7 @@
     {
       "id": "npi",
       "term": "NPI",
+      "tip": "The 10-digit number each health care provider gets from the federal government.",
       "plain": "The National Provider Identifier (NPI) is the 10-digit number the federal government gives each health care provider.",
       "why": "One number follows a provider across every office and insurer, so it is how a directory listing and the public records can be matched.",
       "technical": "Issued and published by CMS through NPPES. An NPI is exactly 10 digits, kept as text, and this page never guesses one from a name.",
@@ -27,6 +30,7 @@
     {
       "id": "nppes",
       "term": "NPPES",
+      "tip": "The federal provider registry, where each NPI and its details are kept.",
       "plain": "The National Plan and Provider Enumeration System (NPPES) is the federal provider registry, where each NPI and the provider's registered details are kept.",
       "why": "It is the public record a directory listing can be checked against, and it says when an NPI was deactivated.",
       "technical": "CMS publishes it as monthly and weekly files, a monthly NPI Deactivation File, and the NPI Registry API, version 2.1.",
@@ -39,12 +43,245 @@
     {
       "id": "in-network",
       "term": "in-network",
+      "tip": "The provider has a contract with your plan, so you pay the plan's rates.",
       "plain": "A provider is in-network when they have a contract with your insurance plan to treat its members at agreed rates.",
       "why": "A directory tells you who is in-network, so a wrong listing can send you to a provider who does not take your plan.",
       "technical": "Federal law requires plans and issuers to verify and update provider directory information at least once every 90 days (42 U.S.C. 300gg-115(a)(2)(A)).",
       "sources": [
         { "label": "HealthCare.gov glossary, network", "url": "https://www.healthcare.gov/glossary/network/" },
         { "label": "The verified row for 42 U.S.C. 300gg-115(a)(2)(A)", "path": ".kiro/steering/legal.md" }
+      ]
+    },
+    {
+      "id": "synthetic-data",
+      "term": "synthetic demonstration data",
+      "tip": "Made-up listings and records in the real formats, so no real office is named.",
+      "plain": "Synthetic demonstration data is invented data in the same formats as the real sources.",
+      "why": "It lets the page show the check working without showing anything about a real provider or office.",
+      "technical": "Every synthetic NPI starts with 3, which NPPES never issues, and every name and street contains the word Synthetic.",
+      "sources": [
+        { "label": "The synthetic data rules", "path": ".kiro/steering/testing.md" },
+        { "label": "The demo set", "path": "fixtures/check-demo/demo-synthetic.json" }
+      ]
+    },
+    {
+      "id": "secret-shopper",
+      "term": "secret shopper study",
+      "tip": "Committee staff called listed offices as patients would, and wrote down what happened.",
+      "plain": "In a secret shopper study, staff call listings as an ordinary caller would and record each outcome.",
+      "why": "It measures what a person looking for care actually meets, not what the directory claims.",
+      "technical": "Senate Finance Committee staff made 120 calls to listings in 12 Medicare Advantage plans in 6 states; the study was released at the hearing of May 3, 2023 (S.Hrg. 118-574).",
+      "sources": [
+        { "label": "Verified record of the Senate Finance Committee secret shopper study", "path": "docs/sources/senate-finance-2023-secret-shopper.md" }
+      ]
+    },
+    {
+      "id": "check-directory",
+      "term": "Check the directory",
+      "tip": "Runs the real check on the six listings below, inside this page. Nothing is sent anywhere.",
+      "plain": "The page's one main action: it checks the six demo listings against the recorded public records.",
+      "why": "Nothing is checked until you ask, so you see each verdict arrive.",
+      "technical": "The ghost check runs in Pyodide in a Web Worker, in replay mode, on the recorded synthetic replies.",
+      "sources": [
+        { "label": "Spec 04 requirements", "path": ".kiro/specs/04-haunted-directory/requirements.md" }
+      ]
+    },
+    {
+      "id": "stitched",
+      "term": "What is stitched together",
+      "tip": "The sources and technology this check combines, and which ones this page stands in for.",
+      "plain": "This section lists the four parts the check is built from.",
+      "why": "It shows what is real on this page and what is a synthetic stand-in.",
+      "technical": "The NPPES Deactivation File, the NPPES NPI Registry API, taxonomy classes and Pyodide.",
+      "sources": [
+        { "label": "Spec 04 requirements", "path": ".kiro/specs/04-haunted-directory/requirements.md" }
+      ]
+    },
+    {
+      "id": "synthetic-stand-in",
+      "term": "Synthetic stand-in",
+      "tip": "A made-up file in the real source's format, so no real office appears here.",
+      "plain": "A synthetic stand-in is an invented file in the real source's format.",
+      "why": "The page can then run the real check without any real provider data.",
+      "technical": "The synthetic Deactivation File, the recorded synthetic registry replies and the SYN taxonomy codes under fixtures/check-demo/.",
+      "sources": [
+        { "label": "The demo set", "path": "fixtures/check-demo/demo-synthetic.json" }
+      ]
+    },
+    {
+      "id": "demo-directory",
+      "term": "The demo directory",
+      "tip": "Six made-up listings drawn like an insurer's directory.",
+      "plain": "The demo directory shows six synthetic listings as directory cards.",
+      "why": "Each card shows one kind of result the check can give.",
+      "technical": "The six listings of fixtures/check-demo/listings/, in the demo manifest's order.",
+      "sources": [
+        { "label": "The demo manifest", "path": "fixtures/check-demo/demo-synthetic.json" }
+      ]
+    },
+    {
+      "id": "technical-view",
+      "term": "Technical details",
+      "tip": "Shows the raw values the checker returned. The verdicts stay the same.",
+      "plain": "The Technical view adds the raw values of each result to the page.",
+      "why": "A reader who wants the method can see it, and the plain view stays short.",
+      "technical": "The signal, status and source values, the source_record_ref keys and the versions of each result.",
+      "sources": [
+        { "label": "Spec 04 requirements", "path": ".kiro/specs/04-haunted-directory/requirements.md" }
+      ]
+    },
+    {
+      "id": "label-ghost",
+      "term": "Ghost",
+      "tip": "The records show this listing is wrong, for example its NPI was switched off.",
+      "plain": "Ghost means the public records show the listing is wrong.",
+      "why": "One serious sign is enough, because the record itself contradicts the listing.",
+      "technical": "The label GHOST: a hard signal fired (npi_deactivated, no_such_provider or specialty_mismatch).",
+      "sources": [
+        { "label": "Spec 02 design", "path": ".kiro/specs/02-ghost-check/design.md" }
+      ]
+    },
+    {
+      "id": "label-likely-ghost",
+      "term": "Likely ghost",
+      "tip": "Smaller signs add up to 50 points or more, such as a different address or an old listing.",
+      "plain": "Likely ghost means several smaller signs point the same way.",
+      "why": "No one sign proves it, but together they are worth a call before you rely on the listing.",
+      "technical": "The label LIKELY_GHOST: no hard signal fired, and the soft signal points sum to 50 points or more.",
+      "sources": [
+        { "label": "Spec 02 design", "path": ".kiro/specs/02-ghost-check/design.md" }
+      ]
+    },
+    {
+      "id": "label-records-match",
+      "term": "Records match",
+      "tip": "Every record check agrees. Records cannot show that the office answers, so call first.",
+      "plain": "Records match means every record check agrees with the listing.",
+      "why": "Records alone cannot show that the office answers or takes new patients.",
+      "technical": "The label RECORDS_MATCH, never VERIFIED: a records-only result is not a call outcome.",
+      "sources": [
+        { "label": "Decision 0003", "path": "docs/decisions/0003-records-match-is-not-verified.md" }
+      ]
+    },
+    {
+      "id": "label-unknown",
+      "term": "Unknown",
+      "tip": "The records could not settle this listing, and Unghost will not guess.",
+      "plain": "Unknown means the records could not settle the listing.",
+      "why": "Unghost never guesses an NPI from a name.",
+      "technical": "The label UNKNOWN, for example when the name search returns more than one candidate.",
+      "sources": [
+        { "label": "Spec 02 design", "path": ".kiro/specs/02-ghost-check/design.md" }
+      ]
+    },
+    {
+      "id": "ghost-score",
+      "term": "Ghost Score",
+      "tip": "Points from 0 to 100 for the signs the records show.",
+      "plain": "The Ghost Score adds up the points of every sign the check found.",
+      "why": "It says how strongly the records point at a wrong listing.",
+      "technical": "The score, from 0 to 100, sums the fired signals' points; a hard signal sets the label GHOST.",
+      "sources": [
+        { "label": "Spec 02 design", "path": ".kiro/specs/02-ghost-check/design.md" }
+      ]
+    },
+    {
+      "id": "deactivated",
+      "term": "Deactivated",
+      "tip": "The federal registry switched this NPI off on this date, and the directory still lists it.",
+      "plain": "A deactivated NPI is one the federal registry has switched off.",
+      "why": "A listing with a deactivated NPI cannot be the provider it claims to be.",
+      "technical": "The date comes from the NPPES Monthly NPI Deactivation File row the reason cites.",
+      "sources": [
+        { "label": "Verified record of the NPPES files and API", "path": "docs/sources/nppes-verified.md" }
+      ]
+    },
+    {
+      "id": "reasons-found",
+      "term": "reasons found",
+      "tip": "Each reason is one check against a public record that found a sign of a wrong listing.",
+      "plain": "A reason is one check of the listing against one public record.",
+      "why": "Each reason names the record it came from, so you can check it yourself.",
+      "technical": "The count of reasons with status fired.",
+      "sources": [
+        { "label": "Spec 02 requirements", "path": ".kiro/specs/02-ghost-check/requirements.md" }
+      ]
+    },
+    {
+      "id": "sha256",
+      "term": "SHA-256",
+      "tip": "A fingerprint of the exact file this reason read. Change one byte and it changes.",
+      "plain": "SHA-256 is a code computed from the exact bytes of a file.",
+      "why": "It lets anyone check that a reason was based on exactly this file.",
+      "technical": "The SHA-256 of the stored bytes in each source_record_ref.",
+      "sources": [
+        { "label": "The data rules", "path": ".kiro/steering/data-rules.md" }
+      ]
+    },
+    {
+      "id": "candidates",
+      "term": "candidates, pick or skip",
+      "tip": "Two registry records match this name. Pick the NPI you mean, or skip it.",
+      "plain": "Candidates are the registry records that match a name search.",
+      "why": "Unghost never guesses an NPI from a name, so it asks.",
+      "technical": "resolution.candidates of an ambiguous result.",
+      "sources": [
+        { "label": "The product rules", "path": ".kiro/steering/product.md" }
+      ]
+    },
+    {
+      "id": "at-least",
+      "term": "At least",
+      "tip": "Records alone cannot see every ghost, so the true number can only be higher.",
+      "plain": "At least means the count is a lower bound.",
+      "why": "Only a call can show some ghosts, so a count from records alone can only grow.",
+      "technical": "A records-only ghost count is a lower bound (product.md, data-rules.md).",
+      "sources": [
+        { "label": "The data rules", "path": ".kiro/steering/data-rules.md" }
+      ]
+    },
+    {
+      "id": "report",
+      "term": "Copy the report for this listing",
+      "tip": "Copies a plain text report for your insurer or state regulator, marked here as a sample.",
+      "plain": "The report is a short plain text summary of the listing and its reasons.",
+      "why": "It saves writing the complaint yourself.",
+      "technical": "Built in the browser by the Report_Builder and sent nowhere.",
+      "sources": [
+        { "label": "Spec 04 requirements", "path": ".kiro/specs/04-haunted-directory/requirements.md" }
+      ]
+    },
+    {
+      "id": "paste",
+      "term": "Check a listing of your own",
+      "tip": "Paste one listing in the JSON form below. This demo checks synthetic listings only, and each synthetic NPI starts with 3.",
+      "plain": "The paste box checks one listing you type or paste.",
+      "why": "You can try the check on a listing you write.",
+      "technical": "The listing form of the ghost check, validated by the Paste_Reader before any check.",
+      "sources": [
+        { "label": "Spec 04 requirements", "path": ".kiro/specs/04-haunted-directory/requirements.md" }
+      ]
+    },
+    {
+      "id": "how-built",
+      "term": "How this was built",
+      "tip": "Counts and lines read from the project's own records when this page was built.",
+      "plain": "This section shows how the page was built, from the repository's own files.",
+      "why": "The build story is a record you can check, not a claim.",
+      "technical": "Counted at build time from the Kiro evidence log and the spec revision tables.",
+      "sources": [
+        { "label": "The Kiro evidence log", "path": ".kiro/EVIDENCE.md" }
+      ]
+    },
+    {
+      "id": "evidence-log",
+      "term": "Kiro evidence log",
+      "tip": "The project's append-only log of each task, spec change and test failure.",
+      "plain": "The Kiro evidence log is the project's record of how it was built.",
+      "why": "Each line is dated and never edited, so the history can be trusted.",
+      "technical": ".kiro/EVIDENCE.md, written only through scripts/kiro/evidence.py.",
+      "sources": [
+        { "label": "The Kiro evidence log", "path": ".kiro/EVIDENCE.md" }
       ]
     }
   ]

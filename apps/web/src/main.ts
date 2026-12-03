@@ -42,11 +42,13 @@ import { createFadeQueue } from "./ui/fade.js";
 import { payoffAnnouncement } from "./ui/payoff.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { bindInfoDots } from "./ui/infodot.js";
+import { placeDots } from "./ui/dot-places.js";
+import { bindNewcomer, type SessionStore } from "./state/newcomer.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states, report, guide, buildPanel } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report, guide, buildPanel, dots } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states, labels: ui.labels };
 
 // The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
@@ -122,6 +124,15 @@ async function loadDemo(): Promise<{ listings: DemoListing[]; replayHashes: Repl
   };
 }
 
+// The strip's session store. A browser that refuses storage gives none.
+function sessionStore(): SessionStore | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 // The two stored choices. A browser that refuses storage gives none.
 function prefsStorage(): Storage | null {
   try {
@@ -187,10 +198,17 @@ function start(clock: Clock): void {
     button.setAttribute("data-action", "check-directory");
     button.textContent = page.checkDirectory;
   }
-  bindInfoDots(main, document, {
+  // Task 15.3 (requirement 21): every Info_Button of the page, the build-time ones and those drawn
+  // later, is bound once on the document, and placeDots puts the run-time ones in their places
+  // after every change under main (it skips a place that holds its button already).
+  bindInfoDots(document, dots, {
     set: (run, ms) => window.setTimeout(run, ms),
     clear: (handle) => window.clearTimeout(handle),
   });
+  new MutationObserver(() => placeDots(main, document, dots)).observe(main, { childList: true, subtree: true });
+  // Task 15.4 (requirement 22): the "New here?" strip, closed again if this session closed it.
+  const newcomer = main.querySelector<HTMLElement>("[data-newcomer]");
+  if (newcomer) bindNewcomer(newcomer, sessionStore());
 
   const status = document.createElement("p");
   status.className = "progress";
@@ -207,6 +225,9 @@ function start(clock: Clock): void {
   const payoffHeadline = document.createElement("p");
   payoffHeadline.className = "payoff-headline";
   payoffHeadline.setAttribute("data-field", "payoff-headline");
+  // Task 15.3: the headline's words in their own span, so its Info_Button stays when they change.
+  const payoffText = document.createElement("span");
+  payoffHeadline.append(payoffText);
   const payoffSplit = document.createElement("p");
   payoffSplit.className = "payoff-split";
   payoffSplit.setAttribute("data-field", "payoff-split");
@@ -354,7 +375,8 @@ function start(clock: Clock): void {
       },
       true,
     );
-    section.after(pasteEl);
+    // Below the row the first screen and the directory share (task 15.5).
+    (section.parentElement?.classList.contains("top-row") ? section.parentElement : section).after(pasteEl);
 
     const first = initialState(
       listings.map((l) => l.entry.id),
@@ -598,7 +620,7 @@ function start(clock: Clock): void {
       if (status.textContent !== v.status) status.textContent = v.status;
       if (v.payoff !== null) {
         const split = v.payoff.parts.join(" ");
-        if (payoffHeadline.textContent !== v.payoff.headline) payoffHeadline.textContent = v.payoff.headline;
+        if (payoffText.textContent !== v.payoff.headline) payoffText.textContent = v.payoff.headline;
         if (payoffSplit.textContent !== split) payoffSplit.textContent = split;
         payoffEl.hidden = false;
         status.hidden = true;

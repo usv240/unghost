@@ -4,6 +4,7 @@
 // braces, for example "{score}".
 import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
 import type { BuildPanelWords } from "./build-panel.js";
+import type { DotWords } from "./infodot.js";
 import type { PayoffWords } from "./payoff.js";
 
 export type Label = CheckResult["label"];
@@ -210,6 +211,8 @@ export interface SiteContent {
   readonly guide: GuideWords;
   // build-panel.json (task 8.3).
   readonly buildPanel: BuildPanelWords;
+  // content/glossary.json (task 15.2): the Info_Button name template and each entry's term and tip.
+  readonly dots: DotWords;
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

@@ -8,18 +8,52 @@ export const NEWCOMER_CLOSED = "closed";
 export type SessionStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // Whether the strip is closed for this session.
-export function readNewcomer(_storage: Pick<Storage, "getItem"> | null): boolean {
-  throw new Error("NotImplemented");
+export function readNewcomer(storage: Pick<Storage, "getItem"> | null): boolean {
+  try {
+    return storage?.getItem(NEWCOMER_KEY) === NEWCOMER_CLOSED;
+  } catch {
+    return false;
+  }
 }
 
 // Remembers the strip's state for this session.
-export function writeNewcomer(_storage: Pick<Storage, "setItem" | "removeItem"> | null, _closed: boolean): void {
-  throw new Error("NotImplemented");
+export function writeNewcomer(storage: Pick<Storage, "setItem" | "removeItem"> | null, closed: boolean): void {
+  try {
+    if (closed) storage?.setItem(NEWCOMER_KEY, NEWCOMER_CLOSED);
+    else storage?.removeItem(NEWCOMER_KEY);
+  } catch {
+    // Blocked or full: the choice lasts for this page only.
+  }
+}
+
+// Closed: data-closed on the section (the stylesheet hides the steps and the close button with
+// visibility, so the box keeps its size, 04:22.5), the close button out of the accessibility
+// tree, the show button shown.
+function draw(section: HTMLElement, closed: boolean): { close: HTMLElement | null; show: HTMLElement | null } {
+  const close = section.querySelector<HTMLElement>('[data-action="newcomer-close"]');
+  const show = section.querySelector<HTMLElement>('[data-action="newcomer-show"]');
+  section.toggleAttribute("data-closed", closed);
+  if (close) {
+    if (closed) close.setAttribute("aria-hidden", "true");
+    else close.removeAttribute("aria-hidden");
+  }
+  if (show) show.hidden = !closed;
+  return { close, show };
 }
 
 // Binds the strip's two buttons: closing hides the steps and moves focus to "Show the three
 // steps", showing does the reverse, and each remembers the state. The strip starts closed when the
 // stored value says so.
-export function bindNewcomer(_section: HTMLElement, _storage: SessionStore | null): void {
-  throw new Error("NotImplemented");
+export function bindNewcomer(section: HTMLElement, storage: SessionStore | null): void {
+  const { close, show } = draw(section, readNewcomer(storage));
+  close?.addEventListener("click", () => {
+    draw(section, true);
+    writeNewcomer(storage, true);
+    show?.focus();
+  });
+  show?.addEventListener("click", () => {
+    draw(section, false);
+    writeNewcomer(storage, false);
+    close?.focus();
+  });
 }

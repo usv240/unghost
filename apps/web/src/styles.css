@@ -305,7 +305,8 @@ textarea {
   margin-top: 64px;
 }
 
-main > section > :last-child {
+main > section > :last-child,
+.top-row > section > :last-child {
   margin-bottom: 0;
 }
 
@@ -333,9 +334,6 @@ main > section > :last-child {
 @media (min-width: 1200px) {
   main {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    column-gap: 56px;
-    align-items: start;
     max-width: 1376px;
   }
 
@@ -343,14 +341,23 @@ main > section > :last-child {
     grid-column: 1 / -1;
   }
 
-  main > .first-screen {
-    grid-column: 1;
-    grid-row: 2;
+  /* Task 15.5: the first screen and the directory share their own grid, so the sticky first
+     screen stops at the end of the directory and never covers the sections below (04:23.3). */
+  .top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 56px;
+    align-items: start;
   }
 
-  main > .directory {
+  .top-row > .first-screen {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .top-row > .directory {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 1;
     margin-top: 0;
     padding-top: 16px;
   }
@@ -362,10 +369,11 @@ main > section > :last-child {
 }
 
 /* Task 13.4 (04:9.10): from 1200px, the first screen stays in view beside the directory while it
-   scrolls, when the window is taller than the first screen. Measured Dec 3, 2026: the first screen
-   is 766px tall at 1200 and 1280px wide and 738px at 1440 and 1920px, so 800px leaves a margin. */
-@media (min-width: 1200px) and (min-height: 800px) {
-  main > .first-screen {
+   scrolls, when the window is taller than the first screen. Measured again in task 15.5 (Dec 3,
+   2026), with the New here strip: 906px tall at 1200 and 1280px wide, 878px at 1440 and 1920px, so
+   each query asks for that height plus 16px. A shorter window scrolls the first screen. */
+@media (min-width: 1200px) and (min-height: 922px), (min-width: 1440px) and (min-height: 894px) {
+  .top-row > .first-screen {
     position: sticky;
     top: 0;
     align-self: start;
@@ -481,8 +489,17 @@ button.infodot svg {
   height: 16px;
 }
 
+/* Task 15.3: inside a card or the strip the Info_Button keeps its own look, not the bordered
+   secondary button. */
+.infodot-wrap > button.infodot {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  button.infodot:hover {
+  .infodot-wrap > button.infodot:hover {
     background: transparent;
   }
 }
@@ -493,17 +510,82 @@ button.infodot svg {
   top: calc(100% + 8px);
   left: 0;
   width: max-content;
-  max-width: min(20rem, calc(100vw - 32px));
+  max-width: min(20rem, calc(100vw - 16px));
   padding: 8px 12px;
   background: var(--surface-2);
   color: var(--ink);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.4;
+  letter-spacing: normal;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  border: 2px solid var(--ink);
 }
 
-.infodot-tip > span {
+/* Task 15.3: each card is its own stacking context (isolation), so a card that holds an open
+   popover is raised above the cards after it. */
+.card:has(.infodot-wrap[data-open]),
+.first-screen:has(.infodot-wrap[data-open]) {
+  z-index: 3;
+}
+
+/* ---------------------------------------------------------------- New here? (task 15.4) */
+
+/* The strip keeps its box when it closes (04:22.5): the steps and the close button take
+   visibility hidden, and the show button sits in the same grid cell as the close button. */
+.newcomer {
+  margin: 12px 0 0;
+  padding: 8px 16px 12px;
+  background: var(--surface);
+}
+
+.newcomer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.newcomer h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.newcomer-steps {
+  margin: 4px 0 0;
+  padding-left: 24px;
+}
+
+.newcomer-actions {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+}
+
+.newcomer-actions > button {
+  grid-area: 1 / 1;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  background: transparent;
+}
+
+/* The hidden one of the two buttons keeps its place in the cell, so the cell never changes size. */
+.newcomer-actions > button[hidden] {
   display: block;
+  visibility: hidden;
+}
+
+.newcomer[data-closed] .newcomer-steps,
+.newcomer[data-closed] [data-action="newcomer-close"] {
+  visibility: hidden;
+}
+
+.action-row {
+  margin: 0;
 }
 
 /* ---------------------------------------------------------------- the directory cards */

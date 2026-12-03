@@ -41,19 +41,22 @@ const INFODOT_SVG =
   '<rect x="7.1" y="4" width="1.8" height="1.8" fill="currentColor"/>' +
   "</svg>";
 
-function infoDotHtml(dot) {
-  const tip = `infodot-tip-${dot.id}`;
+// Design revision 11 (04:21.8): the markup of src/ui/infodot.ts `infoDot`, attribute for
+// attribute, with build-time tip ids `tip-b<n>`. The popover is empty and hidden: main.js fills it
+// with the entry's tip when it opens.
+let tipCount = 0;
+function infoDotHtml(id, term, button) {
+  const tip = `tip-b${tipCount++}`;
   return (
     `<span class="infodot-wrap">` +
-    `<button type="button" class="infodot" data-infodot="${escapeHtml(dot.id)}" aria-label="${escapeHtml(dot.term)}" aria-describedby="${tip}">${INFODOT_SVG}</button>` +
-    `<span class="infodot-tip" id="${tip}" role="tooltip" hidden><span>${escapeHtml(dot.plain)}</span> <span>${escapeHtml(dot.why)}</span></span>` +
+    `<button type="button" class="infodot" data-infodot="${escapeHtml(id)}" aria-label="${escapeHtml(fill(button, { term }))}" aria-expanded="false" aria-controls="${tip}" aria-describedby="${tip}">${INFODOT_SVG}</button>` +
+    `<span class="infodot-tip" id="${tip}" hidden></span>` +
     `</span>`
   );
 }
-
 // The escaped text with an InfoDot after the first appearance of each term not placed yet. The
 // texts are given in document order, so each dot lands on the term's first appearance.
-function withDots(text, dots, placed) {
+function withDots(text, dots, placed, button) {
   let out = "";
   let rest = text;
   for (;;) {
@@ -65,23 +68,33 @@ function withDots(text, dots, placed) {
     }
     if (best === null) return out + escapeHtml(rest);
     placed.add(best.dot.id);
-    out += escapeHtml(rest.slice(0, best.end)) + infoDotHtml(best.dot);
+    out += escapeHtml(rest.slice(0, best.end)) + infoDotHtml(best.dot.id, best.dot.term, button);
     rest = rest.slice(best.end);
   }
 }
 
-export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl }) {
-  for (const dot of infoDots) {
+export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glossaryButton }) {
+  tipCount = 0;
+  const button = glossaryButton;
+  const textDots = infoDots.textTerms;
+  for (const dot of textDots) {
     if (termPattern(dot.term).test(page.h1)) throw new Error(`content/haunted-directory/page.json: the h1 holds the glossary term "${dot.term}", whose InfoDot cannot sit in the h1`);
   }
   const placed = new Set();
-  const d = (text) => withDots(text, infoDots, placed);
+  const d = (text) => withDots(text, textDots, placed, button);
+  const nc = firstScreen.newcomer;
   const html = [
     '<section data-section="first-screen" class="first-screen" aria-labelledby="first-screen-heading">',
     `<h1 id="first-screen-heading">${escapeHtml(page.h1)}</h1>`,
     `<p data-field="statement" class="statement">${firstScreen.statement.map((s) => `<span>${d(s)}</span>`).join(" ")}</p>`,
     `<p data-field="synthetic">${d(firstScreen.synthetic)}</p>`,
-    `<button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>`,
+    // Design revision 11 (04:22.1): the "New here?" strip, above the one primary action.
+    '<section class="newcomer" data-newcomer aria-labelledby="newcomer-heading">',
+    `<div class="newcomer-head"><h2 id="newcomer-heading">${escapeHtml(nc.heading)}</h2>` +
+      `<p class="newcomer-actions"><button type="button" data-action="newcomer-close">${escapeHtml(nc.close)}</button><button type="button" data-action="newcomer-show" hidden>${escapeHtml(nc.show)}</button></p></div>`,
+    `<ol class="newcomer-steps">${nc.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`,
+    "</section>",
+    `<p class="action-row"><button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>${infoDotHtml("check-directory", infoDots.terms["check-directory"], button)}</p>`,
     '<ul class="numbers">',
     ...firstScreen.numbers.map(
       (n) => `<li data-number><span data-field="number-value" class="number-value">${escapeHtml(n.value)}</span> <span data-field="number-meaning">${d(n.meaning)}</span></li>`,
@@ -90,7 +103,7 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl }) {
     `<p class="citation"><span data-field="citation">${d(firstScreen.citation)}</span> <a data-field="citation-link" href="${escapeHtml(citationUrl)}" rel="noopener noreferrer">${escapeHtml(firstScreen.citationLink)}</a></p>`,
     "</section>",
   ];
-  const missing = infoDots.filter((dot) => !placed.has(dot.id)).map((dot) => dot.term);
+  const missing = textDots.filter((dot) => !placed.has(dot.id)).map((dot) => dot.term);
   if (missing.length) throw new Error(`content/haunted-directory/first-screen.json: the first screen never says ${missing.map((t) => `"${t}"`).join(", ")}, so its InfoDot has no place (04:9.8)`);
   return html.join("\n");
 }
@@ -102,10 +115,12 @@ const fill = (template, values) => template.replace(/\{([a-zA-Z]+)\}/g, (m, name
 // before it, aria-hidden because they carry no information.
 const STITCHES = `<span class="stitches" aria-hidden="true">${"<i></i>".repeat(5)}</span>`;
 
-export function stitchedHtml({ stitched, pyodideVersion, commit }) {
+export function stitchedHtml({ stitched, pyodideVersion, commit, infoDots, glossaryButton }) {
+  // Design revision 11 (04:21.1): an Info_Button in the heading and after each synthetic badge.
+  const dot = (id) => (infoDots ? infoDotHtml(id, infoDots.terms[id], glossaryButton) : "");
   return [
     '<section data-section="stitched" class="stitched" aria-labelledby="stitched-heading">',
-    `<h2 id="stitched-heading">${escapeHtml(stitched.heading)}</h2>`,
+    `<h2 id="stitched-heading">${escapeHtml(stitched.heading)}${dot("stitched")}</h2>`,
     '<ul class="stitched-items">',
     ...stitched.items.map((it, i) => {
       const extra =
@@ -119,7 +134,7 @@ export function stitchedHtml({ stitched, pyodideVersion, commit }) {
         `<h3 class="stitched-name">${escapeHtml(it.name)}</h3>` +
         `<p data-field="stitched-what">${escapeHtml(it.what)}</p>` +
         `<p data-field="stitched-adds">${escapeHtml(it.adds)}</p>` +
-        `<p class="stitched-source"><span class="stitched-kind" data-field="stitched-kind">${escapeHtml(stitched.kinds[it.kind])}</span> ` +
+        `<p class="stitched-source"><span class="stitched-kind" data-field="stitched-kind">${escapeHtml(stitched.kinds[it.kind])}</span>${it.kind === "synthetic" ? dot("synthetic-stand-in") : ""} ` +
         `<span class="stitched-note" data-field="stitched-note">${escapeHtml(it.note)}</span></p>${extra}</li>`
       );
     }),

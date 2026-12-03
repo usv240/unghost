@@ -71,6 +71,8 @@ const NOT_WORLD_NUMBERS: { phrases: string[]; why: string; source: string; evide
   { phrases: ["starts with 3"], why: "the synthetic NPI rule", source: ".kiro/steering/testing.md", evidence: ["NPIs starting with 3"] },
   { phrases: ["2.1"], why: "the version name of the registry API", source: NPPES_SOURCE_FILE, evidence: ["API v2.1"] },
   { phrases: ["SHA-256"], why: "the name of the hash algorithm", source: ".kiro/steering/data-rules.md", evidence: ["SHA-256"] },
+  { phrases: ["0 to 100"], why: "the range of the Ghost Score (task 15.2, its Info_Button)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["Ghost Score from 0 to 100"] },
+  { phrases: ["50 points"], why: "the checker's LIKELY_GHOST threshold (task 15.2, its Info_Button)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["label `LIKELY_GHOST` when that sum is at least 50"] },
 ];
 
 // Never shown on the page (its own "about" says so).

@@ -727,6 +727,13 @@ The payoff headline's text moves into a child `span`, so `main.ts` rewrites only
 
 The first screen was 197,468 bytes (task 13.5). The new words are about 3,500 characters of tips and 450 of the strip, plus the component and its styles. Measured in task 15.6 and recorded there; if the total passes 200,000 bytes, the stylesheet is minified by the build (no rule or value changes) before any word is cut, and a word is cut only from a `tip`.
 
+Measured in task 15.3 (Dec 3, 2026): the first draft came to 200,684 bytes. The build now minifies `dist/styles.css` with esbuild's CSS transform, the tips were cut to 16 words or fewer, the run-time glyph is a copy of a build-time one, and `main.js` gets no `term` for a build-time id. The first screen is 199,866 bytes at the end of task 15.5 (`index.html` 2,828, `styles.css` 3,975, `main.js` 22,875, gzip level 9, and the font 170,188), 134 under the budget.
+
+#### Layout found in task 15.5
+
+- The first screen and the directory now sit in one wrapper, `div.top-row`, written by the build around the first screen; `main.ts` puts the directory beside it and the paste box after the wrapper. The two-column grid moved from `main` to `.top-row`. Reason: Chromium kept the sticky first screen sticking past the end of the directory, over the paste box, because a grid item's sticky limit was `main`; the focus test of 04:23.3 found the paste box covered at 1440 by 900. Inside the wrapper the sticky first screen stops where the directory ends.
+- The first screen with the strip is 906 px tall at 1200 and 1280 px wide and 878 px from 1440 px, so the sticky rule of 04:9.10 now applies from 1200 px wide and 922 px tall, or from 1440 px wide and 894 px tall.
+
 #### Principles and the tests that check them (04:23.1)
 
 | Principle | Where the page meets it | Test |

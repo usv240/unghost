@@ -1,8 +1,8 @@
 // The visitor's two stored choices (spec 04, design "Privacy and no storage", 04:12.6): the theme
-// and the Simple or Technical view. This module is the only code of the page that writes to any
-// storage. It writes only these two keys of localStorage, each only when its choice changes, and
-// only the values below. It never touches sessionStorage, cookies, the Cache API, IndexedDB,
-// the URL or history (04:12.3, 04:12.5).
+// and the Simple or Technical view. This module is the only code of the page that writes to
+// localStorage. It writes only these two keys, each only when its choice changes, and only the
+// values below. It never touches sessionStorage (src/state/newcomer.ts holds the one session value
+// of 04:22.4), cookies, the Cache API, IndexedDB, the URL or history (04:12.3, 04:12.5).
 // Task 3.3 wrote the stub; task 3.4 implements it. P4.8
 // (properties/04-haunted-directory/privacy.test.ts) tests it.
 import type { PageState } from "./machine.js";

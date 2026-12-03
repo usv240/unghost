@@ -1081,19 +1081,30 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Red, one worker: `infodot.test.ts` 1 of 1 and `newcomer.test.ts` 2 of 2 failed on the stubs; the pbt-failure-to-evidence hook fired on its own and logged three `pbt-failure` lines (2026-12-03T06:11:38Z to 06:11:45Z) and opened issues #8, #9 and #10, the expected red phase. `infodot-markup.test.ts` 28 of 28 failed (no `button` template, no tips, no new entries, the old wraps). `info.spec.ts` "a tap opens a popover" failed: the old dot has no `aria-controls`.
       - Changed for revision 8: `first-screen.spec.ts` (04:9.8 now reads `tip` and `aria-expanded`; the first screen's one non-info button excludes the strip's two), `first-screen.test.ts` (the same exclusion), `support/first-screen-words.ts` (reads `tip`), `privacy.spec.ts` (closes, reopens and closes the strip; allows exactly those three session writes).
       - New and not run red here, because they need the whole engine run: `info.spec.ts` (places, popover geometry at four widths, the strip at four widths) and `principles.spec.ts` (24 px targets, focus not obscured, reflow at 320 px, one primary action, plain language first). They run after 15.3 and 15.4.
-  - [ ] 15.2 The words
+  - [x] 15.2 The words
     - `content/glossary.json`: the `button` template and a `tip` on every entry the places tables name, new entries with `plain`, `why`, `technical` and `sources` for each new term; `first-screen.json` `newcomer`. `content.mjs` checks them and passes only `term` and `tip` to `main.js`.
     - _Requirements: 04:21.6, 04:21.7, 04:22.1_
-  - [ ] 15.3 The Info_Button and its places
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI): `content/glossary.json` gains the `button` template "About {term}" and a `tip` on all 25 entries, 21 of them new (each with `plain`, `why`, `technical` and `sources`). The tips were first written at up to 24 words and then cut to 16 or fewer for the byte budget (design "Bytes"). The technical forms name no spec criterion, so the 04:9.7 world-number test reads only check rules in them; it gained two allowed phrases with their evidence, "0 to 100" and "50 points". `first-screen.json` gains `newcomer`. `content.mjs` fails the build on a missing or long tip (it caught a three-sentence tip once), ships `dots` to `main.js` (tip for every entry, term only for run-time ids) and checks the strip's three steps. `copy_lint.py` on both files exit 0.
+  - [x] 15.3 The Info_Button and its places
     - `src/ui/infodot.ts` (`infoDot`, `bindInfoDots`), `src/ui/dot-places.ts` (`placeDots`), `landing.mjs` build-time wraps, `main.ts` wiring and the payoff text span, `styles.css` placement and stacking.
     - Done: 15.1's Info_Button tests pass.
     - _Requirements: 04:21.1 to 04:21.9, 04:9.8_
     - _Properties: P4.16_
-  - [ ] 15.4 The Newcomer_Strip
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - `infoDot` and `bindInfoDots` (delegation on the document; returns an unbind function), `placeDots` over the places table, `landing.mjs` writing the same markup with `tip-b<n>` ids (after the four terms, "synthetic demonstration data", "secret shopper study", the primary action in a new `p.action-row`, the stitched heading and the three synthetic badges), `main.ts` binding once and running `placeDots` from a `MutationObserver` on `main`, the payoff words in a child span.
+      - The popover's top is set from the button's bottom, or from the element before it when that sits on the same line and reaches lower (the Technical details toggle at 320 px), then shifted to keep 8 px inside the viewport. Inside cards the Info_Button overrides the bordered `.card button` style.
+      - P4.16's first green run found a generator bug in the test, not the code: actions named buttons that a run with fewer entries did not create. The actions now fold onto the buttons that exist; the property is unchanged.
+      - Runs, one worker: tsc; `infodot.test.ts` and `newcomer.test.ts` green; `infodot-markup.test.ts` 28 of 28; `info.spec.ts` 7 of 7; the whole Vitest set 324 of 324 in 35 files.
+  - [x] 15.4 The Newcomer_Strip
     - `src/state/newcomer.ts`, the strip in `landing.mjs`, its two buttons in `main.ts`, `styles.css`; the sticky media query of 04:9.10 set again from the measured first screen height.
     - Done: 15.1's strip and privacy tests pass.
     - _Requirements: 04:22.1 to 04:22.6, 04:12.6, 04:15.6_
     - _Properties: P4.17_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - The strip sits after the synthetic sentence: a head line with "New here?" and the two buttons in one grid cell, then the three steps. The first draft's longer steps pushed "Check the directory" below 900 px at 390 px wide; the steps are now short and the buttons share the heading's line.
+      - Closing sets `data-closed`; the steps and the close button take `visibility: hidden` and the hidden button of the pair keeps its place (`display: block; visibility: hidden` on `[hidden]`), so the cell never changes size. The first version let the cell grow when "Show the three steps" appeared, and `info.spec.ts` recorded layout shifts of 0.0001 to 0.0007 on each toggle; after the change it records none.
+      - `newcomer.ts` is the only code touching `sessionStorage`; `prefs.ts` says so.
+      - Runs, one worker: `newcomer.test.ts` green; the four strip tests of `info.spec.ts` (320, 390, 768 and 1440 px); `privacy.spec.ts` with the three session writes; `first-screen.spec.ts` and `first-screen.test.ts`.
   - [ ] 15.5 Principles, captures, budgets and baselines
     - `principles.spec.ts` green; look at the changed states at 390, 768 and 1440 px in both themes; Windows and Linux visual baselines rewritten for the cards that gained buttons; the first screen measured against 200,000 bytes; axe clean.
     - _Requirements: 04:23.1 to 04:23.6, 04:16.1, 04:15.1_

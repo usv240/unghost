@@ -16,7 +16,7 @@ import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { loadLanding, loadSiteContent } from "./content.mjs";
 import { escapeHtml, firstScreenHtml, stitchedHtml } from "./landing.mjs";
 import { formatFindings, runGates, zipEntries } from "./gates.mjs";
@@ -87,8 +87,11 @@ function indexHtml(page, landing, info) {
     // The header controls' place, filled by main.ts, so the first screen does not move when they
     // arrive (Cumulative Layout Shift, 04:16.2; Dec 2, 2026).
     '<div class="page-controls" data-field="page-controls"></div>',
+    // Task 15.5: the first screen and, once main.ts adds it, the directory share one row.
+    '<div class="top-row">',
     firstScreenHtml({ page, ...landing }),
-    stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit }),
+    "</div>",
+    stitchedHtml({ stitched: landing.stitched, pyodideVersion: info.pyodideVersion, commit: info.commit, infoDots: landing.infoDots, glossaryButton: landing.glossaryButton }),
     "</main>",
     "</body>",
     "</html>",
@@ -325,7 +328,10 @@ async function main() {
   const tokensCss = await readFile(`${webRoot}src/styles/tokens.css`, "utf8");
   const rulesCss = await readFile(`${webRoot}src/styles.css`, "utf8");
   const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n{3,}/g, "\n\n");
-  await writeFile(`${distDir}styles.css`, `${noComments(tokensCss).trim()}\n\n${noComments(rulesCss).trim()}\n`, "utf8");
+  // Task 15.5 (design revision 11, "Bytes"): the stylesheet is minified, with no rule or value
+  // changed in meaning, so the Info_Button words fit the 200,000-byte first screen (04:16.1).
+  const css = `${noComments(tokensCss).trim()}\n\n${noComments(rulesCss).trim()}\n`;
+  await writeFile(`${distDir}styles.css`, (await transform(css, { loader: "css", minify: true, legalComments: "none" })).code, "utf8");
   await mkdir(join(distDir, "fonts"), { recursive: true });
   await copyFile(vendoredFont.fontPath, join(distDir, "fonts", lock.font.file));
   await copyFile(vendoredFont.oflPath, join(distDir, "fonts", "OFL.txt"));
