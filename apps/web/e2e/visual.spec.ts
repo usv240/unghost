@@ -32,7 +32,7 @@ test.skip(
   "No Linux card baselines are committed yet. Run the visual-baselines-linux job (workflow_dispatch) of .github/workflows/ci.yml and commit the baselines it uploads.",
 );
 const readJson = <T>(...parts: string[]): T => JSON.parse(readFileSync(join(repoRoot, ...parts), "utf8")) as T;
-const page04 = readJson<{ checkDirectory: string; card: { showReasons: string; epitaph?: { undated: string } } }>("content", "haunted-directory", "page.json");
+const page04 = readJson<{ checkDirectory: string; card: { showReasons: string; epitaph?: { undated: string; dated: string } } }>("content", "haunted-directory", "page.json");
 const labels = readJson<Record<string, string>>("content", "haunted-directory", "labels.json");
 const demo = readJson<{ listings: { id: string; expected_label: string }[] }>("fixtures", "check-demo", "demo-synthetic.json");
 const IDS = demo.listings.map((l) => l.id);
@@ -326,8 +326,9 @@ for (const theme of ["light", "dark"] as const) {
       }, accent);
       expect(used, "records match uses no accent").toEqual([]);
 
-      // 04:4.3, 04:4.12, 04:14.8: the tombstone's epitaph and figure; the ghost figure.
-      const epitaph = page04.card.epitaph?.undated ?? "";
+      // 04:4.3, 04:4.13, 04:14.8: the tombstone's epitaph with its carved date (2025-03-14 in the demo
+      // set, 02:3.7, in the UI form) and figure; the ghost figure.
+      const epitaph = page04.card.epitaph?.dated.replace("{date}", "Mar 14, 2025") ?? "";
       expect(epitaph).not.toBe("");
       await expect(card(page, "ghost-deactivated").locator('[data-field="epitaph"]')).toHaveText(epitaph);
       await expect(card(page, "ghost-deactivated").locator('[data-figure="tombstone"][role="img"]')).toHaveAttribute("aria-label", `${labels.GHOST}. ${epitaph}`);

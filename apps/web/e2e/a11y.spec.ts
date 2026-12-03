@@ -19,7 +19,9 @@ import { expect, test, type Browser, type BrowserContext, type Page, type TestIn
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const readJson = <T>(...parts: string[]): T => JSON.parse(readFileSync(join(repoRoot, ...parts), "utf8")) as T;
-const page04 = readJson<{ checkDirectory: string; skipToCards?: string; card: { epitaph?: { undated: string } } }>("content", "haunted-directory", "page.json");
+const page04 = readJson<{ checkDirectory: string; skipToCards?: string; card: { epitaph?: { undated: string; dated: string } } }>("content", "haunted-directory", "page.json");
+// The ghost-deactivated listing's Deactivation File date, 2025-03-14 in the demo set (02:3.7), in the UI form (04:4.13).
+const DEACTIVATED_ON_UI = "Mar 14, 2025";
 const labels = readJson<Record<string, string>>("content", "haunted-directory", "labels.json");
 const demo = readJson<{ listings: { id: string; expected_label: string }[] }>("fixtures", "check-demo", "demo-synthetic.json");
 const IDS = demo.listings.map((l) => l.id);
@@ -194,7 +196,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
     for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
-    await expect(card(page, "ghost-deactivated").getByRole("img")).toHaveAccessibleName(`${labels.GHOST}. ${page04.card.epitaph!.undated}`);
+    await expect(card(page, "ghost-deactivated").getByRole("img")).toHaveAccessibleName(`${labels.GHOST}. ${page04.card.epitaph!.dated.replace("{date}", DEACTIVATED_ON_UI)}`);
     for (const id of ["ghost-no-such-provider", "ghost-specialty-mismatch"]) await expect(card(page, id).getByRole("img"), id).toHaveAccessibleName(labels.GHOST!);
     const exposed = await page.evaluate(() => [...document.querySelectorAll("svg")].filter((s) => !s.closest('[aria-hidden="true"]')).length);
     expect(exposed, "every drawing is aria-hidden").toBe(0);
