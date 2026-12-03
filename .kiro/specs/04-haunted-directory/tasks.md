@@ -637,11 +637,17 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - With the current demo set: the six touched Vitest files pass, 75 of 75, one worker.
       - The phi-pii-linter hook (which does fire in the Kiro CLI, before each shell command) blocked the first commit: the `npi_deactivated` reason's source key `sources/nppes/deactivation/version=<sha256>/index` in the new `ghost-deactivated` result scores 4.56 bits per character, over the 4.5 limit. It is a content-addressed path, not a secret, so `scripts/kiro/pii-allowlist.txt` gets one narrow entry anchored to that whole key shape with a 64-character hex version.
       - The task-complete-commit hook does not fire in the Kiro CLI; `python scripts/kiro/task_commit.py` was run by hand from the Kiro CLI.
-  - [~] 7.7 Use the date and the resolved pick in spec 04
+  - [x] 7.7 Use the date and the resolved pick in spec 04
     - Add the field, by its spec 02 name, to the `Reason` type; the epitaph uses it through `formatUiDate`; the candidate card shows the resolved result and the 04:5.3 sentence; the parity `globalSetup` covers the new picks.
     - Done: 7.6 passes, with P4.4, P4.3 and the whole spec 04 suite green.
     - _Requirements: 04:3.6, 04:4.3, 04:4.13, 04:5.3, 04:5.8_
     - _Properties: P4.4_
+    - Notes, Dec 2, 2026 (Kiro CLI):
+      - Three of the four parts were already in the page from earlier tasks and needed no change: `Reason.deactivated_on` in `src/engine/protocol.ts` (task 2.5), the epitaph reading it through `formatUiDate` (`src/ui/epitaph.ts`, task 6.4), and the candidate card choosing the 04:5.3 or 04:5.4 sentence by `isRecordedLookup` on the replay manifest (`src/ui/candidates.ts`, task 2.11). With the new demo set they give the dated epitaph and the resolved picks with no code change, which is why 7.6's red came only from the demo set.
+      - Changed: `e2e/parity.global-setup.ts` now runs each pick by the demo manifest's own pick command and committed listing, instead of a listing it wrote itself, and fails unless the manifest's pick NPIs equal the candidates the command line names and each committed pick listing equals the demo listing with `npi` set (what the page checks).
+      - Approval condition of Dec 2, 2026: the six demo verdicts and scores are unchanged (GHOST 90, GHOST 90, GHOST 90, LIKELY_GHOST 60, RECORDS_MATCH 0, UNKNOWN 0); `ghost-deactivated` adds the date; the picks resolve to RECORDS_MATCH 0 (3000000067) and UNKNOWN 35 (3000000075). No other verdict or score changed.
+      - Local runs, one worker each: tsc; `parity.spec.ts` 9 of 9 (8 oracle files, 6 demo and 2 picks, both picks byte-identical with the command line); `epitaph.test.ts` (P4.4) and `render.test.ts` (P4.3) 14 of 14; the six 7.6 Vitest files 75 of 75 (in 7.6). The whole spec 04 suite runs in the ci run that completes task 7.
+      - The task-complete-commit hook does not fire in the Kiro CLI; `python scripts/kiro/task_commit.py` was run by hand from the Kiro CLI.
 
 - [x] 8. How this was built (Needed for Dec 4)
   - Completed on the green ci run https://github.com/usv240/unghost/actions/runs/46926568401 (commit 7bf8cee, Dec 2, 2026), the whole-set run under the user's new test rules: full suites run on GitHub Actions, not on this machine. The Linux visual spec is still skipped there until its baselines are committed.

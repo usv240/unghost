@@ -4,8 +4,8 @@
 // Runs, from the repository root, each of the six demo commands of
 // fixtures/check-demo/demo-synthetic.json with --json added and a new --out, through
 // `uv run unghost check`, plus the unknown-two-candidates listing with npi set to each candidate
-// the command line result names (with --deactivation-file, as for a pasted listing; their parity
-// assertions arrive in task 2.11). Everything goes to a new folder under the OS temp dir, never
+// the command line result names, run by the manifest's own pick commands (task 7.7, 02:13.24).
+// Everything goes to a new folder under the OS temp dir, never
 // fixtures/. Each stdout line is kept raw, then made canonical (RFC 8785) by the Python rfc8785
 // package through `uv run python -c`. The JS canonicalizer of canonical-json.ts must reproduce
 // those bytes for every file, or the setup fails.
@@ -21,7 +21,6 @@ import { canonicalJson } from "./canonical-json.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const DEMO_MANIFEST = "fixtures/check-demo/demo-synthetic.json";
-const DEACTIVATION = "fixtures/check-demo/deactivation-synthetic.zip";
 const PICK_SOURCE = "unknown-two-candidates";
 
 const PY_CANONICAL =
@@ -29,7 +28,8 @@ const PY_CANONICAL =
   "out.mkdir(parents=True,exist_ok=True); names=[p.name for p in sorted(raw.glob('*.json'))]; " +
   "[(out/n).write_bytes(rfc8785.dumps(json.loads((raw/n).read_bytes()))) for n in names]; print(json.dumps(names))";
 
-interface ManifestEntry { id: string; command: string; listing: string }
+interface PickEntry { npi: string; command: string; listing: string }
+interface ManifestEntry { id: string; command: string; listing: string; picks?: PickEntry[] }
 export interface ParityRun { id: string; argv: string[]; oracle: string; out: string; npi?: string }
 export interface ParityIndex { dir: string; demo: ParityRun[]; picks: ParityRun[] }
 
@@ -61,8 +61,7 @@ export default function globalSetup(): () => void {
   const dir = mkdtempSync(join(tmpdir(), "unghost-parity-"));
   const rawDir = join(dir, "raw");
   const oracleDir = join(dir, "oracle");
-  const pickDir = join(dir, "picks");
-  for (const d of [rawDir, join(dir, "out"), pickDir]) mkdirSync(d, { recursive: true });
+  for (const d of [rawDir, join(dir, "out")]) mkdirSync(d, { recursive: true });
 
   const manifest = JSON.parse(readFileSync(join(repoRoot, DEMO_MANIFEST), "utf8")) as { listings: ManifestEntry[] };
   if (manifest.listings.length !== 6) throw new Error(`parity setup: the demo manifest has ${manifest.listings.length} listings, not 6`);
@@ -77,19 +76,30 @@ export default function globalSetup(): () => void {
     if (entry.id === PICK_SOURCE) pickSource = { entry, result: result as never };
   }
 
-  // The two candidate picks, prepared for task 2.11: the NPIs come from the command line result.
+  // The two candidate picks (task 2.11; task 7.7 after the spec 02 change): the NPIs come from the
+  // command line result, and each must be a pick of the demo manifest (02:13.24), run by its own
+  // command with its committed listing. That listing must equal the demo listing with npi set,
+  // which is what the page checks (04:5.3), or the parity of the two sides would mean nothing.
   if (!pickSource) throw new Error(`parity setup: no ${PICK_SOURCE} listing in the demo manifest`);
   const candidates = pickSource.result.resolution?.candidates ?? [];
   if (candidates.length !== 2) throw new Error(`parity setup: ${PICK_SOURCE} gave ${candidates.length} candidates, not 2`);
+  const manifestPicks = pickSource.entry.picks ?? [];
+  const candidateNpis = candidates.map((c) => c.npi);
+  if (JSON.stringify(manifestPicks.map((p) => p.npi)) !== JSON.stringify(candidateNpis)) {
+    throw new Error(`parity setup: the manifest picks ${manifestPicks.map((p) => p.npi).join(", ")} are not the candidates ${candidateNpis.join(", ")}`);
+  }
   const baseListing = JSON.parse(readFileSync(join(repoRoot, pickSource.entry.listing), "utf8")) as Record<string, unknown>;
   const picks: ParityRun[] = [];
-  for (const { npi } of candidates) {
-    if (typeof npi !== "string") throw new Error("parity setup: a candidate NPI is not a string");
+  for (const entry of manifestPicks) {
+    const npi = entry.npi;
+    if (typeof npi !== "string") throw new Error("parity setup: a pick NPI is not a string");
+    const committed = JSON.parse(readFileSync(join(repoRoot, entry.listing), "utf8")) as Record<string, unknown>;
+    if (canonicalJson(committed) !== canonicalJson({ ...baseListing, npi })) {
+      throw new Error(`parity setup: ${entry.listing} is not the ${PICK_SOURCE} listing with npi ${npi}`);
+    }
     const id = `${PICK_SOURCE}-pick-${npi}`;
-    const listingFile = join(pickDir, `${id}-synthetic.json`);
-    writeFileSync(listingFile, `${JSON.stringify({ ...baseListing, npi }, null, 2)}\n`, "utf8");
     const out = join(dir, "out", id);
-    const argv = ["check", "--listing", listingFile, "--replay", "fixtures/check-demo", "--deactivation-file", DEACTIVATION, "--out", out, "--json"];
+    const argv = demoArgv(entry.command, out);
     runCheck(argv, join(rawDir, `${id}.json`), id);
     picks.push({ id, argv, oracle: join(oracleDir, `${id}.json`), out, npi });
   }
