@@ -96,7 +96,7 @@ Records cannot see every ghost: an office that never answers can still match its
 - MCP settings: `.kiro/settings/mcp.json` enables the AWS MCP server, Playwright and Context7, and lists the project's own server and two GitHub servers, disabled.
 - Property-based tests: `properties/` holds the Hypothesis (Python) and fast-check (TypeScript) tests, each named by its property id, such as P4.14, with the criteria it validates. They are written before the code they test.
 - `.kiro/EVIDENCE.md`: the Kiro evidence log, append-only and written only by hooks through `scripts/kiro/evidence.py`. The web page shows its count of property-test failures and its last ten lines.
-- The last stretch, spec 04 tasks 7, 11.1, 13 and 14 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
+- The last stretch, spec 04 tasks 7, 11.1, 13, 14 and 15 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
 ## Where things are
 
 - Specs, with requirements, design and tasks for each slice: `.kiro/specs/`.

@@ -1065,7 +1065,7 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
     - One line each for specs, hooks, steering, the seven custom agents, MCP settings, property-based tests and `EVIDENCE.md`, and that the last stretch was driven from the Kiro CLI.
     - Notes, Dec 3, 2026 (UTC, Kiro CLI): "How Kiro built this" sits after "What the output means", so the README keeps the order proof, product, build story. Each line was checked against the folder it names: 3 spec folders, 8 hook files, 10 steering files, 7 agent files, the six servers of `mcp.json` with their enabled state, `properties/` and `.kiro/EVIDENCE.md`. `copy_lint.py` on README.md exit 0.
 
-- [ ] 15. Round 3: first-time visitors and judges (Needed for Dec 4)
+- [x] 15. Round 3: first-time visitors and judges (Needed for Dec 4)
   - From the user's round 3 review of Dec 3, 2026: requirements revision 8 and design revision 11, approved in advance on the four conditions (no verdict, score, reason or legal wording changes; byte budgets kept; axe at zero violations; no new network request). If a change would break one, stop and report.
   - Test first where a test can express it. Local runs only for the touched test files, with one worker, waiting while the machine has under 2 GB of commit headroom; the whole sets run in CI. A green ci run completes the task.
   - [x] 15.0 Write requirements revision 8, design revision 11 and this task
@@ -1116,9 +1116,10 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Bytes: the build minifies the stylesheet; the first screen is 199,866 bytes, 134 under the 200,000 budget (`perf.spec.ts` passes).
       - Baselines: 24 Windows baselines rewritten (the 12 verdict cards, 6 payoff blocks, 6 stitched strips; the unchecked card is unchanged); the 24 matching Linux baselines removed in c9e1db7, written again by the `visual-baselines-linux` job of ci run 47058195573, downloaded with `gh run download` and committed in 65f3838. ci run 47059187414 at 65f3838 is green with them.
       - Runs, one worker: the whole Vitest set 324 of 324; P4.16 and P4.17 four times at 200 runs; Playwright `principles.spec.ts`, `info.spec.ts`, `first-screen.spec.ts`, `a11y.spec.ts` (axe clean in every state and both themes), `visual.spec.ts` and `perf.spec.ts`, 57 of 57; `privacy.spec.ts`, `copy-source.spec.ts`, `states.spec.ts`, `engine.spec.ts`, `paste.spec.ts`, `parity.spec.ts` and `engine-failure.spec.ts` green earlier in the task.
-  - [ ] 15.6 The judge audit
+  - [x] 15.6 The judge audit
     - Run the juror agent (`.kiro/agents/juror.md`) on the live site, the README and `.kiro/` against the five judging criteria and every submission requirement of the hackathon rules; save `docs/agent-runs/judge-audit-2026-12-03.md` with each criterion's score out of 5 and its reason, every place a judge could take points off, what was fixed and what is left; log one `surface` line.
     - _Requirements: 04:23.1_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI): the juror ran twice as a sub-agent: before 15.5 was deployed (13 of 25) and at e8ef6cf (14 of 25: impact 2, implementation 3, design 4, innovation 3, presentation 2). Fixed inside the four conditions: round 3 deployed, the stale README, `.kiro/README.md` and `docs/status.md` lines, the juror row made true by the report itself. Left, with reasons in the report: the demo video and the Devpost draft (outside the repository), agent runs that need the user or real data, Crew, Powers and MCP, real users. One `surface` line logged with `evidence.py`.
 
 ## Traceability
 
