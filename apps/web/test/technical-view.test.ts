@@ -30,7 +30,7 @@ function readJson<T>(path: string): T {
 
 // A real command line result (task 1.1 fixture, see test/fixtures/README.md): ten reasons, one
 // citing the stored listing, five `versions` entries, one `source_versions` entry, one note.
-const PICK = readJson<CheckResult>(join(fixtures, "unknown-two-candidates-pick-3000000067-result-synthetic.json"));
+const PICK = readJson<CheckResult>(join(fixtures, "unknown-two-candidates-pick-3000000067-unrecorded-result-synthetic.json"));
 
 // The same result with the `npi_deactivated` reason citing the two references of the
 // `ghost-deactivated` demo command, copied from the table in design "Where an evidence hash

@@ -1,6 +1,6 @@
 // Example tests of spec 04 task 4.1: the report slot and the report of src/report/builder.ts
 // (design "Report builder", requirement 10, 04:12.1). The result is a real command line result
-// (test/fixtures/unknown-two-candidates-pick-3000000067-result-synthetic.json) given each label;
+// (test/fixtures/unknown-two-candidates-pick-3000000067-unrecorded-result-synthetic.json) given each label;
 // the label is the only field changed, except in the 04:12.1 example, which also marks every
 // reason fired so that every signal's plain name reaches the report. Each sentence is compared
 // with the quote of its criterion in requirements.md and with content/, never typed here. Every
@@ -24,7 +24,7 @@ import {
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
 
-const PICK = JSON.parse(readFileSync(join(fixtures, "unknown-two-candidates-pick-3000000067-result-synthetic.json"), "utf8")) as CheckResult;
+const PICK = JSON.parse(readFileSync(join(fixtures, "unknown-two-candidates-pick-3000000067-unrecorded-result-synthetic.json"), "utf8")) as CheckResult;
 const withLabel = (label: Label): CheckResult => ({ ...PICK, label });
 const allFired = (label: Label): CheckResult => ({ ...PICK, label, reasons: PICK.reasons.map((r) => ({ ...r, status: "fired" as const })) });
 

@@ -44,7 +44,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 interface RecordRef { key: string; sha256: string; locator: string | null }
 interface Reason { signal: string; status: string; points: number; source: string; detail: string; source_record_ref: RecordRef[] }
 interface CheckResult { check_id: string; label: string; score: number; reasons: Reason[]; notes: string[] }
-interface ManifestEntry { id: string; expected_label: string; expected_score: number }
+interface ManifestEntry { id: string; expected_label: string; expected_score: number; picks?: { npi: string; expected_label: string; expected_score: number }[] }
 interface Tapped { type: string; id: string; result: unknown; evidenceLines: string[] }
 
 function readJson<T>(path: string): T {
@@ -252,7 +252,12 @@ test.describe("parity with the command line", () => {
       await expect(card).toHaveAttribute("data-picked-npi", npi);
       expect((await card.locator('[data-field="label"]').textContent()) ?? "").toMatch(new RegExp(`(^|[^A-Z_])${cli.label}([^A-Z_]|$)`));
       expect(integersIn((await card.locator('[data-field="score"]').textContent()) ?? "")).toEqual([String(cli.score)]);
-      await expect(card.locator('[data-field="pick-outcome"]')).toHaveText(words.notRecorded!.replace("{npi}", npi));
+      // After the spec 02 change both lookups are recorded (02:13.24), so the 04:5.3 sentence shows,
+      // and the result is the demo manifest's pick (task 7.6, 04:5.8).
+      await expect(card.locator('[data-field="pick-outcome"]')).toHaveText(words.picked!.replace("{npi}", npi));
+      const expectedPick = demo.listings.find((l) => l.id === "unknown-two-candidates")?.picks?.find((p) => p.npi === npi);
+      expect(expectedPick, `the demo manifest lists the pick of ${npi}`).toBeDefined();
+      expect([cli.label, cli.score]).toEqual([expectedPick!.expected_label, expectedPick!.expected_score]);
 
       // 04:5.6: going back restores the candidates with no new check.
       const back = card.locator('[data-action="back-to-candidates"]');

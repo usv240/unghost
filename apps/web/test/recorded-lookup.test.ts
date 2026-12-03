@@ -35,8 +35,8 @@ describe("isRecordedLookup (design, Picking a candidate)", () => {
     for (const npi of DEMO_NPIS) expect(isRecordedLookup(npi, manifest), npi).toBe(true);
   });
 
-  test("neither candidate's lookup is recorded before the spec 02 change (04:5.7)", () => {
-    for (const npi of CANDIDATES) expect(isRecordedLookup(npi, manifest), npi).toBe(false);
+  test("both candidates' lookups are recorded after the spec 02 change (02:13.24, 04:5.3, 04:5.8)", () => {
+    for (const npi of CANDIDATES) expect(isRecordedLookup(npi, manifest), npi).toBe(true);
   });
 
   test("the comparison is exact: no case, padding or encoding is normalized", () => {

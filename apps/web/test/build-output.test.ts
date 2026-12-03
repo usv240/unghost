@@ -117,7 +117,9 @@ function distributionName(wheelFile: string): string {
 describe("build output: replay set", () => {
   test("dist/replay/ holds exactly the replay set, each file byte-equal to fixtures/check-demo/ (04:1.6)", () => {
     const expected = replaySet();
-    expect(expected.length).toBe(8);
+    // The replay manifest, the classes file, the Deactivation File and seven replies (task 7.6, 02:13.24).
+    expect(expected.length).toBe(10);
+    expect(expected.filter((name) => name.startsWith("replies/"))).toHaveLength(7);
     expect(listFilesRel(join(dist, "replay"))).toEqual(expected);
     for (const name of expected) {
       expect(readFileSync(join(dist, "replay", name)).equals(readFileSync(join(demoDir, name))), name).toBe(true);

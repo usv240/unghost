@@ -14,3 +14,6 @@ NPPES_Deactivated_NPI_Report_\d{6}_V2
 # PyPI's content hash, not a secret. The linter sees only the token between "files.pythonhosted." and the
 # first "." of the wheel file name, so the pattern is anchored to that whole token.
 ^org/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/[A-Za-z0-9_]+-\d+$
+# Content-addressed source keys in check results (data-rules.md: raw sources keyed by SHA-256). The
+# path is fixed and the version is a 64-character hex SHA-256, not a secret (spec 04 task 7.6).
+^sources/[a-z_]+(/[a-z_]+)*/version=[0-9a-f]{64}/index$

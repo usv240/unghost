@@ -208,3 +208,26 @@ describe("the UI date form (copy.md)", () => {
     expect(site.ui.months).toEqual(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
   });
 });
+
+// Spec 04 task 7.6 (04:4.13): the ghost-deactivated result of the command line after the spec 02
+// change (test/fixtures/ghost-deactivated-result-synthetic.json, see its README) carries
+// deactivated_on, and the tombstone's epitaph shows it in the UI date form.
+describe("the tombstone's carved date (04:4.13)", () => {
+  test('ghost-deactivated reads "Deactivated Mar 14, 2025, per the CMS Deactivation File. Still listed."', () => {
+    const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
+    const result = readJson<CheckResult>(join(fixtures, "ghost-deactivated-result-synthetic.json"));
+    const fired = result.reasons.find((r) => r.signal === "npi_deactivated");
+    expect(fired?.status).toBe("fired");
+    expect(fired?.deactivated_on).toBe("2025-03-14");
+    const listing = readJson<Record<string, unknown>>(join(demoDir, "listings", "ghost-deactivated-synthetic.json"));
+    const doc = newDoc();
+    const card = renderCard("ghost-deactivated", result, listing, site.ui, {}, doc);
+    doc.body.append(card);
+    const epitaph = card.querySelectorAll('[data-field="epitaph"]');
+    expect(epitaph).toHaveLength(1);
+    expect(epitaph[0]!.textContent).toBe("Deactivated Mar 14, 2025, per the CMS Deactivation File. Still listed.");
+    expect(card.querySelector('[data-figure="tombstone"]')?.getAttribute("aria-label")).toBe(
+      `${site.ui.labels.GHOST}. Deactivated Mar 14, 2025, per the CMS Deactivation File. Still listed.`,
+    );
+  });
+});

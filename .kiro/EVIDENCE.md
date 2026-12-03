@@ -176,3 +176,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-02T16:52:32Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.4` | Task 7.4 done: Write the failing spec 02 tests |
 | 2026-12-02T16:56:47Z | task | `.kiro/specs/02-ghost-check/tasks.md#12.2` | Task 12.2 done: Implement the change and regenerate the demo set once |
 | 2026-12-02T16:56:47Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.5` | Task 7.5 done: Implement the spec 02 change and regenerate the demo set once |
+| 2026-12-03T00:24:04Z | task | `.kiro/specs/04-haunted-directory/tasks.md#7.6` | Task 7.6 done: Write the failing spec 04 tests for the change |

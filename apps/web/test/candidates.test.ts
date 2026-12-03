@@ -1,11 +1,13 @@
 // Example tests of spec 04 task 2.11: two candidates, pick or skip.
 // Validates: 04:5.1, 04:5.2, 04:5.3, 04:5.4, 04:5.5, 04:5.6, 04:5.7.
 //
-// The results are the command line's own, copied from the task 1.1 oracle into test/fixtures/
-// (see its README): the unknown-two-candidates demo result (resolution "ambiguous") and both
-// picks (UNKNOWN 0, the lookups by number not recorded before the spec 02 change). The pick runner
-// handed to the card answers with those results; the engine path itself is checked by
-// EngineClient.pick below and by the parity test (04:3.6).
+// The results are the command line's own, in test/fixtures/ (see its README): the
+// unknown-two-candidates demo result (resolution "ambiguous"), both picks after the spec 02 change
+// (task 7.6: the lookups by number are recorded; 3000000067 RECORDS_MATCH 0, 3000000075 UNKNOWN
+// 35), and both picks from before it (task 1.1, "-unrecorded-": UNKNOWN 0, NOT_RECORDED), used
+// with a manifest that records neither lookup. The pick runner handed to the card answers with
+// those results; the engine path itself is checked by EngineClient.pick below and by the parity
+// test (04:3.6).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +35,18 @@ const picks: Record<string, CheckResult> = {
   "3000000067": readJson<CheckResult>(join(fixtures, "unknown-two-candidates-pick-3000000067-result-synthetic.json")),
   "3000000075": readJson<CheckResult>(join(fixtures, "unknown-two-candidates-pick-3000000075-result-synthetic.json")),
 };
+const unrecordedPicks: Record<string, CheckResult> = {
+  "3000000067": readJson<CheckResult>(join(fixtures, "unknown-two-candidates-pick-3000000067-unrecorded-result-synthetic.json")),
+  "3000000075": readJson<CheckResult>(join(fixtures, "unknown-two-candidates-pick-3000000075-unrecorded-result-synthetic.json")),
+};
+// The demo manifest's picks (02:13.24): label and score, and the card state each gives.
+const PICK_OUTCOMES: Record<string, { label: string; score: number; state: string }> = {
+  "3000000067": { label: "RECORDS_MATCH", score: 0, state: "records-match" },
+  "3000000075": { label: "UNKNOWN", score: 35, state: "unknown" },
+};
+const demoManifest = readJson<{ listings: { id: string; picks?: { npi: string; expected_label: string; expected_score: number }[] }[] }>(
+  join(demoDir, "demo-synthetic.json"),
+);
 const listing = readJson<Record<string, unknown>>(join(demoDir, "listings", "unknown-two-candidates-synthetic.json"));
 const manifest = readJson<ReplayManifest>(join(demoDir, "replay-synthetic.json"));
 const pageJson = readJson<{ candidates: Record<string, string>; checking: string; checkFailed: string }>(
@@ -61,7 +75,8 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 interface World { doc: Document; slot: HTMLElement; calls: string[]; skips: number[] }
 
-function mount(options: { manifest?: ReplayManifest; fail?: boolean } = {}): World {
+function mount(options: { manifest?: ReplayManifest; fail?: boolean; results?: Record<string, CheckResult> } = {}): World {
+  const answers = options.results ?? picks;
   const doc = window.document.implementation.createHTMLDocument("");
   const calls: string[] = [];
   const skips: number[] = [];
@@ -79,7 +94,7 @@ function mount(options: { manifest?: ReplayManifest; fail?: boolean } = {}): Wor
     runPick: async (npi: string): Promise<CheckOutcome> => {
       calls.push(npi);
       if (options.fail) return { type: "checkError", id: "pasted", exitCode: 1, errorClass: "RuntimeError" };
-      return { type: "result", id: "pasted", result: picks[npi]!, evidenceLines: [] };
+      return { type: "result", id: "pasted", result: answers[npi]!, evidenceLines: [] };
     },
     onSkip: () => skips.push(1),
   });
@@ -172,15 +187,49 @@ describe("the ambiguous result (04:5.1, 04:5.2)", () => {
 });
 
 describe("a pick (04:5.3, 04:5.4, 04:5.7)", () => {
+  test("the fixtures are the demo manifest's picks (02:13.24)", () => {
+    const entry = demoManifest.listings.find((l) => l.id === LISTING_ID)!;
+    expect(entry.picks?.map((p) => [p.npi, p.expected_label, p.expected_score])).toEqual(
+      Object.entries(PICK_OUTCOMES).map(([npi, o]) => [npi, o.label, o.score]),
+    );
+    for (const [npi, o] of Object.entries(PICK_OUTCOMES)) {
+      expect([picks[npi]!.npi, picks[npi]!.label, picks[npi]!.score]).toEqual([npi, o.label, o.score]);
+    }
+  });
+
   for (const npi of ["3000000067", "3000000075"]) {
-    test(`picking ${npi}, an unrecorded lookup, reruns with that NPI and says so (04:5.4, 04:5.7)`, async () => {
+    test(`picking ${npi}, a recorded lookup, shows "Checked with the NPI you picked" and the demo manifest's result (04:5.3, 04:5.8)`, async () => {
       const w = mount();
+      buttons(card(w).querySelector<HTMLElement>(`[data-candidate-npi="${npi}"]`)!, PICK)[0]!.click();
+      expect(w.calls).toEqual([npi]);
+      await flush();
+      const c = card(w);
+      const result = picks[npi]!;
+      const expected = PICK_OUTCOMES[npi]!;
+      expect(c.getAttribute("data-picked-npi")).toBe(npi);
+      expect(c.getAttribute("data-card-state")).toBe(expected.state);
+      expect(labelText(c)).toMatch(new RegExp(`(^|[^A-Z_])${expected.label}([^A-Z_]|$)`));
+      expect(c.querySelector('[data-field="score"]')?.textContent?.match(/\d+/g)).toEqual([String(expected.score)]);
+      expect(details(c)).toEqual(result.reasons.map((r) => r.detail));
+      const outcome = c.querySelectorAll('[data-field="pick-outcome"]');
+      expect(outcome).toHaveLength(1);
+      expect(outcome[0]!.textContent).toBe(PICKED.replace("{npi}", npi));
+      expect(c.textContent).not.toContain("This demo has no recorded registry reply");
+      expect(c.textContent).toContain(`NPI ${npi}`);
+      expect(c.querySelector("[data-candidate-npi]")).toBeNull();
+      expect(buttons(c, BACK)).toHaveLength(1);
+    });
+  }
+
+  for (const npi of ["3000000067", "3000000075"]) {
+    test(`picking ${npi} with a manifest that does not record its lookup reruns with that NPI and says so (04:5.4, 04:5.7)`, async () => {
+      const w = mount({ manifest: { requests: [] }, results: unrecordedPicks });
       buttons(card(w).querySelector<HTMLElement>(`[data-candidate-npi="${npi}"]`)!, PICK)[0]!.click();
       expect(w.calls).toEqual([npi]);
       expect(typeof w.calls[0]).toBe("string");
       await flush();
       const c = card(w);
-      const result = picks[npi]!;
+      const result = unrecordedPicks[npi]!;
       expect(c.getAttribute("data-picked-npi")).toBe(npi);
       expect(c.getAttribute("data-card-state")).toBe("unknown");
       expect(labelText(c)).toMatch(new RegExp(`(^|[^A-Z_])${result.label}([^A-Z_]|$)`));
