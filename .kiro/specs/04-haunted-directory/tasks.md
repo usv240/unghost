@@ -1288,7 +1288,8 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Runs, one worker: tsc; `cards.test.ts` and `first-screen.test.ts`, 47 of 47; the spec 04 properties at the ci profile, 52 of 52; the build; `parity.spec.ts`, `copy-source.spec.ts`, `a11y.spec.ts` (390, 768 and 1440 px in both themes), `visual.spec.ts` and `states.spec.ts`, 66 of 66. No baseline changed: the card snapshots are taken with the reason panels closed.
       - Bytes: the first screen is unchanged; the sentence is in `later.js` only.
 
-- [ ] 18. The icon and a clean console
+- [x] 18. The icon and a clean console
+  - Done, Dec 3, 2026 (UTC, Kiro CLI): 18.1 green on ci run https://github.com/usv240/unghost/actions/runs/47118762238 and deployed by pages run https://github.com/usv240/unghost/actions/runs/47118762138 (commit 5901bde). On the live page after the deploy, the head holds the `data:image/svg+xml` icon, the browser logged no console error and requested no `/favicon.ico`.
   - From the user's fix asked for in Kiro CLI, Dec 3, 2026: the live page logged a 404 for `/favicon.ico`. Requirements revision 12, design revision 15. Conditions: the byte budgets kept, no request beyond the page's own built files. Test first, a green ci run and a complete pages run on the last commit complete the task.
   - [x] 18.1 An inline icon in every page's head, and a test for zero console errors
     - `faviconLink` in `scripts/landing.mjs`: a ghost in the light `--ink` on the light `--ground` of `tokens.css`, square, as a `data:image/svg+xml` URI, in the head of `index.html` and `later.html`. `img-src 'self' data:` in the policy. Tests first: `smoke.test.ts` (the icon in each page, the policy), `e2e/console.spec.ts` (04:15.8), run in `ci.yml` and before the deploy in `pages.yml`.
