@@ -635,6 +635,8 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       cardsHeading: s("cardsHeading"),
       // Task 16.6 (04:8.15): the demo note, opened by the "Synthetic stand-in" badge of stitched.json.
       demoNote: s("demoNote"),
+      // Task 16.10 (04:25.1): the close.
+      close: { name: s("close.name"), line: s("close.line"), realLink: s("close.realLink"), codeLink: s("close.codeLink") },
       syntheticBadge: (await readObject(contentDir, "stitched.json")).kinds?.synthetic,
       // Task 16.5 (04:4.18): one sentence per label, in the order of 04:2.1, and the score's range.
       legend: { GHOST: s("legend.GHOST"), LIKELY_GHOST: s("legend.LIKELY_GHOST"), RECORDS_MATCH: s("legend.RECORDS_MATCH"), UNKNOWN: s("legend.UNKNOWN"), score: s("legend.score") },

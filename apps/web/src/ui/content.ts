@@ -8,6 +8,7 @@ import type { BuildPanelWords } from "./build-panel.js";
 import type { DotWords } from "./infodot.js";
 import type { PayoffWords } from "./payoff.js";
 import type { RealListingWords } from "./real-listing.js";
+import type { CloseWords } from "./close.js";
 
 export type Label = CheckResult["label"];
 
@@ -109,6 +110,8 @@ export interface PageContent {
   // Task 16.6 (04:8.15): the demo note and the shared badge that opens it. Optional for the same
   // reason; the build loader requires both.
   readonly demoNote?: string;
+  // Task 16.10 (04:25.1): the close. Optional for the same reason; the build loader requires it.
+  readonly close?: CloseWords;
   readonly syntheticBadge?: string;
   readonly progress: string;      // "{n}", "{total}" (04:8.11)
   readonly payoff: PayoffWords;   // the payoff line (04:8.14, task 13.1)

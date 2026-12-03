@@ -130,12 +130,9 @@ test("at 320 px the page reflows into one column with no horizontal scroll and e
   await context.close();
 });
 
-test("one primary action: Check the directory is the only .primary and the only accent fill (04:23.5)", async ({ browser }, testInfo) => {
+test("one primary action: Check the directory is the only .primary and the only accent fill, until the payoff makes it secondary (04:23.5, 04:25.2)", async ({ browser }, testInfo) => {
   const { context, page, offOrigin } = await openPage(browser, testInfo, { width: 1440, height: 900 });
-  await checkTheDirectory(page, true);
-  await expect(page.locator(".primary")).toHaveCount(1);
-  await expect(page.locator(".primary")).toHaveAttribute("data-action", "check-directory");
-  const fills = await page.evaluate(() => {
+  const fills = () => page.evaluate(() => {
     const probe = document.createElement("span");
     probe.style.color = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
     document.body.append(probe);
@@ -144,11 +141,20 @@ test("one primary action: Check the directory is the only .primary and the only 
     return Array.from(document.querySelectorAll("body *")).filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).backgroundColor === accent)
       .map((e) => e.getAttribute("data-action") ?? `${e.tagName}.${e.className}`);
   });
-  expect(fills).toEqual(["check-directory"]);
+  await page.goto("/");
+  await expect(page.locator(".primary")).toHaveCount(1);
+  expect(await fills(), "before the check").toEqual(["check-directory"]);
+  await checkTheDirectory(page, true);
+  await expect(page.locator(".primary")).toHaveCount(1);
+  await expect(page.locator(".primary")).toHaveAttribute("data-action", "check-directory");
+  // Task 16.10 (04:25.2): once the payoff shows, the one primary action has done its work and
+  // takes the secondary style, so no element keeps the accent fill.
+  await expect(page.locator('[data-field="payoff"]')).toBeVisible();
+  await expect(page.locator(".primary")).toHaveAttribute("data-done", "");
+  expect(await fills(), "after the payoff").toEqual([]);
   expect(offOrigin).toEqual([]);
   await context.close();
 });
-
 test("plain-language results first: the plain label before the code, the reasons closed and the Technical view off on load (04:23.6)", async ({ browser }, testInfo) => {
   const { context, page, offOrigin } = await openPage(browser, testInfo, { width: 1440, height: 900 });
   await checkTheDirectory(page, false);

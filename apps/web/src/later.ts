@@ -48,6 +48,7 @@ import { placeDots } from "./ui/dot-places.js";
 import { renderDemoNote } from "./ui/demo-note.js";
 import { renderLegend } from "./ui/legend.js";
 import { renderRealListing } from "./ui/real-listing.js";
+import { renderClose } from "./ui/close.js";
 import { fillLater, placeLater } from "./ui/later-sections.js";
 import type { Handoff } from "./handoff.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
@@ -302,6 +303,13 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
   if (realListing) {
     buildInfo.then(repositoryOf, () => null).then((repositoryUrl) => {
       placeLater(document, "real-listing", renderRealListing(realListing, repositoryUrl, buildPanel.noRepository, document));
+    });
+  }
+  // Task 16.10 (04:25.1): the close, after main, with the same repository URL.
+  const closeWords = page.close;
+  if (closeWords) {
+    buildInfo.then(repositoryOf, () => null).then((repositoryUrl) => {
+      placeLater(document, "close", renderClose(closeWords, repositoryUrl, buildPanel.noRepository, document));
     });
   }
   afterFirstPaint.then(async () => {
@@ -657,6 +665,8 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
         if (payoffSplit.textContent !== split) payoffSplit.textContent = split;
         payoffEl.hidden = false;
         status.hidden = true;
+        // Task 16.10 (04:25.2): the primary button takes the secondary style, its words unchanged.
+        if (!button.hasAttribute("data-done")) button.setAttribute("data-done", "");
       } else {
         payoffEl.hidden = true;
         status.hidden = false;

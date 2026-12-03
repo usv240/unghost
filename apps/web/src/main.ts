@@ -39,11 +39,14 @@ function first(): void {
 
   const handoff: Handoff = { asked: false, check: null };
   const heading = document.getElementById("directory-heading");
-  document.querySelector('[data-action="check-directory"]')?.addEventListener("click", () => {
+  document.querySelector('[data-action="check-directory"]')?.addEventListener("click", (event) => {
     if (handoff.check) handoff.check();
     else handoff.asked = true;
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: "start" });
+    // Task 16.10 (04:25.3): a pointer press with reduced motion off scrolls smoothly; a keyboard
+    // press (detail 0) moves at once.
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading?.scrollIntoView({ block: "start", behavior: (event as MouseEvent).detail > 0 && !still ? "smooth" : "auto" });
   });
 
   // After first paint: the later part (04:16.11, 04:16.4).

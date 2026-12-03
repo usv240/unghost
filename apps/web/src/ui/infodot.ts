@@ -108,6 +108,8 @@ export function bindInfoDots(doc: Document, words: DotWords, timers: DotTimers):
     open.set(d.button, { byClick: byClick || (was?.byClick ?? false) });
     if (was) return;
     d.tip.textContent = words.entries[d.button.getAttribute("data-infodot") ?? ""]?.tip ?? "";
+    // Task 16.10: while another popover is open, this one opens with no entrance.
+    d.tip.style.transitionDuration = open.size > 1 ? "0ms" : "";
     d.tip.hidden = false;
     d.button.setAttribute("aria-expanded", "true");
     d.wrap.setAttribute("data-open", "");

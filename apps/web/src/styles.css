@@ -513,6 +513,16 @@ button.infodot svg {
   white-space: normal;
   overflow-wrap: break-word;
   border: 2px solid var(--ink);
+  /* Task 16.10 (04:25.4): the popover enters from its corner, faster than it would exit. */
+  transform-origin: top left;
+  transition: opacity var(--dur-tip) var(--ease-out), transform var(--dur-tip) var(--ease-out);
+}
+
+@starting-style {
+  .infodot-tip {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 /* Task 15.3: each card is its own stacking context (isolation), so a card that holds an open
@@ -585,7 +595,8 @@ button.infodot svg {
    (design-system.md, "Signature move", 04:4.17, 04:14.6). Last in the file, so it wins over the
    state rules of the same specificity. */
 @media (prefers-reduced-motion: reduce) {
-  button {
+  button,
+  .infodot-tip {
     transition: none;
   }
 

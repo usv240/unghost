@@ -22,6 +22,12 @@
   "notChecked": "Not checked yet",
   "checking": "Checking this listing",
   "checkFailed": "The check could not finish for this listing.",
+  "close": {
+    "name": "Unghost",
+    "line": "Unghost checks therapist listings against public federal records, so you can skip the ghosts before you call.",
+    "realLink": "Check a real listing",
+    "codeLink": "Read the code, the specs and the hooks"
+  },
   "demoFailed": "The demo listings could not be loaded from this site. Reload the page to try again.",
   "listing": {
     "npi": "NPI {npi}",

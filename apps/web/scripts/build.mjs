@@ -99,6 +99,8 @@ function indexHtml(page, landing, info, site) {
     laterSlotHtml({ name: "stitched", className: "stitched", headingId: "stitched-heading", heading: landing.stitched.heading }),
     laterSlotHtml({ name: "build-panel", className: "build-panel", headingId: "build-panel-heading", heading: site.buildPanel.heading }),
     "</main>",
+    // Task 16.10 (04:25.1): the close, filled by later.js with the repository URL of build-info.json.
+    '<footer class="page-close" data-later="close"></footer>',
     "</body>",
     "</html>",
     "",

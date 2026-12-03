@@ -902,6 +902,73 @@ main:not([data-view="technical"]) [data-technical-only] {
   align-items: center;
   min-height: 44px;
 }
+/* ---------------------------------------------------------------- the close and motion (task 16.10) */
+
+/* 04:25.1: the name at the display size, the line, and two links as 44px targets. */
+.page-close {
+  max-width: 1376px;
+  margin: 0 auto;
+  padding: 48px 0 96px;
+}
+
+.page-close-name {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 768px) {
+  .page-close-name {
+    font-size: 48px;
+  }
+}
+
+.page-close-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.page-close-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 04:25.2: once the payoff shows, the primary button takes the secondary style. */
+.primary[data-done] {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary[data-done]:hover {
+    background: var(--surface);
+  }
+}
+
+/* 04:25.4: the payoff enters; the summary of the build panel answers a press. */
+.payoff:not([hidden]) {
+  animation: payoff-in 300ms var(--ease-out) both;
+}
+
+@keyframes payoff-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.build-panel summary {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.build-panel summary:active {
+  transform: scale(0.97);
+}
 /* ---------------------------------------------------------------- reduced motion */
 
 /* No drift, fade or blur; every end state at once, with its opacity kept (design-system.md,
@@ -920,5 +987,18 @@ main:not([data-view="technical"]) [data-technical-only] {
   .card[data-card-state][data-fade] .ghost-shape,
   .card[data-card-state]:not([data-fade]) .ghost-shape {
     animation: none;
+  }
+
+  /* Task 16.10 (04:25.4): no payoff entrance and no press on the summary. */
+  .payoff:not([hidden]) {
+    animation: none;
+  }
+
+  .build-panel summary {
+    transition: none;
+  }
+
+  .build-panel summary:active {
+    transform: none;
   }
 }
