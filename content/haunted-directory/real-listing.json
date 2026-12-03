@@ -8,7 +8,8 @@
     { "text": "Download the taxonomy classes to your computer.", "code": "uv run python scripts/nucc_classes.py" },
     { "text": "Download the NPPES Monthly NPI Deactivation File, Version 2, from the CMS page, and keep the zip in the unghost folder.", "linkText": "Open the CMS download page", "linkUrl": "https://download.cms.gov/nppes/NPI_Files.html" },
     { "text": "Write the listing as the directory shows it into listing.json, with the fields of the example above." },
-    { "text": "Run the check, with the name of the zip you downloaded.", "code": "uv run unghost check --listing listing.json --deactivation-file NPPES_Deactivated_NPI_Report_110926_V2.zip --out out/live" }
+    { "text": "Run the check, with the name of the zip you downloaded.", "code": "uv run unghost check --listing listing.json --deactivation-file NPPES_Deactivated_NPI_Report_110926_V2.zip --out out/live" },
+    { "text": "Add --report to print the report for a listing the check finds wrong, ready to copy.", "code": "uv run unghost check --listing listing.json --deactivation-file NPPES_Deactivated_NPI_Report_110926_V2.zip --out out/live --report" }
   ],
   "more": "Read every step in the README",
   "moreUrl": "{repositoryUrl}#check-a-real-listing"

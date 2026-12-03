@@ -1,6 +1,7 @@
 // Playwright globalSetup for the parity test (spec 04 task 2.6). Test only.
 // Validates: 04:3.1, 04:3.6 (the oracle side).
 //
+// Task 16.11: each demo command is also run with --report, and the report text is kept.
 // Runs, from the repository root, each of the six demo commands of
 // fixtures/check-demo/demo-synthetic.json with --json added and a new --out, through
 // `uv run unghost check`, plus the unknown-two-candidates listing with npi set to each candidate
@@ -30,7 +31,7 @@ const PY_CANONICAL =
 
 interface PickEntry { npi: string; command: string; listing: string }
 interface ManifestEntry { id: string; command: string; listing: string; picks?: PickEntry[] }
-export interface ParityRun { id: string; argv: string[]; oracle: string; out: string; npi?: string }
+export interface ParityRun { id: string; argv: string[]; oracle: string; out: string; npi?: string; report?: string }
 export interface ParityIndex { dir: string; demo: ParityRun[]; picks: ParityRun[] }
 
 function uv(args: string[], what: string): string {
@@ -72,7 +73,16 @@ export default function globalSetup(): () => void {
     const out = join(dir, "out", entry.id);
     const argv = demoArgv(entry.command, out);
     const result = runCheck(argv, join(rawDir, `${entry.id}.json`), entry.id);
-    demo.push({ id: entry.id, argv, oracle: join(oracleDir, `${entry.id}.json`), out });
+    // Task 16.11 (04:24.7): the same command with --report in place of --json; the text after the
+    // verdict and its blank line is kept byte for byte.
+    const reportArgv = [...demoArgv(entry.command, join(dir, "out-report", entry.id)).filter((a) => a !== "--json"), "--report"];
+    const stdout = uv(["run", "unghost", ...reportArgv], `${entry.id} --report`);
+    const split = stdout.indexOf("\n\n");
+    if (split < 0) throw new Error(`parity setup: no blank line after the verdict in the --report output of ${entry.id}`);
+    const reportFile = join(dir, "report", `${entry.id}.txt`);
+    mkdirSync(join(dir, "report"), { recursive: true });
+    writeFileSync(reportFile, stdout.slice(split + 2), "utf8");
+    demo.push({ id: entry.id, argv, oracle: join(oracleDir, `${entry.id}.json`), out, report: reportFile });
     if (entry.id === PICK_SOURCE) pickSource = { entry, result: result as never };
   }
 

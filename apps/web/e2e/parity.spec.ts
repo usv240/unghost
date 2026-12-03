@@ -223,6 +223,33 @@ test.describe("parity with the command line", () => {
     });
   }
 
+  // Task 16.11 (04:24.7): for every demo listing, the text `unghost check --report` prints after
+  // the verdict equals the report the page builds, byte for byte: the text of the report panel for
+  // a ghost or likely ghost card, and the no-report line the card shows otherwise (for UNKNOWN the
+  // card adds the guide's next step after it, 04:10.12).
+  for (const entry of demo.listings) {
+    test(`${entry.id}: the --report text equals the page's report, byte for byte (04:24.5, 04:24.7)`, async () => {
+      const run = index!.demo.find((r) => r.id === entry.id)!;
+      expect(run.report, `the setup ran ${entry.id} with --report`).toBeTruthy();
+      const cli = readFileSync(run.report!, "utf8");
+      const card = page.locator(`.card[data-listing-id="${entry.id}"]`);
+      const show = card.locator('[data-action="show-report"]');
+      if ((await show.count()) === 1) {
+        if ((await show.getAttribute("aria-expanded")) !== "true") await show.click();
+        const text = await card.locator('textarea[data-field="report-text"]').inputValue();
+        expect(text, `${entry.id}: the page's report and --report`).toBe(cli);
+        expect(Buffer.from(cli, "utf8").equals(Buffer.from(text, "utf8")), `${entry.id}: --report and the page's report differ`).toBe(true);
+      } else {
+        const line = ((await card.locator('[data-field="no-report"]').textContent()) ?? "");
+        expect(cli.endsWith("\n")).toBe(true);
+        const said = cli.slice(0, -1);
+        expect(said.includes("\n"), "one line").toBe(false);
+        if (entry.expected_label === "UNKNOWN") expect(line.startsWith(`${said} `) || line === said, `${entry.id}: ${line}`).toBe(true);
+        else expect(line).toBe(said);
+      }
+    });
+  }
+
   // 04:3.6 (task 2.11): each candidate pick of the unknown-two-candidates card, run in the page,
   // against the command line run of the same listing with npi set (the globalSetup's picks). The
   // picks run in the setup's order, each after "Go back to the candidates" restored the card.

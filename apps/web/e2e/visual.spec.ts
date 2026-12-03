@@ -611,7 +611,16 @@ for (const theme of ["light", "dark"] as const) {
         const c = getComputedStyle(el);
         return { background: c.backgroundColor, border: `${c.borderTopWidth} ${c.borderTopStyle}` };
       });
-      const primary = await look('[data-action="check-directory"]');
+      // Task 16.10 (04:25.2): after the payoff the primary button is itself secondary, so the
+      // primary look is read with data-done taken off for the measurement.
+      const primary = await page.locator('[data-action="check-directory"]').evaluate((el) => {
+        const done = el.hasAttribute("data-done");
+        el.removeAttribute("data-done");
+        const c = getComputedStyle(el);
+        const out = { background: c.backgroundColor, border: `${c.borderTopWidth} ${c.borderTopStyle}` };
+        if (done) el.setAttribute("data-done", "");
+        return out;
+      });
       const secondary = await look('[data-listing-id="ghost-no-such-provider"] [data-action="toggle-reasons"]');
       expect(secondary.background).not.toBe(primary.background);
       expect(secondary.border).toBe("2px solid");

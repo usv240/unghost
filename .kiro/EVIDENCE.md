@@ -233,3 +233,5 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T10:58:31Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.7` | Task 16.7 done: The report opens in the card (After Dec 4 if time runs out) |
 | 2026-12-03T11:11:22Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.8` | Task 16.8 done: A plain form for "Check a listing of your own" (After Dec 4 if time runs out) |
 | 2026-12-03T11:21:13Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.10` | Task 16.10 done: Motion feedback and the close (After Dec 4 if time runs out) |
+| 2026-12-03T11:23:24Z | spec | `.kiro/specs/04-haunted-directory/requirements.md` | Requirements revision 10 corrected for task 16.11 (04:24.6: the command line report reads page.json too) and compared with design revision 13: 0 added, 0 removed, 0 changed, because 04:24.5 to 04:24.7 keep their examples in pytest and parity.spec.ts. |
+| 2026-12-03T11:48:28Z | task | `.kiro/specs/04-haunted-directory/tasks.md#16.11` | Task 16.11 done: A report from the command line (After Dec 4 if time runs out) |
