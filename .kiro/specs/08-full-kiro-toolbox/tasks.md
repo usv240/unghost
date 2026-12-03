@@ -48,7 +48,7 @@ How to work through it:
     - Findings about the courtroom itself, recorded and not changed: the verifier struck D1 of ghost-deactivated ("the provider was real" from a record that says only "issued"), and in records-match struck P2 (a count of practice locations the result does not hold) and D5 (the 90-day threshold, which the `clear` detail does not state; the threshold is in `data-rules.md`, so this strike is stricter than the rules require). In the ghost-deactivated defender session the CLI printed "MCP servers were still connecting after 30000ms; continuing without their tools"; the tools loaded later in the same turn.
     - _Requirements: 08:4.4, 08:4.5_
 
-- [-] 5. Check a real NPI
+- [x] 5. Check a real NPI
   - [x] 5.1 Write the property tests P8.8 to P8.11 and the template example tests
     - `properties/08-full-kiro-toolbox/test_npi_forwarder.py`, `test_npi_forwarder_template.py`.
     - _Requirements: 08:6.1 to 08:6.4_
@@ -62,8 +62,10 @@ How to work through it:
   - [x] 5.4 Implement the box, the worker's live message and the build changes (CSP, `build-info.json`, content)
     - The box takes the NPI and, optionally, the name, address and phone as shown; only the NPI is sent. `e2e/real-npi.spec.ts` runs the flow in Chromium with the forwarder mocked by a route answering the synthetic reply for 3000000059: passed locally (45 s), axe found nothing in the box. Because the page holds neither the NUCC code set nor the Deactivation File, `specialty_mismatch` is not checked, so a live check's best label here is UNKNOWN; the box says so in its words. The red phase of 5.3 logged five P8.12 and P8.13 lines (issues #17 to #21), expected: the stubs threw inside `fc.assert`.
     - _Requirements: 08:6.5, 08:6.6, 08:6.7_
-  - [-] 5.5 Deploy the function, test it once with an NPI found in the public NPPES API at run time (written to no file), put the URL in the README and the build config
+  - [x] 5.5 Deploy the function, test it once with an NPI found in the public NPPES API at run time (written to no file), put the URL in the README and the build config
     - `docs/agent-runs/npi-forwarder-2026-12-03.md` records the deploy and the test without the NPI.
+    - Stack `unghost-npi-forwarder` in us-east-1. The published AWS Security Analyzer power scanned it: X-Ray tracing was turned on (aws.md), the other five findings are recorded with reasons in the run record.
+    - ci run 47160479963 (commit eae5a07) failed in `test/build-output.test.ts`: the build-info key list did not have `npiForwarderUrl`. Fixed in this commit. ci run 47156407715 (commit e5c805a, no web change) failed on a 1-pixel difference in `stitched-1440-dark.png`; the next commit, 5cdc3b4, passed the same spec unchanged (run 47156910963), so it is recorded as a rendering flake, not changed.
     - _Requirements: 08:6.8, 08:6.9_
 
 - [ ] 6. A second Kiro surface

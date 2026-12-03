@@ -42,6 +42,7 @@ interface EngineLock {
 const lock = JSON.parse(readFileSync(join(webRoot, "engine-lock.json"), "utf8")) as EngineLock;
 const buildConfig = JSON.parse(readFileSync(join(webRoot, "build.config.json"), "utf8")) as {
   repositoryUrl: string | null;
+  npiForwarderUrl?: string;
   enginePayloadBudgetBytes: number;
 };
 
@@ -156,8 +157,11 @@ describe("build output: build-info.json", () => {
         "commit", "pyodideVersion", "unghostWheelSha256", "fontSha256", "fontLicenceSha256",
         "repositoryUrl", "enginePayloadBudgetBytes", "firstScreenBytes", "enginePayloadBytes",
         "timeToReadyMs", "slowestCheckMs", "fallback",
+        // Spec 08 (08:6.5): the NPI forwarder URL, copied from build.config.json, or null.
+        "npiForwarderUrl",
       ].sort(),
     );
+    expect(info.npiForwarderUrl).toBe(buildConfig.npiForwarderUrl ?? null);
     expect(info.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(info.pyodideVersion).toBe(lock.pyodide.version);
     expect(info.unghostWheelSha256).toMatch(/^[0-9a-f]{64}$/);

@@ -10,7 +10,7 @@ It comes in two forms that run the same Python check. The Haunted Directory is a
 2. Press "Check the directory". The page loads the checker (Python running in the browser through Pyodide) and checks the six listings one at a time. When all six are done, the line under "The demo directory" says how many look like ghosts, with "at least" because records alone cannot see every ghost.
 3. Press "Show the reasons" on any listing to see each reason, the record it came from and that record's SHA-256 hash. The "Technical details" toggle at the top shows the raw values.
 4. On a Ghost or Likely ghost card, press "Show the report for this listing". The card opens the plain-text report a patient could send to the insurer or the state regulator, marked as a sample, with "Copy the report". `uv run unghost check ... --report` prints the same text, byte for byte, which a test checks for every demo listing.
-5. Further down, "Check a listing of your own" offers a form of the eight listing fields (made-up listings only), and "Check a real listing" says why a web page cannot ask the federal registry itself and how to run the same check on your own computer.
+5. Further down, "Check a listing of your own" offers a form of the eight listing fields (made-up listings only). "Check a real listing" holds the "Check a real NPI" box: type a real NPI from any directory, after "Check the directory" has loaded the checker, and press "Check this NPI". The page sends only that NPI to one Unghost server function, which asks the federal registry and returns its answer, and the same Python check runs on it in your browser. The section also says how to run the full check on your own computer.
 
 What each label on the page means:
 
@@ -21,7 +21,26 @@ What each label on the page means:
 | Records match | Every record check agrees with the listing. It does not mean anyone confirmed the office answers or takes patients. |
 | Unknown | The records could not settle it, for example because two providers share the name and Unghost will not guess between them. |
 
-Nothing about a real provider is shown. Every listing, NPI, registry reply and code on the page is synthetic: the NPIs start with 3, which NPPES never issues, the names and streets contain the word Synthetic, and the phones are in the fictional 555-0100 to 555-0199 range. The page sends no request beyond its own files. It stores only your theme and view choice, and, for the browser session, whether you closed the "New here?" steps.
+The page shows nothing about a real provider unless you type a real NPI into the "Check a real NPI" box. Every listing, NPI, registry reply and code it ships is synthetic: the NPIs start with 3, which NPPES never issues, the names and streets contain the word Synthetic, and the phones are in the fictional 555-0100 to 555-0199 range. The page sends no request beyond its own files, except the one request of the "Check a real NPI" box when you press its button. It stores only your theme and view choice, and, for the browser session, whether you closed the "New here?" steps.
+
+## Check a real NPI on the page
+
+The NPPES NPI Registry API sends no CORS header, so a web page cannot read its answer. The NPI forwarder is one AWS Lambda function URL that takes `POST {"npi": "<10 digits>"}`, checks the NPI check digit, asks `https://npiregistry.cms.hhs.gov/api/?version=2.1&number=<npi>` once, and returns the registry's JSON unchanged:
+
+```text
+https://suapjngyddrtnaudoqmhf4onyu0mrekb.lambda-url.us-east-1.on.aws/
+```
+
+It stores nothing and logs only counts, never the NPI, an IP address or a body (`services/npi-forwarder/handler.py`). Its guards are in `infra/npi-forwarder/template.json`: a role that can write only its own logs and traces, reserved concurrency 2, CORS from `https://usv240.github.io` only, 10 checks a minute per client and 60 per instance, logs kept 1 day, and the AWS account's budget alerts. The page runs the same Python check on the returned JSON, as a live check with that one reply (`apps/web/src/engine/live.ts`). The page has neither the NUCC code set (its license forbids redistribution) nor the Deactivation File, so the specialty, and whether an NPI the registry does not know was deactivated, show as not checked; the command-line tool below checks both. Decision 0005 (`docs/decisions/0005-mcp-server-and-npi-forwarder.md`) records why it exists.
+
+To deploy your own copy, with the AWS CLI, from the repository root (it was deployed this way on Dec 3, 2026):
+
+```text
+aws cloudformation package --template-file infra/npi-forwarder/template.json --s3-bucket <a bucket you own> --use-json --output-template-file out/npi-forwarder-packaged.json
+aws cloudformation deploy --template-file out/npi-forwarder-packaged.json --stack-name unghost-npi-forwarder --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND
+```
+
+Then put the `FunctionUrl` output in `apps/web/build.config.json` as `npiForwarderUrl`, and your page's origin in `AllowOrigins` in the template.
 
 ## Check a real listing
 
