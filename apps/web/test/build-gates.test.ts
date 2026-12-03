@@ -133,6 +133,28 @@ describe("build gates", () => {
     expectOnly(await gates(root), "repository-url", "dist/build-info.json");
   });
 
+  test("04:19.16, 04:19.5 | a shipped evidence row of build-evidence.json may quote a repository URL; any other place in that file fails", async () => {
+    // 04:19.5 and 04:19.9 ship the last ten rows of .kiro/EVIDENCE.md as written, and the
+    // pbt-failure-to-evidence hook writes the issue URL it opened into its row. That quoted record is
+    // not a second repository URL value (CI run 46930103802, Dec 2, 2026).
+    const root = copyWeb();
+    const url = `https://${FORGE}/example-owner/example-repo`;
+    const config = JSON.parse(readFileSync(join(root, "build.config.json"), "utf8")) as Record<string, unknown>;
+    writeFileSync(join(root, "build.config.json"), JSON.stringify({ ...config, repositoryUrl: url }), "utf8");
+    const infoPath = join(root, "dist", "build-info.json");
+    writeFileSync(infoPath, JSON.stringify({ ...JSON.parse(readFileSync(infoPath, "utf8")), repositoryUrl: url }), "utf8");
+    const evPath = join(root, "dist", "build-evidence.json");
+    const ev = JSON.parse(readFileSync(evPath, "utf8")) as { lastRows: Record<string, string>[] } & Record<string, unknown>;
+    const row = { ...ev.lastRows[ev.lastRows.length - 1] };
+    row.sentence = `${row.sentence} Opened ${url}/issues/2 and https://${FORGE}/example-owner/ex...`;
+    writeFileSync(evPath, JSON.stringify({ ...ev, lastRows: [...ev.lastRows.slice(0, -1), row] }), "utf8");
+    expect(await gates(root), "a URL quoted in a shipped row passes").toEqual([]);
+    writeFileSync(evPath, JSON.stringify({ ...ev, note: `${url}/tree/main` }), "utf8");
+    expectOnly(await gates(root), "repository-url", "dist/build-evidence.json");
+    writeFileSync(evPath, JSON.stringify({ ...ev, lastRows: [...ev.lastRows, { [`${url}`]: "x" }] }), "utf8");
+    expectOnly(await gates(root), "repository-url", "dist/build-evidence.json");
+  });
+
   test("04:12.7 | a missing noindex element fails, naming the file", async () => {
     const root = copyWeb();
     editIndex(root, (h) => h.replace('<meta name="robots" content="noindex">', ""));

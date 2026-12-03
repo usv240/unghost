@@ -33,7 +33,9 @@
 //   third-party package entries of package-lock.json (packages["node_modules/..."], written by npm:
 //   funding and repository pages of dependencies). When build.config.json sets repositoryUrl, its
 //   owner and repository may appear nowhere else, those allowed places included, except as the
-//   "repositoryUrl" value of dist/build-info.json, which the build copies from the config.
+//   "repositoryUrl" value of dist/build-info.json, which the build copies from the config, and the
+//   string cells of the shipped evidence rows in dist/build-evidence.json (lastRows), which quote
+//   .kiro/EVIDENCE.md as written (04:19.5).
 // - font (04:17.4, task 6.1): dist/fonts/<font.file> and dist/fonts/OFL.txt exist and their SHA-256
 //   equal font.sha256 and font.oflSha256 of engine-lock.json. Both are pinned third-party files, so
 //   when they match they are skipped by the other gates, like the Pyodide payload.
@@ -398,6 +400,28 @@ function repositoryFindings(rel, name, text, own) {
     const rest = JSON.stringify({ ...info, repositoryUrl: null });
     if (ownSlug(info.repositoryUrl) === own && forgeUrls(rest).length === 0) return [];
     return urls.map((u) => finding(u, "holds a repository URL outside its repositoryUrl value:"));
+  }
+  // dist/build-evidence.json ships the last ten rows of .kiro/EVIDENCE.md as written (04:19.5,
+  // 04:19.9, 04:19.10). A row may quote a URL, such as the issue the pbt-failure-to-evidence hook
+  // opened; a quoted record is not a second repository URL value. URLs are allowed only in the string
+  // cells of lastRows; anywhere else in the file they fail (CI run 46930103802, Dec 2, 2026).
+  if (rel === "dist/build-evidence.json") {
+    let strings;
+    try {
+      strings = jsonStrings(JSON.parse(text));
+    } catch {
+      return urls.map((u) => finding(u, "holds a repository URL and does not parse as JSON:"));
+    }
+    const ROW_CELLS = new Set(["timestamp", "kind", "ref", "sentence"]);
+    const inRow = (path) => path.length === 3 && path[0] === "lastRows" && /^\d+$/.test(path[1]) && ROW_CELLS.has(path[2]);
+    const out = [];
+    for (const [path, s] of strings) {
+      if (inRow(path)) continue;
+      for (const u of forgeUrls(s)) out.push(finding(u, `holds a repository URL at ${path.join(".")}, outside a shipped evidence row:`));
+    }
+    const inValues = strings.reduce((n, [, s]) => n + forgeUrls(s).length, 0);
+    if (inValues < urls.length) out.push(finding(urls[0], "holds a repository URL outside a string value:"));
+    return out;
   }
   if (rel === "engine-lock.json" || rel === "package-lock.json") {
     let strings;
