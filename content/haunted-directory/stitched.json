@@ -5,32 +5,41 @@
       "id": "deactivation-file",
       "kind": "synthetic",
       "name": "NPPES Monthly NPI Deactivation File",
+      "what": "The federal list of provider numbers (NPIs) that have been switched off, with the date each one stopped.",
+      "adds": "A listing whose NPI is on this list is a ghost, and the date is carved on its tombstone.",
       "note": "Here a synthetic file in the same layout, an XLSX workbook in a zip, which dates every deactivated NPI."
     },
     {
       "id": "registry-api",
       "kind": "synthetic",
       "name": "NPPES NPI Registry API",
+      "what": "The federal provider registry's lookup, which returns the current record for one NPI or a search by name.",
+      "adds": "It shows whether the NPI exists and whether the listing's name, address and phone are on the record.",
       "note": "Here recorded synthetic replies in its JSON form, version 2.1, played back to give the live record for an NPI."
     },
     {
       "id": "taxonomy",
       "kind": "synthetic",
       "name": "Taxonomy classes",
+      "what": "The code list that names the kind of care each provider is registered for.",
+      "adds": "It tells the check whether the registered specialty is mental health care, so a therapist listing for another kind of provider stands out.",
       "note": "Here synthetic SYN codes stand in for the NUCC code set and say whether a registered specialty is mental health care."
     },
     {
       "id": "pyodide",
       "kind": "real",
       "name": "Python in your browser (Pyodide)",
+      "what": "The Python language, built to run inside a web page.",
+      "adds": "It reaches every verdict on this page by running the check's own Python code, not a copy rewritten for the web.",
       "note": "It runs the same unghost.check code as the command line."
     }
   ],
   "kinds": {
-    "real": "Real source",
+    "real": "Real",
     "synthetic": "Synthetic stand-in"
   },
   "pyodideVersion": "Pyodide version {version}",
   "unghostCommit": "Built from unghost commit {commit}",
+  "closing": "Stitched together, the same Python check that runs on the command line runs in this page, with no server.",
   "nucc": "This page does not use or ship the NUCC code set, any NUCC code or any text taken from it."
 }

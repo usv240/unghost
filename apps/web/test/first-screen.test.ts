@@ -355,3 +355,47 @@ describe("the stitched strip in the built page (04:11)", () => {
     expect(readText(INDEX_FILE)).not.toMatch(/(?<![0-9A-Za-z])[0-9]{3}[0-9A-Z]{6}X(?![0-9A-Za-z])/);
   });
 });
+
+describe("the stitched panels in the built page (04:11.1, 04:11.2, 04:11.6, 04:11.7, requirements revision 7)", () => {
+  test("each panel holds its name as a heading, what it is, what it adds to a verdict, and its badge beside the note", () => {
+    const words = stitchedWords();
+    expect(words.kinds).toEqual({ real: "Real", synthetic: "Synthetic stand-in" });
+    const strip = section("stitched");
+    for (const item of words.items) {
+      expect(isOneSentence(item.what), `${item.id} what is one sentence`).toBe(true);
+      expect(isOneSentence(item.adds), `${item.id} adds is one sentence`).toBe(true);
+      const el = one(strip, `[data-stitched-item="${item.id}"]`);
+      expect(textOf(one(el, "h3"))).toBe(item.name);
+      expect(textOf(one(el, '[data-field="stitched-what"]'))).toBe(item.what);
+      expect(textOf(one(el, '[data-field="stitched-adds"]'))).toBe(item.adds);
+      expect(textOf(one(el, '[data-field="stitched-kind"]'))).toBe(words.kinds[item.kind as "real" | "synthetic"]);
+      expect(textOf(one(el, '[data-field="stitched-note"]'))).toBe(item.note);
+    }
+  });
+
+  test("the panels are joined by three stitches drawn in CSS, hidden from assistive technology (04:11.6)", () => {
+    const strip = section("stitched");
+    const stitches = Array.from(strip.querySelectorAll(".stitches"));
+    expect(stitches).toHaveLength(3);
+    const items = Array.from(strip.querySelectorAll("[data-stitched-item]"));
+    stitches.forEach((s, k) => {
+      expect(s.getAttribute("aria-hidden")).toBe("true");
+      expect(s.parentElement, `stitch ${k + 1} opens panel ${k + 2}`).toBe(items[k + 1]);
+      expect(s.parentElement!.firstElementChild).toBe(s);
+      expect(s.querySelectorAll("i")).toHaveLength(5);
+      expect((s.textContent ?? "").trim()).toBe("");
+    });
+    expect(items[0]!.querySelector(".stitches")).toBeNull();
+  });
+
+  test("one closing line says what the stitching makes possible (04:11.7)", () => {
+    const words = stitchedWords();
+    expect(words.closing).toContain("same Python check");
+    expect(words.closing).toContain("command line");
+    expect(words.closing).toContain("with no server");
+    const strip = section("stitched");
+    expect(textOf(one(strip, '[data-field="stitched-closing"]'))).toBe(words.closing);
+    const list = one(strip, ".stitched-items");
+    expect(list.compareDocumentPosition(one(strip, '[data-field="stitched-closing"]')) & 4, "the line comes after the panels").toBe(4);
+  });
+});

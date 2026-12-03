@@ -396,6 +396,9 @@ function loadStitched(data) {
         kind: it?.kind,
         name: text(`items[${i}].name`, it?.name),
         note: text(`items[${i}].note`, it?.note),
+        // 04:11.1, requirements revision 7 (task 13.2).
+        what: text(`items[${i}].what`, it?.what),
+        adds: text(`items[${i}].adds`, it?.adds),
       }))
     : [];
   if (items.map((it) => `${it.id}:${it.kind}`).join(",") !== STITCHED_IDS.map(([id, kind]) => `${id}:${kind}`).join(",")) {
@@ -407,6 +410,7 @@ function loadStitched(data) {
     kinds: { real: text("kinds.real", data.kinds?.real), synthetic: text("kinds.synthetic", data.kinds?.synthetic) },
     pyodideVersion: text("pyodideVersion", data.pyodideVersion, ["version"]),
     unghostCommit: text("unghostCommit", data.unghostCommit, ["commit"]),
+    closing: text("closing", data.closing), // 04:11.7 (task 13.2)
     nucc: text("nucc", data.nucc),
   };
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);

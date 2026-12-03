@@ -1012,9 +1012,14 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
       - Red first: `payoff.test.ts` 2 of 2 failed on the `NotImplemented` stub and the new `states.test.ts` example failed on the missing `payoff`. The hook logged the two stub failures as `pbt-failure` lines and opened issues #4 and #5; `.kiro/README.md` explains them.
       - Built: `src/ui/payoff.ts` (`payoffLine`, `payoffAnnouncement`); `visibleStatus` carries `payoff`, and `StateCopy` gains `labels`; `page.json` `payoff` (`headline`, `part`, `announce`) with its placeholders checked by `content.mjs`; `main.ts` draws `[data-field="payoff"]` after the directory heading, hides the status sentence while it shows, and adds the payoff to the live region write of the result that completes the checks, once per page load; `styles.css` sets the headline at the h1 size.
       - Runs, one worker: tsc; `payoff.test.ts` 2 of 2 and `states.test.ts` 21 of 21; build with every gate; `e2e/a11y.spec.ts` 10 of 10 (still six live region writes, the last with the payoff; axe clean in every state); `copy_lint.py` on `page.json` exit 0.
-  - [ ] 13.2 The Frankenstein section
+  - [x] 13.2 The Frankenstein section
     - Test first: `first-screen.test.ts` examples for the panel parts, the badge words, the three stitches hidden from assistive technology and the closing line. Run red, then change `stitched.json`, `content.mjs`, `landing.mjs` and `styles.css`.
     - _Requirements: 04:11.1, 04:11.2, 04:11.6, 04:11.7_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Red first: `first-screen.test.ts` 7 of 16 failed (the helper named the missing `items[0].what`; the three new panel examples failed on the missing parts); `first-screen.spec.ts` stitched test then failed once on the 14px commit line, which the new size check found.
+      - Built: `stitched.json` items gain `what` and `adds`, `kinds.real` is "Real", `closing` added; `content.mjs` checks them; `landing.mjs` writes the panels with an `h3`, the two sentences, the badge and the note, and a `span.stitches` of five cross stitches opening panels 2 to 4; `styles.css` draws the stitches from two rotated 2px bars each in the 24px seam (horizontal seam below 1200px, vertical from 1200px), alternates the surface tones, puts the badge on its own line with a solid border for "Real" and a dashed one for "Synthetic stand-in", and sets every text in the section at body size or larger.
+      - Looked at captures at 390, 768 and 1440 px in both themes (a throwaway spec writing to the system temp folder, deleted after use).
+      - Runs, one worker: build with every gate; `first-screen.test.ts` 16 of 16; `first-screen.spec.ts` 13 of 13; `copy_lint.py` on `stitched.json` exit 0.
   - [ ] 13.3 How this was built as a story
     - Test first: `properties/04-haunted-directory/cut-row.test.ts` (P4.15) over a stub `cutRow`; `build-panel.test.ts` examples for the figures with their sentences, the closed details element, the row parts and the tree URLs. Run red, then change `build-panel.ts`, `build-panel.json` and `styles.css`.
     - _Requirements: 04:19.5, 04:19.13, 04:19.17_

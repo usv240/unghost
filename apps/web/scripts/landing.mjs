@@ -11,7 +11,9 @@
 //     span[role="tooltip"] (the glossary plain and why), hidden until src/ui/infodot.ts opens it;
 //   - section[data-section="stitched"]: an h2 and one li[data-stitched-item][data-stitched-kind]
 //     per item in content order, the pyodide item holding [data-field="pyodide-version"] and
-//     [data-field="unghost-commit"], then [data-field="nucc"].
+//     [data-field="unghost-commit"], then [data-field="nucc"]. Task 13.2 adds, per item, an h3 name,
+//     [data-field="stitched-what"], [data-field="stitched-adds"], [data-field="stitched-kind"] and
+//     [data-field="stitched-note"], a span.stitches opening items 2 to 4, and [data-field="stitched-closing"].
 // Every word comes from content/ through scripts/content.mjs; the Pyodide version and the commit
 // are the values build-info.json gets. Every value is escaped.
 
@@ -95,24 +97,34 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl }) {
 
 const fill = (template, values) => template.replace(/\{([a-zA-Z]+)\}/g, (m, name) => (name in values ? values[name] : m));
 
+// Task 13.2 (04:11.1, 04:11.2, 04:11.6, 04:11.7, design revision 10): four panels, each opened
+// (from the second on) by a span.stitches of five cross stitches drawn by styles.css in the seam
+// before it, aria-hidden because they carry no information.
+const STITCHES = `<span class="stitches" aria-hidden="true">${"<i></i>".repeat(5)}</span>`;
+
 export function stitchedHtml({ stitched, pyodideVersion, commit }) {
-  const kind = (k) => `<span class="stitched-kind">${escapeHtml(stitched.kinds[k])}</span>`;
   return [
     '<section data-section="stitched" class="stitched" aria-labelledby="stitched-heading">',
     `<h2 id="stitched-heading">${escapeHtml(stitched.heading)}</h2>`,
     '<ul class="stitched-items">',
-    ...stitched.items.map((it) => {
+    ...stitched.items.map((it, i) => {
       const extra =
         it.id === "pyodide"
-          ? ` <span data-field="pyodide-version">${escapeHtml(fill(stitched.pyodideVersion, { version: pyodideVersion }))}</span>` +
-            ` <span data-field="unghost-commit" class="commit">${escapeHtml(fill(stitched.unghostCommit, { commit }))}</span>`
+          ? `<p class="stitched-build"><span data-field="pyodide-version">${escapeHtml(fill(stitched.pyodideVersion, { version: pyodideVersion }))}</span>` +
+            ` <span data-field="unghost-commit" class="commit">${escapeHtml(fill(stitched.unghostCommit, { commit }))}</span></p>`
           : "";
       return (
         `<li data-stitched-item="${escapeHtml(it.id)}" data-stitched-kind="${escapeHtml(it.kind)}">` +
-        `<span class="stitched-name">${escapeHtml(it.name)}</span> ${kind(it.kind)} <span class="stitched-note">${escapeHtml(it.note)}</span>${extra}</li>`
+        (i > 0 ? STITCHES : "") +
+        `<h3 class="stitched-name">${escapeHtml(it.name)}</h3>` +
+        `<p data-field="stitched-what">${escapeHtml(it.what)}</p>` +
+        `<p data-field="stitched-adds">${escapeHtml(it.adds)}</p>` +
+        `<p class="stitched-source"><span class="stitched-kind" data-field="stitched-kind">${escapeHtml(stitched.kinds[it.kind])}</span> ` +
+        `<span class="stitched-note" data-field="stitched-note">${escapeHtml(it.note)}</span></p>${extra}</li>`
       );
     }),
     "</ul>",
+    `<p data-field="stitched-closing" class="stitched-closing">${escapeHtml(stitched.closing)}</p>`,
     `<p data-field="nucc">${escapeHtml(stitched.nucc)}</p>`,
     "</section>",
   ].join("\n");

@@ -223,8 +223,6 @@ textarea {
 .commit,
 .technical,
 .notes,
-.stitched-note,
-.stitched-kind,
 .citation,
 .check-paste-reason,
 .retry-check-reason,
@@ -238,8 +236,6 @@ textarea {
 
 .label-code,
 .notes,
-.stitched-note,
-.stitched-kind,
 .check-paste-reason,
 .retry-check-reason,
 [data-field="source"],
@@ -875,23 +871,133 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
 
 /* ---------------------------------------------------------------- the stitched strip */
 
+/* Task 13.2 (04:11.6, design revision 10): four panels in alternating surface tones, one
+   patchwork, joined by cross stitches drawn in the 24px seam before panels 2 to 4. Stacked with a
+   horizontal seam below 1200px, one row with a vertical seam from 1200px. Every text at body size
+   or larger. */
 .stitched h2 {
   margin-bottom: 16px;
 }
 
 .stitched-items {
+  display: grid;
+  gap: 24px;
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
 }
 
-.stitched-items li {
+.stitched-items > li {
+  position: relative;
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+}
+
+.stitched-items > li:nth-child(even) {
+  background: var(--surface-2);
+}
+
+.stitched-items h3 {
+  margin: 0 0 8px;
+}
+
+.stitched-items p {
+  margin: 0 0 8px;
+}
+
+.stitched-items p:last-child {
+  margin-bottom: 0;
+}
+
+.stitched-source {
+  padding-top: 8px;
+}
+
+.stitched-kind {
+  display: table;
   margin-bottom: 8px;
-}
-
-.stitched-name {
+  padding: 0 8px;
+  border: 2px solid var(--ink);
   font-weight: 700;
 }
 
+.stitched-items > li[data-stitched-kind="synthetic"] .stitched-kind {
+  border-style: dashed;
+  border-color: var(--ink-muted);
+}
+
+.stitched-note {
+  color: var(--ink-muted);
+}
+
+/* The Pyodide version and the unghost commit at body size here, one per line (04:11.6). */
+.stitched .commit {
+  font-size: inherit;
+}
+
+.stitched-build > span {
+  display: block;
+}
+
+.stitches {
+  position: absolute;
+  top: -24px;
+  left: 24px;
+  right: 24px;
+  height: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.stitches i {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.stitches i::before,
+.stitches i::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 6px;
+  width: 2px;
+  height: 20px;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+
+.stitches i::after {
+  transform: rotate(-45deg);
+}
+
+@media (min-width: 1200px) {
+  .stitched-items {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stitches {
+    top: 24px;
+    bottom: 24px;
+    left: -24px;
+    right: auto;
+    width: 24px;
+    height: auto;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
+.stitched-closing {
+  margin: 24px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 /* ---------------------------------------------------------------- how this was built (task 8.3) */
 
 .build-panel {

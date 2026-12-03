@@ -237,6 +237,36 @@ for (const viewport of VIEWPORTS) {
       expect(await wordsOf(pyodide.locator('[data-field="unghost-commit"]'))).toBe(fill(words.unghostCommit, { commit: info.commit }));
       expect(await wordsOf(section.locator('[data-field="nucc"]'))).toBe(words.nucc);
       await expect(section.locator('[data-field="nucc"]')).toBeVisible();
+      // 04:11.6 (requirements revision 7): body size or larger, and each stitch in the seam between
+      // two neighbouring panels, visible.
+      const small = await section.evaluate((root) => {
+        const body = parseFloat(getComputedStyle(document.body).fontSize);
+        const out: string[] = [];
+        for (const el of root.querySelectorAll("*")) {
+          const own = [...el.childNodes].some((n) => n.nodeType === 3 && (n.nodeValue ?? "").trim() !== "");
+          if (!own || el.getClientRects().length === 0) continue;
+          const size = parseFloat(getComputedStyle(el).fontSize);
+          if (size < body) out.push(`${el.tagName}.${el.className} ${size}px under ${body}px`);
+        }
+        return out;
+      });
+      expect(small, "text under body size in the stitched section").toEqual([]);
+      const seams = await section.evaluate((root) => {
+        const items = [...root.querySelectorAll("[data-stitched-item]")];
+        return [...root.querySelectorAll(".stitches")].map((s) => {
+          const own = s.closest("[data-stitched-item]")!;
+          const prev = items[items.indexOf(own) - 1]!.getBoundingClientRect();
+          const next = own.getBoundingClientRect();
+          const r = s.getBoundingClientRect();
+          const row = Math.abs(prev.top - next.top) < 1;
+          const mid = row ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2;
+          const inSeam = row ? mid >= prev.right - 1 && mid <= next.left + 1 : mid >= prev.bottom - 1 && mid <= next.top + 1;
+          return { inSeam, visible: r.width > 0 && r.height > 0 };
+        });
+      });
+      expect(seams).toHaveLength(3);
+      for (const [k, s] of seams.entries()) expect(s, `stitch ${k + 1}`).toEqual({ inSeam: true, visible: true });
+      expect(await wordsOf(section.locator('[data-field="stitched-closing"]'))).toBe(words.closing);
       expect(offOrigin).toEqual([]);
       await context.close();
     });

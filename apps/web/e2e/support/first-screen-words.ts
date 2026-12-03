@@ -112,11 +112,12 @@ export function firstScreenWords(): FirstScreenWords {
 
 export interface StitchedWords {
   heading: string;
-  items: { id: string; kind: string; name: string; note: string }[];
+  items: { id: string; kind: string; name: string; note: string; what: string; adds: string }[]; // what and adds: 04:11.1 (revision 7)
   kinds: { real: string; synthetic: string };
   pyodideVersion: string; // template with {version}
   unghostCommit: string; // template with {commit}
   nucc: string;
+  closing: string; // 04:11.7 (revision 7)
 }
 
 export function stitchedWords(): StitchedWords {
@@ -133,12 +134,15 @@ export function stitchedWords(): StitchedWords {
         kind: str(STITCHED_FILE, o, "kind", `items[${i}].kind`),
         name: str(STITCHED_FILE, o, "name", `items[${i}].name`),
         note: str(STITCHED_FILE, o, "note", `items[${i}].note`),
+        what: str(STITCHED_FILE, o, "what", `items[${i}].what`),
+        adds: str(STITCHED_FILE, o, "adds", `items[${i}].adds`),
       };
     }),
     kinds: { real: str(STITCHED_FILE, kinds, "real", "kinds.real"), synthetic: str(STITCHED_FILE, kinds, "synthetic", "kinds.synthetic") },
     pyodideVersion: withPlaceholder(STITCHED_FILE, str(STITCHED_FILE, st, "pyodideVersion", "pyodideVersion"), "pyodideVersion", "version"),
     unghostCommit: withPlaceholder(STITCHED_FILE, str(STITCHED_FILE, st, "unghostCommit", "unghostCommit"), "unghostCommit", "commit"),
     nucc: str(STITCHED_FILE, st, "nucc", "nucc"),
+    closing: str(STITCHED_FILE, st, "closing", "closing"),
   };
 }
 
