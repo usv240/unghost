@@ -39,6 +39,7 @@ import { fill, type SiteContent } from "./ui/content.js";
 import { announcement, renderLiveRegion } from "./ui/announce.js";
 import { renderBuildPanel, type BuildEvidence } from "./ui/build-panel.js";
 import { createFadeQueue } from "./ui/fade.js";
+import { payoffAnnouncement } from "./ui/payoff.js";
 import { guideFor, renderGuide, type GuideSituation } from "./ui/guide.js";
 import { bindInfoDots } from "./ui/infodot.js";
 import { refusalText, renderPasteBox } from "./ui/paste-box.js";
@@ -46,7 +47,7 @@ import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
 const { ui, page, candidates, paste, states, report, guide, buildPanel } = __SITE_CONTENT__;
-const COPY: StateCopy = { page, paste, states };
+const COPY: StateCopy = { page, paste, states, labels: ui.labels };
 
 // The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
 // UNKNOWN card (04:10.12): the candidates line for an ambiguous result, else the unrecorded one.
@@ -196,6 +197,21 @@ function start(clock: Clock): void {
   status.setAttribute("role", "status");
   status.setAttribute("data-field", "page-status");
 
+  // Task 13.1 (04:8.14): the payoff line once every demo check has finished, in place of the
+  // status sentence, which is hidden meanwhile. Not a live region: the one live region of 04:14.3
+  // announces it once (04:14.11), so it is never read twice.
+  const payoffEl = document.createElement("div");
+  payoffEl.className = "payoff";
+  payoffEl.setAttribute("data-field", "payoff");
+  payoffEl.hidden = true;
+  const payoffHeadline = document.createElement("p");
+  payoffHeadline.className = "payoff-headline";
+  payoffHeadline.setAttribute("data-field", "payoff-headline");
+  const payoffSplit = document.createElement("p");
+  payoffSplit.className = "payoff-split";
+  payoffSplit.setAttribute("data-field", "payoff-split");
+  payoffEl.append(payoffHeadline, payoffSplit);
+
   // Not a live region: it is rewritten every second while loading.
   const progress = document.createElement("p");
   progress.className = "engine-progress";
@@ -220,7 +236,7 @@ function start(clock: Clock): void {
   cardsList.className = "cards";
   section.append(heading);
   if (existing === null) section.append(button);
-  section.append(status, failure, guideSlot, cardsList);
+  section.append(status, payoffEl, failure, guideSlot, cardsList);
   if (firstScreen) firstScreen.after(section);
   else main.append(section);
 
@@ -285,6 +301,8 @@ function start(clock: Clock): void {
     let guideFocus: { readonly id: string; readonly candidates: boolean } | "paste" | null = null;
     const picks = new Map<string, string>();
     let guideShown = "";
+    // Whether the payoff line was announced on this page load (04:14.11).
+    let payoffSaid = false;
 
     const place = (id: string, card: HTMLElement): void => {
       const old = cardEls.get(id);
@@ -578,6 +596,16 @@ function start(clock: Clock): void {
       const v = visibleStatus(state, COPY);
       if (section.getAttribute("data-page-state") !== v.name) section.setAttribute("data-page-state", v.name);
       if (status.textContent !== v.status) status.textContent = v.status;
+      if (v.payoff !== null) {
+        const split = v.payoff.parts.join(" ");
+        if (payoffHeadline.textContent !== v.payoff.headline) payoffHeadline.textContent = v.payoff.headline;
+        if (payoffSplit.textContent !== split) payoffSplit.textContent = split;
+        payoffEl.hidden = false;
+        status.hidden = true;
+      } else {
+        payoffEl.hidden = true;
+        status.hidden = false;
+      }
 
       // Written on every render while loading, so each progress message and each tick rewrites it.
       if (v.progress !== null) {
@@ -718,7 +746,12 @@ function start(clock: Clock): void {
       // announced once in the polite live region.
       if (o.type === "result") {
         const listing = own?.listing ?? byId.get(id)?.listing ?? o.result.listing;
-        liveRegion.textContent = announcement(o.result, listing, ui);
+        const said = announcement(o.result, listing, ui);
+        // Task 13.1 (04:14.11): the result that completes the demo checks also carries the payoff,
+        // in the same write, the first time only on this page load.
+        const payoff = payoffSaid ? null : visibleStatus(state, COPY).payoff;
+        if (payoff !== null) payoffSaid = true;
+        liveRegion.textContent = payoff === null ? said : payoffAnnouncement(said, payoff, page.payoff);
       }
       if (own) {
         owned.delete(id);

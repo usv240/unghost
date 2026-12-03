@@ -79,6 +79,9 @@ function pick(data, path) {
 
 const PLACEHOLDERS = {
   progress: ["n", "total"],
+  "payoff.headline": ["count", "total"],
+  "payoff.part": ["label", "count"],
+  "payoff.announce": ["verdict", "headline", "parts"],
   "listing.npi": ["npi"],
   "listing.lastUpdated": ["date"],
   "listing.accepting": ["accepting"],
@@ -521,6 +524,8 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       skipToCards: s("skipToCards"),
       cardsHeading: s("cardsHeading"),
       progress: s("progress"),
+      // 04:8.14 (task 13.1).
+      payoff: { headline: s("payoff.headline"), part: s("payoff.part"), announce: s("payoff.announce") },
       notChecked: s("notChecked"),
       checking: s("checking"),
       checkFailed: s("checkFailed"),

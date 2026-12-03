@@ -25,6 +25,7 @@
 import type { CheckResult, FailedStep } from "../engine/protocol.js";
 import type { PasteOutcome } from "../paste/reader.js";
 import { fill, type PageContent, type PasteWords, type StateWords } from "../ui/content.js";
+import { payoffLine, type Payoff } from "../ui/payoff.js";
 import type { Theme, View } from "./prefs.js";
 
 // Engine load timeout before `failed`, from worker start (or from "Try loading the checker
@@ -244,6 +245,7 @@ export interface StateCopy {
   readonly page: PageContent;
   readonly paste: PasteWords;
   readonly states: StateWords;
+  readonly labels: Readonly<Record<CheckResult["label"], string>>; // labels.json, for the payoff line (04:8.14)
 }
 
 export type ControlId = "checkDirectory" | "checkPasted" | "retryLoad" | "retryCheck";
@@ -268,6 +270,7 @@ export interface VisibleStatus {
   readonly failure: readonly string[] | null; // engine_failed only: which step, which file, still the demo listings (04:8.6)
   readonly controls: readonly ControlView[];
   readonly cards: Readonly<Record<string, CardView>>;
+  readonly payoff: Payoff | null;         // 04:8.14: once every demo card holds a verdict, else null
 }
 
 export function pageStateName(s: PageState): PageStateName {
@@ -362,5 +365,6 @@ export function visibleStatus(state: PageState, copy: StateCopy): VisibleStatus 
   for (const id of state.order) cards[id] = cardView(state.cards[id] ?? UNCHECKED, reason, copy);
   if (state.pasted?.card) cards[PASTED_ID] = cardView(state.pasted.card, reason, copy);
 
-  return { name, status, progress, failure, controls, cards };
+  const payoff = payoffLine(state.order.map((id) => state.cards[id] ?? UNCHECKED), page.payoff, copy.labels);
+  return { name, status, progress, failure, controls, cards, payoff };
 }

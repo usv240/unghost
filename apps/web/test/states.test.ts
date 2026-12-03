@@ -56,7 +56,7 @@ beforeAll(async () => {
 function copy(): StateCopy {
   const states = (site as SiteContent & { states?: StateWords }).states;
   expect(states, "content/haunted-directory/states.json, returned by loadSiteContent as `states` (task 3.4)").toBeDefined();
-  return { page: site.page, paste: site.paste, states: states! };
+  return { page: site.page, paste: site.paste, states: states!, labels: site.ui.labels };
 }
 
 function start(now = T0): Transition {
@@ -212,6 +212,19 @@ describe("no check before the visitor asks (04:8.10, 04:8.11)", () => {
       if (next !== undefined) expect(v.cards[next]?.status, next).toBe(w.page.checking);
     });
     expect(visibleStatus(go.state, w).cards[IDS[0]!]?.status).toBe(w.page.checking);
+  });
+
+  test("04:8.14 | the payoff comes with the last verdict, and not while a card is unchecked, checking or in error", () => {
+    const w = copy();
+    const go = last(start(), ready, checkDirectory);
+    const ts = run(go, ...IDS.map(result));
+    ts.slice(0, -1).forEach((t, k) => expect(visibleStatus(t.state, w).payoff, `after ${IDS[k]}`).toBeNull());
+    const done = visibleStatus(ts[ts.length - 1]!.state, w).payoff;
+    expect(done).not.toBeNull();
+    expect(done!.total).toBe(IDS.length);
+    expect(done!.headline).toBe(fill(w.page.payoff.headline, { count: String(done!.count), total: String(IDS.length) }));
+    const failedLast = last(go, ...IDS.slice(0, -1).map(result), { type: "checkError", id: IDS[IDS.length - 1]!, exitCode: 2, errorClass: null });
+    expect(visibleStatus(failedLast.state, w).payoff).toBeNull();
   });
 });
 

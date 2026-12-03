@@ -19,7 +19,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type TestIn
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const readJson = <T>(...parts: string[]): T => JSON.parse(readFileSync(join(repoRoot, ...parts), "utf8")) as T;
-const page04 = readJson<{ checkDirectory: string; skipToCards?: string; card: { epitaph?: { undated: string; dated: string } } }>("content", "haunted-directory", "page.json");
+const page04 = readJson<{ checkDirectory: string; skipToCards?: string; card: { epitaph?: { undated: string; dated: string } }; payoff?: { headline: string; part: string } }>("content", "haunted-directory", "page.json");
 // The ghost-deactivated listing's Deactivation File date, 2025-03-14 in the demo set (02:3.7), in the UI form (04:4.13).
 const DEACTIVATED_ON_UI = "Mar 14, 2025";
 const labels = readJson<Record<string, string>>("content", "haunted-directory", "labels.json");
@@ -225,6 +225,26 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     const said = await page.evaluate(() => (window as unknown as { __said: string[] }).__said);
     expect(said.length, "one announcement per verdict").toBe(IDS.length);
     for (const l of demo.listings) expect(said.some((s) => s.includes(labels[l.expected_label]!)), l.id).toBe(true);
+    // 04:14.11 (task 13.1): the payoff line, with its label counts, rides on the last write only.
+    const payoffWords = page04.payoff!;
+    const count = demo.listings.filter((l) => l.expected_label === "GHOST" || l.expected_label === "LIKELY_GHOST").length;
+    const headline = payoffWords.headline.replace("{count}", String(count)).replace("{total}", String(IDS.length));
+    expect(said[said.length - 1], "the last write holds the payoff").toContain(headline);
+    for (const label of ["GHOST", "LIKELY_GHOST", "RECORDS_MATCH", "UNKNOWN"]) {
+      const n = demo.listings.filter((l) => l.expected_label === label).length;
+      expect(said[said.length - 1]).toContain(payoffWords.part.replace("{label}", labels[label]!).replace("{count}", String(n)));
+    }
+    expect(said.slice(0, -1).some((s) => s.includes(headline)), "no earlier write holds the payoff").toBe(false);
+    const block = page.locator('[data-field="payoff"]');
+    await expect(block.locator('[data-field="payoff-headline"]')).toHaveText(headline);
+    const live = await block.evaluate((el) => {
+      for (let n: Element | null = el; n !== null; n = n.parentElement) {
+        if (n.hasAttribute("aria-live") || ["status", "alert", "log"].includes(n.getAttribute("role") ?? "")) return true;
+      }
+      return el.querySelector("[aria-live], [role=status], [role=alert], [role=log]") !== null;
+    });
+    expect(live, "the visible payoff block is in no live region").toBe(false);
+    await expect(page.locator('[data-field="page-status"]'), "the status sentence is hidden while the payoff shows").toBeHidden();
     expect(offOrigin).toEqual([]);
     await context.close();
   });

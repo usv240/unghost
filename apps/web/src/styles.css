@@ -367,6 +367,30 @@ textarea {
   margin: 4px 0;
 }
 
+/* Task 13.1 (04:8.14): the payoff line at the display size of the h1 and the Senate numbers, its
+   label counts at body size. */
+.payoff {
+  margin: 8px 0 16px;
+}
+
+.payoff-headline {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.payoff-split {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .payoff-headline {
+    font-size: 48px;
+  }
+}
+
 .engine-failure {
   margin-top: 8px;
   padding: 16px;

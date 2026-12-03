@@ -1004,10 +1004,14 @@ Product dates: freeze Dec 2, 2026; submit with 48 hours margin before Dec 4, 202
   - [x] 13.0 Write requirements revision 7, design revision 10 and this task
     - Requirements: 04:8.14, 04:9.10, 04:11.6, 04:11.7, 04:14.11, 04:14.12, 04:19.17 added; 04:11.1, 04:11.2, 04:19.5, 04:19.13 changed. Design: "Design review round 2", P4.14, P4.15, rows in "Not property tested". The spec-change hook result logged with `evidence.py`.
     - _Requirements: 04:8.14, 04:9.10, 04:11.1, 04:11.2, 04:11.6, 04:11.7, 04:14.11, 04:14.12, 04:19.5, 04:19.13, 04:19.17_
-  - [ ] 13.1 The payoff line
+  - [x] 13.1 The payoff line
     - Test first: `properties/04-haunted-directory/payoff.test.ts` (P4.14) over a stub `src/ui/payoff.ts` that throws `NotImplemented`; `apps/web/test/states.test.ts` gains examples that `visibleStatus` carries `payoff` only when every demo card holds a verdict; `e2e/a11y.spec.ts` checks that the sixth announcement holds the payoff and that there are still six writes. Run red, then implement `payoffLine`, the `payoff` words in `page.json`, the block in `main.ts` and its style.
     - _Requirements: 04:8.14, 04:14.11_
     - _Properties: P4.14_
+    - Notes, Dec 3, 2026 (UTC, Kiro CLI):
+      - Red first: `payoff.test.ts` 2 of 2 failed on the `NotImplemented` stub and the new `states.test.ts` example failed on the missing `payoff`. The hook logged the two stub failures as `pbt-failure` lines and opened issues #4 and #5; `.kiro/README.md` explains them.
+      - Built: `src/ui/payoff.ts` (`payoffLine`, `payoffAnnouncement`); `visibleStatus` carries `payoff`, and `StateCopy` gains `labels`; `page.json` `payoff` (`headline`, `part`, `announce`) with its placeholders checked by `content.mjs`; `main.ts` draws `[data-field="payoff"]` after the directory heading, hides the status sentence while it shows, and adds the payoff to the live region write of the result that completes the checks, once per page load; `styles.css` sets the headline at the h1 size.
+      - Runs, one worker: tsc; `payoff.test.ts` 2 of 2 and `states.test.ts` 21 of 21; build with every gate; `e2e/a11y.spec.ts` 10 of 10 (still six live region writes, the last with the payoff; axe clean in every state); `copy_lint.py` on `page.json` exit 0.
   - [ ] 13.2 The Frankenstein section
     - Test first: `first-screen.test.ts` examples for the panel parts, the badge words, the three stitches hidden from assistive technology and the closing line. Run red, then change `stitched.json`, `content.mjs`, `landing.mjs` and `styles.css`.
     - _Requirements: 04:11.1, 04:11.2, 04:11.6, 04:11.7_

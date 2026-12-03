@@ -6,6 +6,11 @@
   "skipToCards": "Skip to the directory",
   "cardsHeading": "The demo directory",
   "progress": "Checked {n} of {total} listings",
+  "payoff": {
+    "headline": "At least {count} of {total} listings look like ghosts",
+    "part": "{label}: {count}.",
+    "announce": "{verdict} {headline}. {parts}"
+  },
   "notChecked": "Not checked yet",
   "checking": "Checking this listing",
   "checkFailed": "The check could not finish for this listing.",

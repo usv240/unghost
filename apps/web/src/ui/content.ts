@@ -4,6 +4,7 @@
 // braces, for example "{score}".
 import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
 import type { BuildPanelWords } from "./build-panel.js";
+import type { PayoffWords } from "./payoff.js";
 
 export type Label = CheckResult["label"];
 export type Source = Reason["source"];
@@ -93,6 +94,7 @@ export interface PageContent {
   readonly skipToCards: string;   // the skip link, the first focusable element (task 9.3, 04:14.2)
   readonly cardsHeading: string;
   readonly progress: string;      // "{n}", "{total}" (04:8.11)
+  readonly payoff: PayoffWords;   // the payoff line (04:8.14, task 13.1)
   readonly notChecked: string;    // 04:8.3
   readonly checking: string;      // 04:8.5
   readonly checkFailed: string;   // 04:8.7, the first sentence; the rest is in StateWords
