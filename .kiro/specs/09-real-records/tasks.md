@@ -58,3 +58,8 @@ How to work through it:
   - [x] 8.1 `templates/guarded-function/` with `test_handler.py` first, then `handler.py` and `template.json`; `powers/guarded-function/`; `docs/kiro-feedback.md`; the README sections
     - _Requirements: 09:9.1 to 09:9.5_
     - Not deployed from this run; the deployed instance of the pattern is the NPI forwarder.
+
+- [ ] 9. The judge's round 3 fixes (judge-r3-1)
+  - [x] 9.1 The first screen's measured line in the lead block, the privacy and synthetic sentences that name the NPI box, the measured section's forward wording, the story gap; the number test lists the field study's figures first
+    - _Requirements: 09:8.1, 09:2.4_
+    - `copy_lint.py` run by hand on the content files (the `copy-rules` hook does not fire for shell edits). The 390 px payoff Linux baselines go for the `visual-baselines-linux` job to write again.

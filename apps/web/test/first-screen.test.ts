@@ -71,6 +71,8 @@ const WORLD_NUMBERS: { phrases: string[]; source: string; evidence: string[]; le
 // Numbers in content/ that are not world numbers: rules of this page or of the checker. Each
 // names the file that defines it and the text found there.
 const NOT_WORLD_NUMBERS: { phrases: string[]; why: string; source: string; evidence: string[] }[] = [
+  // Spec 09 revision 3 (09:8.1): the field study's own measurement in the lead block.
+  { phrases: ["54 of 300", "Dec 4, 2026"], why: "this project's field study (spec 09)", source: "docs/field-study.md", evidence: ["54 GHOST", "300 behavioral health listings", "Run on Dec 4, 2026"] },
   { phrases: ["3 years"], why: "the checker's rule for an old registry record (02:7.6)", source: ".kiro/specs/02-ghost-check/requirements.md", evidence: ["more than 3 years before the check time"] },
   { phrases: ["60 seconds"], why: "the page's engine load timeout", source: ".kiro/specs/04-haunted-directory/design.md", evidence: ["60 seconds (60,000 ms)"] },
   { phrases: ["starts with 3"], why: "the synthetic NPI rule", source: ".kiro/steering/testing.md", evidence: ["NPIs starting with 3"] },

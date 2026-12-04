@@ -3,7 +3,7 @@
   "lead": {
     "value": "More than 8 in 10",
     "meaning": "listed, in-network mental health providers that Senate staff tried to reach were ghosts: unreachable, not taking new patients or not in the network.",
-    "who": "That hurts anyone looking for a therapist on their plan, and 23.1 million people picked a Marketplace plan for 2026 (CMS). Unghost checks the listings against federal records first."
+    "who": "On Dec 4, 2026, Unghost found at least 54 of 300 real Florida listings naming a specialty their provider's federal record does not hold. 23.1 million people picked a Marketplace plan for 2026 (CMS), and each of them can check a listing here before calling."
   },
   "story": {
     "open": "You open your plan's directory and start calling.",
@@ -19,8 +19,8 @@
     "It compares each therapist listing in an insurer's directory with public federal records, such as the provider's NPI in the federal provider registry (NPPES).",
     "Each in-network listing gets a label and its reasons, so you can skip the ghost network and start with the listings whose records match."
   ],
-  "privacy": "The check runs in this browser, with no server, so nothing you check here leaves your device.",
-  "synthetic": "Every listing and record on this page is synthetic demonstration data, and no real provider or office is named.",
+  "privacy": "The demo checks run in this browser, with no server; the Check a real NPI box sends one NPI to the registry, and nothing is stored.",
+  "synthetic": "Every listing and registry record in the demo directory is synthetic demonstration data, and no real provider or office is named.",
   "numbersLead": "How many people this reaches, and what we measured.",
   "numbers": [
     {

@@ -537,6 +537,11 @@ button.infodot svg {
 
 /* The strip keeps its box when it closes (04:22.5): the steps and the close button take
    visibility hidden, and the show button sits in the same grid cell as the close button. */
+/* Spec 09 revision 3: the story follows the New here? steps with a section-sized gap. */
+.newcomer + .story-open {
+  margin-top: 48px;
+}
+
 .newcomer {
   margin: 12px 0 0;
   padding: 8px 16px 12px;
