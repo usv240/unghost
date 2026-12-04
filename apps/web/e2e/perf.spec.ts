@@ -105,6 +105,8 @@ test.describe("performance budgets (04:16)", () => {
     const bytes = firstScreen.reduce((n, p) => n + transferred(p), 0);
     record({ firstScreenBytes: bytes });
     expect(bytes, `first screen: ${firstScreen.join(", ")}`).toBeLessThanOrEqual(FIRST_SCREEN_BUDGET);
+    // Spec 09 (09:5.8): at 390 px the engine waits for a check, so the press starts its first request.
+    await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
     await expect.poll(() => requests.some((r) => ENGINE_PATH.test(r.path)), { timeout: ENGINE_TIMEOUT_MS }).toBe(true);
     // Both times from the page's own clock: the first engine request's start in resource timing,
     // against the first contentful paint. (Node's Date.now() has whole milliseconds and the page's
@@ -231,6 +233,7 @@ test.describe("performance budgets (04:16)", () => {
       }).observe(document, { subtree: true, childList: true, characterData: true });
     });
     await page.goto("/");
+    await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click(); // 09:5.8: at 390 px a press starts the load
     await expect(page.locator('[data-field="engine-progress"]')).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => (window as unknown as { __progress: string[] }).__progress.length), { timeout: ENGINE_TIMEOUT_MS }).toBeGreaterThanOrEqual(2);
     expect(offOrigin).toEqual([]);

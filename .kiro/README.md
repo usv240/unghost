@@ -1,11 +1,11 @@
 # What is in .kiro/
 
-A map for reviewers, refreshed Dec 3, 2026 (UTC) for spec 08 (the full Kiro toolbox), kept current by hand: the `readme-evidence-table` job does not exist. Every count here was taken from the files named beside it; the auditor agent checks them. Spec numbers follow decision 0002 (`docs/decisions/0002-spec-order-after-scope-cut.md`, accepted Nov 15, 2026), which replaced the first plan's 14 specs with 7; spec 08 is the next free number.
+A map for reviewers, refreshed Dec 4, 2026 (UTC) for spec 09 (real records), after spec 08 (the full Kiro toolbox), kept current by hand: the `readme-evidence-table` job does not exist. Every count here was taken from the files named beside it; the auditor agent checks them. Spec numbers follow decision 0002 (`docs/decisions/0002-spec-order-after-scope-cut.md`, accepted Nov 15, 2026), which replaced the first plan's 14 specs with 7; spec 08 is the next free number.
 
 | Path | What it is |
 |---|---|
 | `steering/` | 12 steering files. Always loaded: product, data-rules, testing, aws, copy, security. Loaded on file match: design-system, api, legal, calling-rules. Manual: courtroom, design-inspection |
-| `specs/` | 4 spec folders: `01-ingest-cms-puf`, `02-ghost-check`, `04-haunted-directory` and `08-full-kiro-toolbox`, each with requirements, design and tasks. State below |
+| `specs/` | 5 spec folders: `01-ingest-cms-puf`, `02-ghost-check`, `04-haunted-directory`, `08-full-kiro-toolbox` and `09-real-records`, each with requirements, design and tasks. State below |
 | `hooks/` | 6 hook files, listed below. Command hooks run the scripts in `scripts/kiro/` (Python standard library only) |
 | `agents/` | 4 CLI agents in JSON (prosecutor, defender, verifier, juror, prompts in `agents/prompts/`) and 3 IDE agents in Markdown (auditor, haunter, scribe) |
 | `settings/mcp.json` | 4 MCP servers: the project's own `unghost-mcp`, AWS, Playwright, Context7 |
@@ -32,6 +32,7 @@ Outside `.kiro/`: the project's own power is `powers/ghost-check/`, its MCP serv
 | `02-ghost-check` | Requirements revision 8, design revision 8. Tasks 1 to 11 done, and 12.1 and 12.2. Task 12.3 is open. Properties P2.1 to P2.18 | `specs/02-ghost-check/tasks.md` |
 | `04-haunted-directory` | Requirements revision 12, design revision 15. Tasks 1 to 10 and 13 to 18 done. Open: 11.2 to 11.4 (the design inspector; spec 08 deleted the hook file under 11.2's branch B) and 12. Properties P4.1 to P4.17. Live at https://usv240.github.io/unghost/ | `specs/04-haunted-directory/tasks.md` |
 | `08-full-kiro-toolbox` | Requirements revision 1, design revision 1 (Dec 3, 2026). Every Kiro feature put to a job with a run record. Properties P8.1 to P8.13 | `specs/08-full-kiro-toolbox/tasks.md` |
+| `09-real-records` | Requirements revision 2, design revision 1 (Dec 3 and 4, 2026), for the judge's round 2 review. The field study on real records, the opening figure, the Deactivation File answer in the NPI forwarder, the letter with its reliance record, and the judge's design fixes. Properties P9.1 to P9.9; P9.1 caught a real bug on its first run (issue #22) | `specs/09-real-records/tasks.md`, decisions 0006 and 0007, `docs/field-study.md` |
 
 `scripts/kiro/property_coverage.py` (CI step "Property coverage") fails when an active property of any design has no test in `properties/<spec>/`.
 
@@ -45,6 +46,8 @@ Outside `.kiro/`: the project's own power is `powers/ghost-check/`, its MCP serv
 | `spec-change-regenerate-properties` | File Save, a spec's `requirements.md` | agent: re-derive properties, compare with `design.md`, log the counts | 26 `spec` lines. In the CLI it fired on the save of spec 08 requirements.md (line of 2026-12-03T16:24:09Z) and on each spec 04 requirements save in tasks 15.0 and 16.0 |
 | `copy-rules` | File Save under `content/`, `apps/web/`, letter templates | `copy_lint.py --hook` | Writes a trace line since spec 08 task 7.2. Seen to fire in a fresh CLI session at 2026-12-03T17:30:11Z, with Kiro's hook input (`cwd`, `file_path`, `hook_event_name`, `session_id`), 0 problems |
 | `schema-validate-fixtures` | File Save under `fixtures/` | `fixture_check.py --hook` | Writes a trace line since spec 08 task 7.2. Seen to fire at 2026-12-03T17:25:00Z on an edit-tool save of a fixture, 0 problems |
+
+Every hook file is in one format, the `{"version": "v1", "hooks": [...]}` JSON that both the Kiro CLI (V3) and the IDE load; the one `.kiro.hook` file in the IDE's `when`/`then` shape was removed (below). A firing is evidenced by an `EVIDENCE.md` line or a trace line in `.cache/kiro-hooks/trace.log` with Kiro's hook input keys, as the table says.
 
 Removed in spec 08 task 7.2, because neither ever ran: `call-script-change-reverify` (waited for spec 07, and its prompt named the retired spec 12; it returns with spec 07) and `design-inspector.kiro.hook` (a `userTriggered` hook; its prompt is now `steering/design-inspection.md`).
 

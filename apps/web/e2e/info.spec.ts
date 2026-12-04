@@ -56,6 +56,8 @@ async function checkEverything(page: Page): Promise<void> {
   await expect(page.locator('[data-section="build-panel"]')).toBeVisible();
   const closed = page.locator('[data-action="toggle-reasons"][aria-expanded="false"]');
   for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().click();
+  // Spec 09 (09:5.1): the record hashes sit behind their own disclosure; open every one.
+  await page.evaluate(() => { for (const d of document.querySelectorAll("details.hashes")) (d as HTMLDetailsElement).open = true; });
 }
 
 test.describe.configure({ timeout: ENGINE_TIMEOUT_MS + CHECKS_TIMEOUT_MS + 120_000 });
@@ -74,15 +76,21 @@ test("every place holds exactly one Info_Button named About {term} (04:21.1, 04:
       const scopes = p.first ? Array.from(document.querySelectorAll(p.first)) : [document];
       const els = scopes.flatMap((s) => (p.first ? [s.querySelector(p.selector)].filter((e): e is Element => e !== null) : Array.from(s.querySelectorAll(p.selector))));
       if (els.length === 0) problems.push(`no element for ${p.id} (${p.selector})`);
-      for (const el of els) {
+      // Spec 09 (09:5.5): a place marked once holds its button on its first element only.
+      els.forEach((el, i) => {
         total += 1;
-        if (dotAfter(el, p.at) !== p.id) problems.push(`${p.id}: ${p.selector} has ${dotAfter(el, p.at)}`);
-      }
+        const want = p.once && i > 0 ? null : p.id;
+        if (dotAfter(el, p.at) !== want) problems.push(`${p.id}: ${p.selector} has ${dotAfter(el, p.at)}`);
+      });
     }
+    const seenLabels = new Set<string>();
     for (const strong of Array.from(document.querySelectorAll(labelPlace))) {
       const code = strong.parentElement?.querySelector(".label-code")?.textContent ?? "";
       total += 1;
-      if (dotAfter(strong, "after") !== labelIds[code]) problems.push(`label ${code}: ${dotAfter(strong, "after")}`);
+      // 09:5.5: each label is explained on its first card only.
+      const want = seenLabels.has(code) ? null : labelIds[code];
+      seenLabels.add(code);
+      if (dotAfter(strong, "after") !== want) problems.push(`label ${code}: ${dotAfter(strong, "after")}`);
     }
     const names = Array.from(document.querySelectorAll("button[data-infodot]")).map((b) => [b.getAttribute("data-infodot"), b.getAttribute("aria-label"), b.hasAttribute("title")] as const);
     return { problems, total, names };
@@ -167,20 +175,21 @@ test("a tap opens a popover, a second tap closes it, and a tap outside closes it
 });
 
 for (const width of WIDTHS) {
-  test(`the New here strip: three steps after the citation, closing and opening move nothing, and it stays closed for the session (04:22.1 to 04:22.6) at ${width} px`, async ({ browser }, testInfo) => {
+  test(`the New here strip: three steps under the button, closing and opening move nothing, and it stays closed for the session (04:22.1 to 04:22.6) at ${width} px`, async ({ browser }, testInfo) => {
     const { context, page, offOrigin } = await openPage(browser, testInfo, { width, height: 900 });
     await page.goto("/");
     // The later part (task 16.12) fills its sections after first paint; measure once it has.
     await expect(page.locator('[data-section="build-panel"]')).toBeAttached();
     await expect(page.locator('[data-section="stitched"] [data-stitched-item]')).toHaveCount(4);
+    await wantEngine(page);
     await expect(page.locator("[data-page-state]")).not.toHaveAttribute("data-page-state", "engine_loading", { timeout: 120_000 });
     const strip = page.locator('[data-section="first-screen"] [data-newcomer]');
     await expect(strip.locator("h2")).toHaveText(firstScreen.newcomer.heading);
     await expect(strip.locator("ol > li")).toHaveText(firstScreen.newcomer.steps);
     for (const step of await strip.locator("ol > li").all()) await expect(step).toBeVisible();
-    // Task 16.3 (04:22.1 as changed in requirements revision 10): after the citation.
-    const citation = page.locator('[data-section="first-screen"] .citation');
-    expect((await strip.boundingBox())!.y).toBeGreaterThan((await citation.boundingBox())!.y);
+    // Spec 09 (09:5.3): directly under the button.
+    const action = page.locator('[data-section="first-screen"] .action-row');
+    expect(await action.evaluate((row) => row.nextElementSibling?.hasAttribute("data-newcomer") ?? false)).toBe(true);
     const close = strip.getByRole("button", { name: firstScreen.newcomer.close, exact: true });
     const show = strip.getByRole("button", { name: firstScreen.newcomer.show, exact: true });
     await expect(close).toBeVisible();

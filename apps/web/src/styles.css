@@ -367,6 +367,7 @@ main > section > :last-child,
 
 @media (min-width: 768px) {
   .directory,
+  .measured,
   .paste,
   .real-listing,
   .stitched,
@@ -428,13 +429,8 @@ main > section > :last-child,
    scrolls, when the window is taller than the first screen. Measured again in task 16.3 (Dec 3,
    2026), with the story: 1,337px tall at 1200px wide, 1,306px at 1280px, 1,278px at 1440 and
    1920px, so the query asks for the largest plus 48px. A shorter window scrolls the first screen. */
-@media (min-width: 1200px) and (min-height: 1385px) {
-  .top-row > .first-screen {
-    position: sticky;
-    top: 0;
-    align-self: start;
-  }
-}
+/* Spec 09 (09:5.4): with the lead figure the first screen is taller than common windows, so it no longer
+   sticks; "Measured on real records" under it does (below). */
 
 /* Task 16.3 (04:9.11): on a phone the story, the answer lead and the button fit 844px, on Windows
    and on Linux, whose line breaks differ by a line: the statement takes the body size there. */
@@ -656,7 +652,15 @@ button.infodot svg {
 
 @media (max-width: 479px) {
   .lead {
-    margin-bottom: 20px;
+    margin-bottom: 12px;
+  }
+
+  .lead .citation {
+    margin-bottom: 6px;
+  }
+
+  .lead-figure {
+    margin-bottom: 4px;
   }
 
   .lead-figure,
@@ -691,6 +695,12 @@ button.infodot svg {
 
 .measured-note {
   font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .measured {
+    margin-top: 120px;
+  }
 }
 
 @media (min-width: 1200px) {

@@ -729,7 +729,7 @@ test.describe("design review fixes (design revision 9)", () => {
 // from each row's lowest bottom to the next row's highest top.
 async function sectionGaps(page: Page): Promise<{ gaps: number[]; rows: string[] }> {
   return page.evaluate(() => {
-    const els = [...document.querySelectorAll("main .first-screen, main .directory, main > .paste, main > .real-listing, main > .stitched, main > .build-panel")]
+    const els = [...document.querySelectorAll("main .first-screen, main .measured, main .directory, main > .paste, main > .real-listing, main > .stitched, main > .build-panel")]
       .filter((e) => e.getClientRects().length > 0)
       .map((e) => ({ name: e.className.split(" ")[0]!, r: e.getBoundingClientRect() }))
       .sort((a, b) => a.r.top - b.r.top);
@@ -767,40 +767,35 @@ test.describe("design review round 2: rhythm and the sticky first screen (04:9.1
     await context.close();
   });
 
-  // Task 16.3: with the story the first screen is 1,278 px tall at 1440 px, so the window that keeps
-  // it in view is 1440 by 1400; at 1440 by 900 it now scrolls with the page (04:9.10).
-  test("at 1440 by 1400 the first screen stays in view while the directory scrolls; in a window shorter than it, it scrolls", async ({ browser }, testInfo) => {
+  // Spec 09 (09:5.4, the judge's fix 5): the lead figure made the first screen taller than any common
+  // window, so it scrolls with the page; "Measured on real records" sits under it in the left column and
+  // stays in view while the directory scrolls, so the column beside the cards is never empty.
+  test("at 1440 by 900, after the check, Measured on real records stays in view in the left column while the directory scrolls (09:5.4)", async ({ browser }, testInfo) => {
     test.setTimeout(300_000);
-    const TALL = 1400;
-    const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 1440, height: TALL } });
+    const H = 900;
+    const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 1440, height: H } });
     await checkTheDirectory(page);
     await fadesDone(page);
-    const placed = async () =>
+    const placed = () =>
       page.evaluate(() => {
+        const m = document.querySelector(".measured")!.getBoundingClientRect();
         const fs = document.querySelector(".first-screen")!.getBoundingClientRect();
         const dir = document.querySelector(".directory")!.getBoundingClientRect();
-        return { top: fs.top, bottom: fs.bottom, height: fs.height, dirTop: dir.top, dirBottom: dir.bottom };
+        return { top: m.top, bottom: m.bottom, left: m.left, fsLeft: fs.left, dirTop: dir.top, dirBottom: dir.bottom, dirLeft: dir.left };
       });
     const before = await placed();
-    expect(before.height, `the first screen fits in ${TALL} px`).toBeLessThanOrEqual(TALL);
-    // Scroll to the middle of the directory: its top has gone above the window, its bottom not yet.
+    expect(Math.abs(before.left - before.fsLeft), "the measured block is in the first screen's column").toBeLessThanOrEqual(1);
+    expect(before.dirLeft, "the directory is the other column").toBeGreaterThan(before.left);
     const toMiddle = () => page.evaluate(() => { const d = document.querySelector(".directory")!.getBoundingClientRect(); window.scrollTo(0, Math.round(window.scrollY + d.top + d.height / 2 - window.innerHeight / 2)); });
     await toMiddle();
     const during = await placed();
     expect(during.dirTop, "the directory has scrolled up").toBeLessThan(0);
-    expect(during.dirBottom, "the directory is still in view").toBeGreaterThan(TALL);
-    expect(Math.abs(during.top), `the first screen keeps its place at the top (${during.top})`).toBeLessThanOrEqual(1);
-    expect(during.bottom).toBeLessThanOrEqual(TALL + 1);
-
-    await page.setViewportSize({ width: 1440, height: Math.floor(before.height) - 40 });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await toMiddle();
-    const short = await placed();
-    expect(short.top, "in a short window the first screen scrolls with the page").toBeLessThan(-1);
+    expect(during.dirBottom, "the directory is still in view").toBeGreaterThan(H);
+    expect(during.top, `the measured block is in view (${during.top})`).toBeGreaterThanOrEqual(0);
+    expect(during.top).toBeLessThan(H);
     expect(offOrigin).toEqual([]);
     await context.close();
   });
-
   // Task 16.2 (04:9.10, requirements revision 9): the sticky first screen ends with the directory.
   // Task 16.1 built "Check a real listing", so every target is measured.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {

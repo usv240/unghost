@@ -1081,3 +1081,10 @@ main:not([data-view="technical"]) [data-technical-only] {
 .real-npi-card:empty {
   display: none;
 }
+/* Spec 09 (09:5.1): the disclosure that holds a reason's record hashes, a 44 px target like every control. */
+.reason details.hashes > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
