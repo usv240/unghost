@@ -574,8 +574,9 @@ button.infodot svg {
 .newcomer-actions > button {
   grid-area: 1 / 1;
   padding: 8px 14px;
-  border: 2px solid var(--ink);
-  background: transparent;
+  /* Design sprint: a tone fill on the strip's surface, not an outline. */
+  border: 2px solid var(--surface-2);
+  background: var(--surface-2);
 }
 
 /* The hidden one of the two buttons keeps its place in the cell, so the cell never changes size. */

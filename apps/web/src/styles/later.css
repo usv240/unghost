@@ -175,15 +175,17 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   margin-top: 12px;
 }
 
+/* Design sprint, Dec 4, 2026 (the design judge's fix 3; design-system.md "Surfaces separate by a
+   step in tone"): a secondary button is a surface-2 fill, its border the same tone, not an outline. */
 .card button {
   padding: 8px 14px;
-  border: 2px solid var(--ink);
-  background: transparent;
+  border: 2px solid var(--surface-2);
+  background: var(--surface-2);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .card button:hover {
-    background: var(--surface-2);
+    background: var(--ground);
   }
 }
 
