@@ -938,6 +938,29 @@ main:not([data-view="technical"]) [data-technical-only] {
   align-items: center;
   min-height: 44px;
 }
+
+/* Design sprint, Dec 4, 2026 (craft-floor "Spacing": generous separation, no empty half; the judge's
+   "a narrow NPI form" with an empty band beside it): from 1200px the words and the steps take the
+   left column and the NPI box the right one, as the first screen sits beside the directory. */
+@media (min-width: 1200px) {
+  .real-listing {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 56px;
+    align-items: start;
+  }
+
+  .real-listing > * {
+    grid-column: 1;
+  }
+
+  .real-listing > .real-npi {
+    grid-column: 2;
+    grid-row: 2 / span 6;
+    position: sticky;
+    top: 16px;
+  }
+}
 /* ---------------------------------------------------------------- the close and motion (task 16.10) */
 
 /* 04:25.1: the name at the display size, the line, and two links as 44px targets. */

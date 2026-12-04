@@ -88,7 +88,7 @@ test("every place holds exactly one Info_Button named About {term} (04:21.1, 04:
       const code = strong.parentElement?.querySelector(".label-code")?.textContent ?? "";
       total += 1;
       // 09:5.5: each label is explained on its first card only.
-      const want = seenLabels.has(code) ? null : labelIds[code];
+      const want = seenLabels.has(code) ? null : labelIds[code] ?? null;
       seenLabels.add(code);
       if (dotAfter(strong, "after") !== want) problems.push(`label ${code}: ${dotAfter(strong, "after")}`);
     }

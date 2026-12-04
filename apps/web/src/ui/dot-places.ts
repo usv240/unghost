@@ -16,12 +16,9 @@ export interface DotPlace {
 }
 
 // The verdict label's glossary id, by the exact spec 02 label beside it (.label-code).
-export const LABEL_DOT_IDS: Readonly<Record<string, string>> = {
-  GHOST: "label-ghost",
-  LIKELY_GHOST: "label-likely-ghost",
-  RECORDS_MATCH: "label-records-match",
-  UNKNOWN: "label-unknown",
-};
+// Design sprint, Dec 4, 2026 (emil-design-eng: no clutter; each thing explained once): the legend
+// above the cards already says what every label means, so a label carries no Info_Button of its own.
+export const LABEL_DOT_IDS: Readonly<Record<string, string>> = {};
 
 // The label place: its id comes from LABEL_DOT_IDS.
 export const LABEL_PLACE = '[data-field="label"] > strong';
@@ -32,7 +29,6 @@ export const DOT_PLACES: readonly DotPlace[] = [
   { id: "technical-view", selector: '[data-action="toggle-view"]', at: "after" },
   { id: "ghost-score", selector: '[data-field="score"]', at: "inside", once: true },
   { id: "deactivated", selector: '[data-field="epitaph"]', at: "inside", once: true },
-  { id: "reasons-found", selector: '[data-field="fired-count"]', at: "inside", once: true },
   { id: "sha256", selector: "[data-evidence-hash] > .hash", at: "after", first: ".reason-panel", once: true },
   { id: "candidates", selector: '[data-field="candidates-prompt"]', at: "inside", once: true },
   { id: "at-least", selector: '[data-field="payoff-headline"] > span:first-child', at: "after" },
