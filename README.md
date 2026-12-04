@@ -40,7 +40,8 @@ The check ran unchanged, as the page runs it, on records it had never seen: 300 
 | Controls | Measured | What it teaches |
 |---|---|---|
 | 100 NPIs from the Deactivation File | 100 of 100 called ghosts | every deactivated NPI is caught |
-| 100 active NPIs from the registry | 0 of 100 called ghosts or likely ghosts; 46 records match; 54 left open | 53 of the 54 use registry specialty wording that is not yet on the checker's synonyms list, so widening that list is the next step; 1 holds a specialty outside mental health |
+| 100 active NPIs from the registry (psychologists, counselors, social workers) | 0 of 100 called ghosts or likely ghosts; 46 records match; 54 left open | 53 of the 54 use registry specialty wording that is next to add to the checker's synonyms list; 1 holds a specialty outside mental health |
+| 100 active psychiatry NPIs from the registry, run Dec 4, 2026 at 16:26 UTC (`docs/field-study/controls-psychiatry.json`) | 0 of 100 called ghosts or likely ghosts; the specialty signal fired 0 times; 63 records match; 37 left open | 44 of the 54 directory ghosts are listed as psychiatry; on psychiatrists listed as their own records show them, the signal stays quiet, so it fires on a disagreement between directory and registry, not on psychiatry itself |
 
 Records alone find at least these ghosts. Rerun in one line per study, from the repository root after `uv sync` and `python scripts/nucc_classes.py`:
 

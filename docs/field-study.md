@@ -59,6 +59,10 @@ The fetch times of each source are in the summaries.
 - Manners: the Unghost User-Agent, robots.txt read for every host (an unreachable one means nothing is allowed; 401 and 403 too), one request at a time, at least one second apart. A provider file is read only up to its first 1 MB; a cut-off last record is dropped.
 - What leaves the run: the JSON summary of counts, dates, the seed and the source versions. The script refuses to write a summary that holds a run of 10 or more digits outside a SHA-256, a URL other than the sources above, or an "@" (property P9.1).
 
+## Psychiatry control (Dec 4, 2026, 16:26 UTC)
+
+44 of the 54 hard signals are listings marked psychiatry, while the first negative control sampled psychologists, counselors and social workers. A second negative control drew 100 active NPIs with the registry taxonomy description Psychiatry (North Carolina and Ohio, seed 20261204), each listed as its own record shows it: 0 GHOST, 0 LIKELY_GHOST, 63 RECORDS_MATCH, 37 UNKNOWN (their specialty wording is next to add to the synonyms list); the specialty signal fired 0 times (`docs/field-study/controls-psychiatry.json`, 106 requests). The signal fires when a directory and the registry disagree, not on psychiatry itself.
+
 ## Scope and next
 
 - One state, one day, 300 listings, 9 issuers: a measurement of these files on that day, not a rate for any insurer. No issuer is named and no per-issuer rate is computed (that belongs to spec 05).
@@ -75,6 +79,7 @@ From the repository root, with `uv sync` done and the NUCC classes built (`pytho
 ```text
 uv run python scripts/field_study.py directory --state FL --sample 300 --files-per-issuer 40 --prefix-mib 1 --seed 20261203 --summary docs/field-study/directory.json
 uv run python scripts/field_study.py controls --negative 100 --positive 100 --seed 20261203 --summary docs/field-study/controls.json
+uv run python scripts/field_study.py controls --negative 100 --positive 0 --negative-taxonomies Psychiatry --seed 20261204 --summary docs/field-study/controls-psychiatry.json
 ```
 
 The directory run takes about 20 minutes and makes about 700 requests; the controls about 5 minutes and 210 requests. Issuers update their files, so a rerun on another day reads other records.
