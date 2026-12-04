@@ -307,3 +307,4 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#4.2` | Task 4.2 done: `letter.ts`, `letter.json`, the letter section on a ghost card |
 | 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#5.1` | Task 5.1 done: Write the property tests P9.6 and P9.9 |
 | 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#5.2` | Task 5.2 done: Reason questions, build words, left column, InfoDots, tagline, tooltip, lazy engine, motion |
+| 2026-12-04T20:27:08Z | pbt-failure | `P8.9 test_p8_9_returns_nppes_bytes_unchanged_or_nothing` | P8.9 (validates 08:6.1) failed at d24b70a+dirty with counterexample assert (',' not in '{"error": {...a minute."}}'; issue https://github.com/usv240/unghost/issues/26. |
