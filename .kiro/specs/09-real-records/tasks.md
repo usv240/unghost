@@ -63,3 +63,5 @@ How to work through it:
   - [x] 9.1 The first screen's measured line in the lead block, the privacy and synthetic sentences that name the NPI box, the measured section's forward wording, the story gap; the number test lists the field study's figures first
     - _Requirements: 09:8.1, 09:2.4_
     - `copy_lint.py` run by hand on the content files (the `copy-rules` hook does not fire for shell edits). The 390 px payoff Linux baselines go for the `visual-baselines-linux` job to write again.
+  - [ ] 9.2 The README and write-up citations and forward wording the judge listed; `--negative-taxonomies` in `scripts/field_study.py` for a psychiatry negative control; the demo script v6 with two judge runs (`docs/agent-runs/script-judge-r3-2026-12-04.md`)
+    - _Requirements: 09:6.1, 09:6.4, 09:9.5_

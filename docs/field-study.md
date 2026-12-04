@@ -59,13 +59,13 @@ The fetch times of each source are in the summaries.
 - Manners: the Unghost User-Agent, robots.txt read for every host (an unreachable one means nothing is allowed; 401 and 403 too), one request at a time, at least one second apart. A provider file is read only up to its first 1 MB; a cut-off last record is dropped.
 - What leaves the run: the JSON summary of counts, dates, the seed and the source versions. The script refuses to write a summary that holds a run of 10 or more digits outside a SHA-256, a URL other than the sources above, or an "@" (property P9.1).
 
-## Limits
+## Scope and next
 
 - One state, one day, 300 listings, 9 issuers: a measurement of these files on that day, not a rate for any insurer. No issuer is named and no per-issuer rate is computed (that belongs to spec 05).
 - A hard signal is a disagreement between the directory and the federal record. A provider listed under psychiatry whose federal record holds, for example, a primary care taxonomy may still see patients for mental health; the signal says the two records disagree, and the listing should be verified before anyone relies on it.
 - Records cannot see an office that does not answer or does not take new patients. A phone call finds those; this study made none.
-- Only listings whose specialty is on the checker's synonyms list were sampled, so listings with other wording were not read.
-- State license data and the many-addresses signal were not checked (they need sources the checker does not read yet).
+- The sample holds the listings whose specialty is on the checker's synonyms list; widening that list is next.
+- State license data and the many-addresses signal come next, with the sources they need.
 - Redirects from an issuer host to another host are followed without reading the second host's robots.txt.
 
 ## Rerun

@@ -352,10 +352,11 @@ def registry_listing(record: dict, check_day: str) -> dict | None:
             "phone": location.get("telephone_number"), "state": location.get("state"), "last_updated_on": check_day}
 
 
-def negative_sample(http: Polite, count: int, states: list[str], rng: random.Random, check_day: str) -> list[dict]:
+def negative_sample(http: Polite, count: int, states: list[str], rng: random.Random, check_day: str,
+                    taxonomies: tuple[str, ...] = NEGATIVE_TAXONOMIES) -> list[dict]:
     pool: dict[str, dict] = {}
     for state in states:
-        for taxonomy in NEGATIVE_TAXONOMIES:
+        for taxonomy in taxonomies:
             params = {"enumeration_type": "NPI-1", "taxonomy_description": taxonomy, "state": state, "limit": "200",
                       "skip": str(rng.choice((0, 200, 400)))}
             body, error = http.get(f"{NPPES_API}&{urlencode(params)}")
@@ -471,6 +472,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--negative", type=int, default=100)
     c.add_argument("--positive", type=int, default=100)
     c.add_argument("--states", default="NC,OH")
+    # Spec 09 task 9.2 (the round 3 judge's gap 7): a negative control on another specialty, for example Psychiatry.
+    c.add_argument("--negative-taxonomies", default=",".join(NEGATIVE_TAXONOMIES))
     for p in (d, c):
         p.add_argument("--seed", type=int, required=True)
         p.add_argument("--summary", required=True)
@@ -501,10 +504,12 @@ def main(argv: list[str] | None = None) -> int:
             summary["counts"] = counts
         else:
             check_day = date.today().isoformat()
-            negative = negative_sample(http, args.negative, [s.strip().upper() for s in args.states.split(",")], rng, check_day)
+            negative_taxonomies = tuple(t.strip() for t in args.negative_taxonomies.split(",") if t.strip())
+            negative = negative_sample(http, args.negative, [s.strip().upper() for s in args.states.split(",")], rng, check_day,
+                                       negative_taxonomies)
             positive_npis = rng.sample(deactivated_npis(deactivation), args.positive)
             positive = [{"npi": npi} for npi in positive_npis]
-            summary["sample"] = {"negative": {"states": args.states, "taxonomies": list(NEGATIVE_TAXONOMIES),
+            summary["sample"] = {"negative": {"states": args.states, "taxonomies": list(negative_taxonomies),
                                               "listing": "built from the NPI's own NPPES record; last_updated_on is the check date"},
                                  "positive": {"listing": "the NPI only, sampled from the Deactivation File"}}
             summary["counts"] = {
