@@ -1,0 +1,96 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "A guarded public Lambda function URL, the pattern of the Unghost NPI forwarder: a role that writes only its own logs, reserved concurrency, CORS to one origin, a body cap and per-client rate limit in handler.py, logs kept 1 day, and a monthly cost budget with an email alert.",
+  "Parameters": {
+    "FunctionName": { "Type": "String", "AllowedPattern": "[a-z0-9-]{1,48}", "Description": "Name of the function and its log group." },
+    "AllowOrigin": { "Type": "String", "AllowedPattern": "https://[^/]+", "Description": "The one web origin allowed by CORS, for example https://example.github.io." },
+    "ReservedConcurrency": { "Type": "Number", "Default": 2, "MinValue": 1, "MaxValue": 10 },
+    "BudgetEmail": { "Type": "String", "AllowedPattern": "[^@\\s]+@[^@\\s]+", "Description": "Where the budget alert goes." },
+    "MonthlyBudgetUsd": { "Type": "Number", "Default": 5, "MinValue": 1 }
+  },
+  "Resources": {
+    "LogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": { "LogGroupName": { "Fn::Sub": "/aws/lambda/${FunctionName}" }, "RetentionInDays": 1 }
+    },
+    "FunctionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": { "Service": "lambda.amazonaws.com" },
+              "Action": "sts:AssumeRole",
+              "Condition": { "StringEquals": { "aws:SourceAccount": { "Ref": "AWS::AccountId" } } }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "write-own-logs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "WriteOwnLogs",
+                  "Effect": "Allow",
+                  "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                  "Resource": { "Fn::Sub": "${LogGroup.Arn}" }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Function": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": { "Ref": "FunctionName" },
+        "CodeUri": ".",
+        "Handler": "handler.lambda_handler",
+        "Runtime": "python3.12",
+        "Architectures": ["arm64"],
+        "MemorySize": 256,
+        "Timeout": 10,
+        "ReservedConcurrentExecutions": { "Ref": "ReservedConcurrency" },
+        "Role": { "Fn::GetAtt": ["FunctionRole", "Arn"] },
+        "LoggingConfig": { "LogGroup": { "Ref": "LogGroup" } },
+        "Environment": { "Variables": { "MAX_REQUEST_BYTES": "1024", "PER_CLIENT": "10", "PER_INSTANCE": "60" } },
+        "FunctionUrlConfig": {
+          "AuthType": "NONE",
+          "Cors": {
+            "AllowOrigins": [{ "Ref": "AllowOrigin" }],
+            "AllowMethods": ["POST"],
+            "AllowHeaders": ["content-type"],
+            "AllowCredentials": false,
+            "MaxAge": 600
+          }
+        }
+      }
+    },
+    "Budget": {
+      "Type": "AWS::Budgets::Budget",
+      "Properties": {
+        "Budget": {
+          "BudgetName": { "Fn::Sub": "${FunctionName}-monthly" },
+          "BudgetType": "COST",
+          "TimeUnit": "MONTHLY",
+          "BudgetLimit": { "Amount": { "Ref": "MonthlyBudgetUsd" }, "Unit": "USD" }
+        },
+        "NotificationsWithSubscribers": [
+          {
+            "Notification": { "NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN", "Threshold": 80, "ThresholdType": "PERCENTAGE" },
+            "Subscribers": [{ "SubscriptionType": "EMAIL", "Address": { "Ref": "BudgetEmail" } }]
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "FunctionUrl": { "Description": "POST a JSON object here.", "Value": { "Fn::GetAtt": ["FunctionUrl", "FunctionUrl"] } }
+  }
+}

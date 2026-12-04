@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "guarded-function",
+  "version": "1.0.0",
+  "description": "Put one public AWS Lambda function URL online with the guards Unghost uses: a role that writes only its own logs, reserved concurrency, CORS to one origin, a request body cap, a per-client and per-instance rate limit, logs kept 1 day and a monthly budget alert.",
+  "author": { "name": "Unghost", "url": "https://github.com/usv240/unghost" },
+  "keywords": ["lambda function url", "guarded lambda", "rate limit", "reserved concurrency", "cors", "budget alert", "least privilege"],
+  "homepage": "https://usv240.github.io/unghost/",
+  "repository": "https://github.com/usv240/unghost",
+  "license": "Apache-2.0"
+}

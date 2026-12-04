@@ -1,22 +1,78 @@
 # Unghost
 
-**More than 8 in 10** listed, in-network mental health providers that Senate Finance Committee staff tried to reach were ghosts: unreachable, not taking new patients or not in the network (secret shopper study, 120 calls to 12 Medicare Advantage plans, May 3, 2023; `docs/sources/senate-finance-2023-secret-shopper.md`). That hurts anyone looking for a therapist on their plan. Unghost checks a directory listing against federal records before you call, and cites the record behind every reason.
+People who finally call for help deserve a real therapist on the line. Senate staff got an appointment only 18 percent of the time. (Senate Finance Committee secret shopper study, 120 calls to 12 Medicare Advantage plans, May 3, 2023: "Staff could only make appointments 18% of the time"; `docs/sources/senate-finance-2023-secret-shopper.md`.)
+
+## More than 8 in 10
+
+listed, in-network mental health providers that Senate Finance Committee staff tried to reach were ghosts: unreachable, not taking new patients or not in the network (the same study: "More than 80% of the listed, in-network, mental health providers staff attempted to contact were therefore "ghosts""). Unghost checks a directory listing against federal records before you call, and cites the record behind every reason.
+
+On Dec 4, 2026, its unchanged check read 300 real Florida Marketplace directory listings and found at least **54 of 300 (18 percent)** naming a mental health specialty that the provider's federal record does not hold (`docs/field-study.md`). The people it can help: 23.1 million people picked a Marketplace plan for 2026 (CMS, Mar 27, 2026; `docs/sources/cms-2026-open-enrollment.md`), and federal law asks their plans to verify directory information at least every 90 days (42 U.S.C. 300gg-115(a)(2)(A)).
+
+Open https://usv240.github.io/unghost/ and press "Check the directory", or type any real NPI into "Check a real NPI".
 
 Tagline: checks therapist listings against federal records.
 
-## Measured on real records
+## What runs live today, what is a labelled example, what comes next
 
-On Dec 4, 2026, Unghost ran its unchanged check on 300 real behavioral health listings from the public provider directories of 9 Florida Marketplace issuers, against the federal provider registry (NPPES) and its current Deactivation File. Counts only; no issuer, provider or address is named (`docs/field-study.md`, decision 0006):
+| Part | Status | Where |
+|---|---|---|
+| The ghost check (ten signals, the Ghost Score, cited reasons) | Live: the same Python function in the page (Pyodide), the command line and the MCP server | `services/pipeline/src/unghost/check/` |
+| "Check a real NPI" on the page | Live: the real NPPES API and the current NPPES Deactivation File, through one guarded Lambda function | `services/npi-forwarder/`, `infra/npi-forwarder/template.json` |
+| The field study of 300 real Florida listings and 200 control NPIs | Live, measured Dec 4, 2026; counts only | `docs/field-study.md`, `docs/field-study/*.json` |
+| The letter to your plan, citing 42 U.S.C. 300gg-115, with a dated reliance record | Live, written in your browser and sent nowhere | `apps/web/src/letter/` |
+| The six demo listings of "The demo directory" | Labelled example: synthetic listings and recorded registry replies, every name ending in Synthetic | `fixtures/check-demo/` |
+| The courtroom of four Kiro agents | Labelled example: run on two synthetic listings | `docs/agent-runs/courtroom-2026-12-03-*.md` |
+| A disclosed verification phone call (spec 07) | Next: records find at least the ghosts above; a call finds offices that do not answer | `.kiro/steering/product.md` |
+| A whole insurer's Ghost Rate (spec 05) and the public API with keys | Next | `docs/decisions/0002-spec-order-after-scope-cut.md` |
 
-| Result | Listings |
+## Measured on real records: a held-out evaluation
+
+The check ran unchanged, as the page runs it, on records it had never seen: 300 behavioral health listings drawn at random (seed 20261203) from the public provider directories of 9 Florida Marketplace issuers, and 200 control NPIs drawn the same day from the federal registry (NPPES) and its Deactivation File. No issuer, provider or address is named (`docs/field-study.md`, decision 0006).
+
+| Result on 300 real listings | Listings |
 |---|---|
-| Hard ghost signal: the listing names a mental health specialty, and the provider's federal record holds none | 54 of 300 (18 percent) |
+| Ghost: the listing names a mental health specialty, and the provider's federal record holds none | 54 of 300 (18 percent) |
 | Likely ghost: smaller mismatches add up to 50 points or more | 26 of 300 (9 percent) |
 | Records match | 19 of 300 (6 percent) |
-| Cannot tell from records alone (UNKNOWN) | 201 of 300 (67 percent) |
+| Records leave it open (UNKNOWN), a listing for a call to settle | 201 of 300 (67 percent) |
 | NPI on the Deactivation File | 0 of 300 |
 
-Controls the same day: 100 of 100 NPIs taken from the Deactivation File were called ghosts; 0 of 100 active NPIs from the registry were called ghosts or likely ghosts (54 of them could not be told: 53 because their registry specialty wording is not on the checker's synonyms list, 1 because its specialty is not a mental health one). Records alone find at least these ghosts. The people it reaches: 23.1 million people picked a Marketplace plan for 2026 (CMS, Mar 27, 2026; `docs/sources/cms-2026-open-enrollment.md`), and federal law asks their plans to verify directory information at least every 90 days (42 U.S.C. 300gg-115(a)(2)(A)). Rerun: the two commands at the end of `docs/field-study.md`.
+| Controls | Measured | What it teaches |
+|---|---|---|
+| 100 NPIs from the Deactivation File | 100 of 100 called ghosts | every deactivated NPI is caught |
+| 100 active NPIs from the registry | 0 of 100 called ghosts or likely ghosts; 46 records match; 54 left open | 53 of the 54 use registry specialty wording that is not yet on the checker's synonyms list, so widening that list is the next step; 1 holds a specialty outside mental health |
+
+Records alone find at least these ghosts. Rerun in one line per study, from the repository root after `uv sync` and `python scripts/nucc_classes.py`:
+
+```text
+uv run python scripts/field_study.py controls --negative 100 --positive 100 --seed 20261203 --summary docs/field-study/controls.json
+uv run python scripts/field_study.py directory --state FL --sample 300 --files-per-issuer 40 --prefix-mib 1 --seed 20261203 --summary docs/field-study/directory.json
+```
+
+## Safety, law and privacy
+
+- Unghost is information about public records. It is not legal or medical advice, and it says nothing about any provider's care.
+- The law it cites: the No Surprises Act provider directory rules, 42 U.S.C. 300gg-115 (plans verify directory information at least every 90 days, and a patient who relied on a wrong directory pays no more than in-network cost sharing).
+- A ghost is a listing the records show to be wrong. Unghost claims no intent by anyone.
+- Never stored: the NPI you type (the function holds it for one request and logs counts only), any patient identity, any member id, your IP address. The page keeps only your theme and view choice in the browser. The letter is written in your browser and sent nowhere.
+- The field study publishes counts only, and its script refuses to write a summary holding a 10-digit run outside a hash, a foreign URL or an "@" (property P9.1).
+
+## Use this in your own AWS project
+
+`templates/guarded-function/` is the pattern behind the NPI forwarder, ready for your own work: one public Lambda function URL with a role that writes only its own logs, reserved concurrency (2), CORS to one origin, POST only, a request body cap (1,024 bytes) checked before parsing, a rate limit per client (10 a minute, keyed by a salted hash of the IP) and per instance (60 a minute), logs kept 1 day with counts only, and a monthly budget with an email alert at 80 percent (5 USD by default).
+
+1. Copy `template.json`, `handler.py` and `test_handler.py`, and put your work in `work(body)` in `handler.py`.
+2. `python -m pytest test_handler.py` (six tests, no network, no AWS; CI runs them too).
+3. Deploy:
+
+   ```text
+   aws cloudformation package --template-file template.json --s3-bucket <your bucket> --use-json --output-template-file packaged.json
+   aws cloudformation deploy --template-file packaged.json --stack-name <name> --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --parameter-overrides FunctionName=<name> AllowOrigin=https://<your site> BudgetEmail=<your address>
+   ```
+
+The Kiro power `powers/guarded-function/` walks an agent through the same steps: `kiro-cli powers install ./powers/guarded-function`, then ask "deploy a guarded function". The check itself is a power too: `powers/ghost-check/` (see "Judges: try it", step 6).
+
+Kiro friction found while building this, with steps and suggested fixes: `docs/kiro-feedback.md`.
 
 ## Judges: try it
 
@@ -146,7 +202,7 @@ Records cannot see every ghost: an office that never answers can still match its
 
 Every feature below did a job in this repository, and each names the file and the run record a judge can open. Spec 08 (`.kiro/specs/08-full-kiro-toolbox/`) is the plan for the Dec 3, 2026 round that put the whole toolbox to work.
 
-- Specs: `.kiro/specs/` holds four specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory, 08 the Kiro toolbox; 03 paste mode and the later numbers are scheduled after submission, `docs/decisions/0002-spec-order-after-scope-cut.md`), each with requirements, a design with numbered correctness properties, and a task list, every change a dated revision row. Spec 02 tasks 1 to 7 were first run in chat, not from the task list (commit 179f985): the task hook never saw them, so they were committed by hand and have no evidence line. Every later task ran from a task list, test first.
+- Specs: `.kiro/specs/` holds five specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory, 08 the Kiro toolbox, 09 real records and the opening order; 03 paste mode and the later numbers are scheduled after submission, `docs/decisions/0002-spec-order-after-scope-cut.md`), each with requirements, a design with numbered correctness properties, and a task list, every change a dated revision row. Spec 02 tasks 1 to 7 were first run in chat, not from the task list (commit 179f985): the task hook never saw them, so they were committed by hand and have no evidence line. Every later task ran from a task list, test first.
 - Property-based tests: `properties/` holds the Hypothesis and fast-check tests, each named by its property id with the criteria it validates. `scripts/kiro/property_coverage.py` runs in CI and fails when a property in any design has no test; its first run found 19 spec 01 properties whose tasks decision 0002 deferred, now listed as waiting in spec 01 design revision 7.
 - Hooks: `.kiro/hooks/` holds six hooks. Five were seen to fire on their own in the Kiro CLI, with lines in `.kiro/EVIDENCE.md` or the trace `.cache/kiro-hooks/trace.log`: the secrets and personal data block before every commit, property failures turned into evidence lines and GitHub issues, the property re-derivation on every requirements save, and the copy rules and fixture checks on save. The sixth, the task commit, fired in the IDE and is run by hand in the CLI after each task. Two hooks that never ran were removed (`.kiro/README.md`).
 - Steering: `.kiro/steering/` holds twelve files. Six load always, four on a file match, and two are manual: `courtroom.md`, the rules of evidence the courtroom agents load, and `design-inspection.md`, the procedure of a user-triggered hook the CLI cannot start.

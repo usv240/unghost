@@ -31,7 +31,7 @@ unghost = { workspace = true }
 unghost-mcp = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["properties", "services/pipeline/tests"]
+testpaths = ["properties", "services/pipeline/tests", "templates/guarded-function"]
 addopts = "-ra --strict-markers --junitxml=reports/junit/pytest.xml -m \"not smoke and not integration and not slow\""
 markers = [
     "smoke: reaches CMS over the network and reads the real downloads in fixtures/puf/raw/; run with -m smoke",

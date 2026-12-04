@@ -53,3 +53,8 @@ How to work through it:
   - [x] 7.1 Change the order tests first (`test/first-screen.test.ts`, `e2e/first-screen.spec.ts`), then `first-screen.json`, `content.mjs`, `landing.mjs` and `styles.css`
     - _Requirements: 09:8.1, 09:8.2_
     - The `copy-rules` hook does not fire for shell edits in the CLI; `copy_lint.py` was run by hand on `first-screen.json`.
+
+- [x] 8. For AWS and Kiro builders (requirements revision 3)
+  - [x] 8.1 `templates/guarded-function/` with `test_handler.py` first, then `handler.py` and `template.json`; `powers/guarded-function/`; `docs/kiro-feedback.md`; the README sections
+    - _Requirements: 09:9.1 to 09:9.5_
+    - Not deployed from this run; the deployed instance of the pattern is the NPI forwarder.
