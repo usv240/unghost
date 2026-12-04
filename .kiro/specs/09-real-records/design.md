@@ -62,6 +62,10 @@ Inventive feature, and why: no directory tool or insurer page gives a patient a 
 - Engine: `main.ts` no longer preloads Pyodide; the first press of "Check the directory" or "Check this NPI" starts it, with the progress sentence. The parity test presses the button first, as it already does.
 - Motion: `button:active { transform: scale(0.97) }` with `--ease-out` over `--dur-press`; no transition when the press came from the keyboard (`:focus-visible:active` keeps the transform at none); `ghost-drift` runs once.
 
+## Component 6: the opening order (requirement 8, revision 3)
+
+`first-screen.json` gains `personal`, the recommended line from `personal-lines.md` (Senate Finance Committee secret shopper study, May 3, 2023: "Staff could only make appointments 18% of the time", recorded in `docs/sources/senate-finance-2023-secret-shopper.md`). `lead.who` names the scale: 23.1 million people picked a Marketplace plan for 2026 (CMS press release, Mar 27, 2026, the same URL as the first number). `landing.mjs` renders the personal line first in the lead block and moves the story under the New here? steps. The order is checked by `test/first-screen.test.ts` and the viewport by `e2e/first-screen.spec.ts` at three widths; on Windows fonts the button now ends at 634 px of 844 at 390 px, against 812 before, which leaves room for Linux metrics.
+
 ## Correctness properties
 
 **P9.1 The field study summary names no one.** For any summary object holding counts and any strings, `summary_is_safe` accepts it only when it holds no run of 10 digits outside a 64-character hex string, no URL other than the given source URLs and no `@`. Validates: 09:1.4, 09:1.5

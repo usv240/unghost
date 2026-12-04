@@ -141,7 +141,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     // Task 16.3 (04:9.1, 04:9.2, 04:9.11, 04:9.12, requirements revision 9).
-    test(`the lead figure, the story and Check the directory are in the first viewport, with New here? under the button (04:9.11, 09:2.2, 09:5.3) at ${viewport.width} px`, async ({ browser }, testInfo) => {
+    test(`the personal line, the lead figure and Check the directory are in the first viewport, with New here? under the button (04:9.11, 09:2.2, 09:5.3, 09:8.1, 09:8.2) at ${viewport.width} px`, async ({ browser }, testInfo) => {
       const words = firstScreenWords();
       const { context, page, offOrigin } = await openPage(browser, testInfo, viewport);
       await page.goto("/");
@@ -153,7 +153,9 @@ for (const viewport of VIEWPORTS) {
       for (let i = 0; i < 3; i++) expect(await wordsOf(calls.nth(i))).toBe(words.story.calls[i]!);
       expect(await wordsOf(screen.locator('[data-field="story-close"]'))).toBe(words.story.close);
       expect(await wordsOf(screen.locator('[data-field="answer-lead"]'))).toBe(words.answerLead);
-      for (const sel of ['[data-field="lead-value"]', "h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-action="check-directory"]']) {
+      // Spec 09 revision 3 (09:8.1, 09:8.2): the personal line, the figure, the h1 and the button in view.
+      expect(await wordsOf(screen.locator('[data-field="personal"]'))).toBe(words.personal);
+      for (const sel of ['[data-field="personal"]', '[data-field="lead-value"]', "h1", '[data-action="check-directory"]']) {
         expect(await inView(page, `[data-section="first-screen"] ${sel}`), `${sel} in the first viewport`).toBe(true);
       }
       const button = await screen.locator('[data-action="check-directory"]').boundingBox();

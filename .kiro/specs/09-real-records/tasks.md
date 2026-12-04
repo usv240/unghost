@@ -35,15 +35,21 @@ How to work through it:
   - [x] 4.2 `letter.ts`, `letter.json`, the letter section on a ghost card
     - _Requirements: 09:4.1 to 09:4.4_
 
-- [ ] 5. The judge's design fixes
+- [x] 5. The judge's design fixes
   - [x] 5.1 Write the property tests P9.6 and P9.9
     - _Properties: P9.6, P9.9_
   - [x] 5.2 Reason questions, build words, left column, InfoDots, tagline, tooltip, lazy engine, motion
     - _Requirements: 09:5.1 to 09:5.9_
     - The `copy-rules` and `spec-change-regenerate-properties` hooks fire on saves through the edit tool; files changed from the shell were checked by hand with `copy_lint.py` and one evidence line for the requirements revision 2 comparison (2026-12-04T08:36:23Z). The engine waits for a check on a phone or with Save-Data only (requirements revision 2); the e2e specs that need the engine at 390 px want it as a visitor does, by reaching the paste box (`e2e/support/want-engine.ts`).
-  - [ ] 5.3 Every changed state at 390, 768 and 1440 px in both themes; the Linux baselines from the `visual-baselines-linux` job
+  - [x] 5.3 Every changed state at 390, 768 and 1440 px in both themes; the Linux baselines from the `visual-baselines-linux` job
     - _Requirements: 09:7.1_
+    - The stitched and payoff Linux baselines come from the `visual-baselines-linux` job of ci run 47304395692.
 
 - [ ] 6. Everything a judge reads is current
   - [ ] 6.1 README, `.kiro/README.md`, the write-up and the demo script; issues #14 and #15; About website; the cloud review saved and its findings fixed
     - _Requirements: 09:2.4, 09:6.1 to 09:6.4_
+
+- [x] 7. The opening order (requirements revision 3)
+  - [x] 7.1 Change the order tests first (`test/first-screen.test.ts`, `e2e/first-screen.spec.ts`), then `first-screen.json`, `content.mjs`, `landing.mjs` and `styles.css`
+    - _Requirements: 09:8.1, 09:8.2_
+    - The `copy-rules` hook does not fire for shell edits in the CLI; `copy_lint.py` was run by hand on `first-screen.json`.

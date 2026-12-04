@@ -472,6 +472,8 @@ function loadFirstScreen(data) {
     : [];
   if (numbers.length !== 2) problems.push('"numbers" must hold exactly two numbers (04:9.4)');
   const words = {
+    // Spec 09 revision 3 (09:8.1): the personal line opens the page, the owner's line from personal-lines.md.
+    personal: text("personal", data.personal),
     // Spec 09 (09:2.1, 09:2.2): the lead figure, its meaning and the sentence on who it hurts.
     lead: { value: text("lead.value", data.lead?.value), meaning: text("lead.meaning", data.lead?.meaning), who: text("lead.who", data.lead?.who) },
     // Task 16.3 (04:9.1, 04:9.2, 04:9.12, requirements revision 9): the story, the answer lead, the
@@ -505,7 +507,7 @@ function loadFirstScreen(data) {
   }
   if (words.answerLead && !words.answerLead.includes("Unghost")) problems.push('"answerLead" must name Unghost (04:9.2)');
   for (const [i, s] of words.newcomer.steps.entries()) if (s && s.split(/\s+/).filter(Boolean).length >= 30) problems.push(`"newcomer.steps[${i}]" must be under 30 words`);
-  const known = ["lead", "story", "answerLead", "statement", "privacy", "synthetic", "numbersLead", "numbers", "citation", "citationLink", "newcomer"];
+  const known = ["personal", "lead", "story", "answerLead", "statement", "privacy", "synthetic", "numbersLead", "numbers", "citation", "citationLink", "newcomer"];
   for (const k of Object.keys(data)) if (!known.includes(k)) problems.push(`"${k}" is not a first screen entry`);
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
   return words;

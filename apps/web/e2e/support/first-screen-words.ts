@@ -78,6 +78,8 @@ export function fill(template: string, values: Record<string, string>): string {
 export const collapse = (s: string | null | undefined): string => (s ?? "").replace(/\s+/g, " ").trim();
 
 export interface FirstScreenWords {
+  // Spec 09 revision 3 (09:8.1).
+  personal: string;
   h1: string;
   checkDirectory: string;
   statement: string[];
@@ -102,6 +104,7 @@ export function firstScreenWords(): FirstScreenWords {
   const numbers = fs.numbers;
   if (!Array.isArray(numbers)) throw new Error(`${FIRST_SCREEN_FILE}: "numbers" is missing or not a list`);
   return {
+    personal: str(FIRST_SCREEN_FILE, fs, "personal", "personal"),
     h1: str(PAGE_FILE, page, "h1", "h1"),
     checkDirectory: str(PAGE_FILE, page, "checkDirectory", "checkDirectory"),
     statement: statement as string[],

@@ -219,7 +219,8 @@ describe("the first screen in the built page (04:9)", () => {
     expect(textOf(one(screen, '[data-field="numbers-lead"]'))).toBe(words.numbersLead);
     // Spec 09 (09:2.1, 09:2.2, 09:5.3): the lead figure and its citation, the sentence on who it hurts, the
     // story, the button with New here? directly under it, then the answer lead, the statement and the rest.
-    const order = ['[data-field="lead-value"]', '[data-field="citation"]', '[data-field="lead-who"]', "h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-action="check-directory"]', "[data-newcomer]", '[data-field="answer-lead"]', '[data-field="statement"]', '[data-field="privacy"]', '[data-field="synthetic"]', '[data-field="numbers-lead"]', ".numbers"];
+    // Spec 09 revision 3 (09:8.1, 09:8.2): the personal line first; the story follows the button.
+  const order = ['[data-field="personal"]', '[data-field="lead-value"]', '[data-field="citation"]', '[data-field="lead-who"]', "h1", '[data-action="check-directory"]', "[data-newcomer]", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-field="answer-lead"]', '[data-field="statement"]', '[data-field="privacy"]', '[data-field="synthetic"]', '[data-field="numbers-lead"]', ".numbers"];
     const els = order.map((s) => one(screen, s));
     for (let i = 1; i < els.length; i++) {
       expect(els[i - 1]!.compareDocumentPosition(els[i]!) & 4, `${order[i - 1]} comes before ${order[i]}`).toBe(4);

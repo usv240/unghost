@@ -116,16 +116,13 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glos
     // Spec 09 (09:2.1, 09:2.2): the page opens with the strongest official figure on the harm, at display
     // size, its citation, and one sentence on who it hurts and what this page lets them do.
     '<div class="lead" data-field="lead">',
+    // Spec 09 revision 3 (09:8.1): the personal line first, then the figure, the scale and the action.
+    `<p class="personal" data-field="personal">${escapeHtml(firstScreen.personal)}</p>`,
     `<p class="lead-figure"><span class="lead-value" data-field="lead-value">${escapeHtml(firstScreen.lead.value)}</span> <span class="lead-meaning" data-field="lead-meaning">${d(firstScreen.lead.meaning)}</span></p>`,
     `<p class="citation"><span data-field="citation">${d(firstScreen.citation)}</span> <a data-field="citation-link" href="${escapeHtml(citationUrl)}" rel="noopener noreferrer">${escapeHtml(firstScreen.citationLink)}</a></p>`,
     `<p class="lead-who" data-field="lead-who">${d(firstScreen.lead.who)}</p>`,
     '</div>',
     `<h1 id="first-screen-heading">${escapeHtml(page.h1)}</h1>`,
-    // Task 16.3 (04:9.1, 04:9.2, requirements revision 9): the story, then the answer lead naming
-    // Unghost, then the statement.
-    `<p class="story-open" data-field="story-open">${escapeHtml(firstScreen.story.open)}</p>`,
-    `<ul class="story-calls" data-field="story-calls">${firstScreen.story.calls.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`,
-    `<p class="story-close" data-field="story-close">${escapeHtml(firstScreen.story.close)}</p>`,
     `<p class="action-row"><button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>${infoDotHtml("check-directory", infoDots.terms["check-directory"], button)}</p>`,
     // Spec 09 (09:5.3, the judge's fix 5): the "New here?" strip directly under the button.
     '<section class="newcomer" data-newcomer aria-labelledby="newcomer-heading">',
@@ -133,6 +130,11 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glos
       `<p class="newcomer-actions"><button type="button" data-action="newcomer-close">${escapeHtml(nc.close)}</button><button type="button" data-action="newcomer-show" hidden>${escapeHtml(nc.show)}</button></p></div>`,
     `<ol class="newcomer-steps">${nc.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`,
     "</section>",
+    // Spec 09 revision 3 (09:8.2): the story follows the action, so the personal line, the figure and the
+    // button share the first viewport at 390 px on every platform's fonts.
+    `<p class="story-open" data-field="story-open">${escapeHtml(firstScreen.story.open)}</p>`,
+    `<ul class="story-calls" data-field="story-calls">${firstScreen.story.calls.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`,
+    `<p class="story-close" data-field="story-close">${escapeHtml(firstScreen.story.close)}</p>`,
     // Spec 09 (09:2.2): the answer lead and the statement follow the action, since the lead sentence
     // above already says what the page does.
     `<p class="answer-lead" data-field="answer-lead">${escapeHtml(firstScreen.answerLead)}</p>`,

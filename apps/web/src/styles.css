@@ -631,6 +631,14 @@ button.infodot svg {
   font-size: 14px;
 }
 
+.personal {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  max-width: 40ch;
+}
+
 .lead-who {
   margin: 0;
   font-size: 20px;
@@ -663,6 +671,7 @@ button.infodot svg {
     margin-bottom: 4px;
   }
 
+  .personal,
   .lead-figure,
   .lead-who {
     font-size: 17px;

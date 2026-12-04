@@ -4,6 +4,7 @@
 
 | Revision | Date | Change |
 |---|---|---|
+| 3 | Dec 4, 2026 | Requirement 8, the owner's opening order of Dec 4, 2026 (round 3): the personal line first, then the strongest figure, the scale and the action. The story moves under the button, because on Linux fonts the button at 390 px ended below the first viewport (ci run 47304387113). Approved on the same conditions as revision 1. |
 | 2 | Dec 4, 2026 | 09:1.1: the sample's size per issuer is an argument, since the first run in North Carolina (3 files of 8 MB per issuer) found 10 listings; the published run uses 40 files of 1 MB. 09:5.8: the engine waits for a check on a phone or with Save-Data, as the judge's fix 7 asks; on wider screens it loads after the first screen, as before, because the parity, accessibility and state tests at 1440 px rest on that. |
 | 1 | Dec 3, 2026 | First version, for the judge's round 2 review (`judge-unghost-r2.md`, outside the repository). Approved in advance by the user on Dec 3, 2026, on these conditions: no verdict, score, reason logic or ghost guide wording changes beyond the rewording the judge lists; the first-screen 200,000-byte budget holds; axe stays at zero violations; light stays the default theme for a first visit, also when the OS is dark; no real NPI, name, address or phone is ever written to the repository, logs or build output. |
 
@@ -87,3 +88,8 @@ User story: as a first-time visitor, I want the page to read plainly and feel fi
 ## Requirement 7: Checked at every size
 
 1. Every changed state shall be checked at 390, 768 and 1440 px in light and dark, and the Linux visual baselines shall be regenerated through the `visual-baselines-linux` job.
+
+## Requirement 8: The opening order (revision 3)
+
+1. The first screen shall open with the owner's recommended line for Unghost from `submission/personal-lines.md`, word for word, followed by the lead figure at display size with its citation, then one sentence on the scale of who it helps with its official source, then the h1 and Check the directory.
+2. At 390, 768 and 1440 px the personal line, the lead figure, the h1 and the whole Check the directory button shall sit inside the first viewport; the story (one opening, three calls, one close) shall follow the New here? steps.
