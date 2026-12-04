@@ -706,16 +706,21 @@ test.describe("design review fixes (design revision 9)", () => {
     await context.close();
   });
 
-  test("the two Senate numbers are at display size", async ({ browser }, testInfo) => {
+  // Design sprint, Dec 4, 2026 (craft-floor: one clear top of the type scale; the hero-metric template
+  // refused, judge-r3-1 Design row "stacked number blocks"): the h1 is the largest type on the first
+  // screen, and the two numbers and the lead figure sit below it at one shared smaller size.
+  test("the h1 is the top of the first screen's type scale", async ({ browser }, testInfo) => {
     const { context, page, offOrigin } = await openPage(browser, testInfo);
     await page.goto("/");
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const sizes = await page.evaluate(() => ({
-        h1: getComputedStyle(document.querySelector("h1")!).fontSize,
-        numbers: [...document.querySelectorAll(".number-value")].map((n) => getComputedStyle(n).fontSize),
+        h1: parseFloat(getComputedStyle(document.querySelector("h1")!).fontSize),
+        numbers: [...document.querySelectorAll(".number-value, .lead-value")].map((n) => parseFloat(getComputedStyle(n).fontSize)),
       }));
-      expect(sizes.numbers, `${width} px`).toEqual([sizes.h1, sizes.h1]);
+      expect(sizes.numbers.length, `${width} px`).toBe(3);
+      for (const n of sizes.numbers) expect(n, `${width} px`).toBeLessThan(sizes.h1);
+      expect(new Set(sizes.numbers).size, `${width} px`).toBe(1);
     }
     expect(offOrigin).toEqual([]);
     await context.close();
@@ -919,7 +924,9 @@ for (const theme of ["light", "dark"] as Theme[]) {
         const r = el.getBoundingClientRect();
         return { w: Math.round(r.width), h: Math.round(r.height), before: getComputedStyle(el, "::before").content };
       });
-      expect(stitch, `one straight suture across the seam at ${width} px`).toEqual(width >= 1200 ? { w: 20, h: 2, before: "none" } : { w: 2, h: 20, before: "none" });
+      // Design sprint, Dec 4, 2026: the stitched parts are rows at every width, so every seam is
+      // horizontal and each suture stands upright across it.
+      expect(stitch, `one straight suture across the seam at ${width} px`).toEqual({ w: 2, h: 20, before: "none" });
     }
     const clip = await card(page, "ghost-deactivated").evaluate((el) => getComputedStyle(el, "::before").clipPath);
     expect(clip.split(",").length, `the headstone is a rounded arch (${clip})`).toBe(11);

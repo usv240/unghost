@@ -94,7 +94,11 @@
   position: relative;
   isolation: isolate;
   padding: 16px 20px;
-  border: 2px solid var(--ink);
+  /* Design sprint, Dec 4, 2026 (craft-floor "Refuse": a box drawn by an outline; design-system.md
+     "Surfaces separate by a step in tone"): a living card's border takes its own surface colour, so
+     the card reads as one tone step from the ground. Ghost states keep the dashed edge, which
+     carries their uncertainty. */
+  border: 2px solid var(--surface);
   border-radius: var(--radius);
 }
 
@@ -638,26 +642,33 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   background: var(--ink);
 }
 
-@media (min-width: 1200px) {
-  .stitched-items {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+/* Design sprint, Dec 4, 2026 (craft-floor "Refuse": same-size cards as the page structure;
+   design-system.md "No grid of identical cards"): from 768px each part is one wide row, its name
+   on the left and what it does and adds beside it, joined to the next by the horizontal seam. */
+@media (min-width: 768px) {
+  .stitched-items > li {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
   }
 
-  .stitches {
-    top: 24px;
-    bottom: 24px;
-    left: -24px;
-    right: auto;
-    width: 24px;
-    height: auto;
-    flex-direction: column;
-    justify-content: space-between;
+  .stitched-items h3 {
+    grid-row: 1 / span 3;
   }
 
-  /* Task 16.9: across a vertical seam each suture lies flat. */
-  .stitches i {
-    width: 20px;
-    height: 2px;
+  .stitched-items [data-field="stitched-what"] {
+    grid-column: 2;
+  }
+
+  .stitched-items [data-field="stitched-adds"] {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .stitched-items .stitched-source,
+  .stitched-items .stitched-build {
+    grid-column: 2 / -1;
   }
 }
 
@@ -767,8 +778,9 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
 
 .evidence-rows > li {
   margin: 0 0 16px;
-  padding: 0 0 0 16px;
-  border-left: 2px solid var(--ink-muted);
+  /* Design sprint (craft-floor: no coloured border-left above 1px on list items): a tone step. */
+  padding: 12px 16px;
+  background: var(--surface);
 }
 
 .evidence-rows p {

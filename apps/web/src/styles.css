@@ -341,10 +341,11 @@ textarea {
   padding: 0;
 }
 
-/* The two Senate numbers at the display size (design revision 9). */
+/* Design sprint, Dec 4, 2026 (craft-floor: one clear top of the type scale, and the hero-metric
+   template refused): the supporting numbers sit at the section-heading size, below the h1. */
 .number-value {
   display: block;
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -380,9 +381,6 @@ main > section > :last-child,
     gap: 32px;
   }
 
-  .number-value {
-    font-size: 48px;
-  }
 }
 
 /* From 1200px: the opening text and the directory side by side, so the first cards are in view at
@@ -625,7 +623,7 @@ button.infodot svg {
 
 .lead-value {
   display: block;
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -644,8 +642,12 @@ button.infodot svg {
   max-width: 40ch;
 }
 
+/* Design sprint, Dec 4, 2026 (the judge's impact gap: the project's own measured result on the first
+   screen): the field study sentence stands on a surface, one tone step from the ground. */
 .lead-who {
   margin: 0;
+  padding: 12px 16px;
+  background: var(--surface);
   font-size: 20px;
   font-weight: 600;
   line-height: 1.4;
@@ -657,11 +659,6 @@ button.infodot svg {
   font-size: 14px;
 }
 
-@media (min-width: 768px) {
-  .lead-value {
-    font-size: 48px;
-  }
-}
 
 @media (max-width: 479px) {
   .lead {
