@@ -166,6 +166,11 @@ button:active {
   transform: scale(0.97);
 }
 
+/* Spec 09 (09:5.9): a press from the keyboard does not animate; only a pointer press scales. */
+button:focus-visible:active {
+  transform: none;
+}
+
 /* The one primary action, "Check the directory": the only fill of --accent (04:4.10). */
 .primary {
   background: var(--accent);
@@ -602,5 +607,107 @@ button.infodot svg {
 
   button:active {
     transform: none;
+  }
+}
+
+/* Spec 09 (09:2.1): the lead figure opens the page at the display size, with its meaning at the
+   body size; the citation is a note. Sizes are the page's own: display, body and small. */
+.lead {
+  margin: 0 0 32px;
+}
+
+.lead-figure {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.lead-value {
+  display: block;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.lead .citation {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.lead-who {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.number-source {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .lead-value {
+    font-size: 48px;
+  }
+}
+
+@media (max-width: 479px) {
+  .lead {
+    margin-bottom: 20px;
+  }
+
+  .lead-figure,
+  .lead-who {
+    font-size: 17px;
+    line-height: 1.45;
+  }
+}
+
+/* Spec 09 (09:5.4): "Measured on real records". On a phone and a tablet it follows the first screen;
+   from 1200px it sits in the left column under the first screen and stays in view while the cards
+   scroll, so the column is never empty beside the directory. */
+.measured {
+  margin-top: 64px;
+}
+
+.measured-rows {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.measured-value {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.measured-note {
+  font-size: 14px;
+}
+
+@media (min-width: 1200px) {
+  .top-row > .measured {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    margin-top: 48px;
+  }
+
+  .top-row:has(> .measured) {
+    grid-template-rows: auto 1fr;
+  }
+
+  .top-row > .directory {
+    grid-row: 1 / span 2;
   }
 }

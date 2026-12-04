@@ -96,11 +96,12 @@ export function bindInfoDots(doc: Document, words: DotWords, timers: DotTimers):
     const prev = d.wrap.previousElementSibling?.getBoundingClientRect();
     const bottom = prev && prev.top < b.bottom ? Math.max(b.bottom, prev.bottom) : b.bottom;
     if (b.height > 0) d.tip.style.top = `${bottom - w.top + 4}px`;
-    const t = d.tip.getBoundingClientRect();
-    let shift = 0;
-    if (t.right > view.innerWidth - EDGE) shift = view.innerWidth - EDGE - t.right;
-    if (t.left + shift < EDGE) shift = EDGE - t.left;
-    if (shift !== 0) d.tip.style.left = `${shift}px`;
+    // Spec 09 (09:5.7): measured without the entrance transform (scale 0.97 shrinks the box, which hid a
+    // 2 px overflow at 390 px), then clamped by placeTip; the tip grows from its own button.
+    const natural = w.left + d.tip.offsetLeft;
+    const shift = placeTip(natural, d.tip.offsetWidth, view.innerWidth);
+    d.tip.style.left = `${shift}px`;
+    d.tip.style.transformOrigin = `${Math.round(b.left + b.width / 2 - (natural + shift))}px 0`;
   };
   const show = (d: Dot, byClick: boolean): void => {
     cancel(d);
@@ -185,4 +186,13 @@ export function bindInfoDots(doc: Document, words: DotWords, timers: DotTimers):
     open.clear();
     hovered.clear();
   };
+}
+
+// Spec 09 (P9.9): the shift that keeps a tip of the given width, whose unshifted left edge is at
+// `left`, inside the viewport with an EDGE margin. A tip wider than the room starts at EDGE.
+export function placeTip(left: number, width: number, viewportWidth: number): number {
+  let shift = 0;
+  if (left + width > viewportWidth - EDGE) shift = viewportWidth - EDGE - (left + width);
+  if (left + shift < EDGE) shift = EDGE - left;
+  return shift;
 }

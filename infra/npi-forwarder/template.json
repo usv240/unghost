@@ -65,13 +65,13 @@
       "Type": "AWS::Serverless::Function",
       "Properties": {
         "FunctionName": "unghost-npi-forwarder",
-        "Description": "Forwards one NPI to the NPPES API v2.1 and returns its JSON. services/npi-forwarder/handler.py.",
+        "Description": "Forwards one NPI to the NPPES API v2.1 and returns its JSON, with the current NPPES Deactivation File answer in headers (spec 09). services/npi-forwarder/handler.py.",
         "CodeUri": "../../services/npi-forwarder",
         "Handler": "handler.lambda_handler",
         "Runtime": "python3.12",
         "Architectures": ["arm64"],
-        "MemorySize": 128,
-        "Timeout": 10,
+        "MemorySize": 1024,
+        "Timeout": 30,
         "ReservedConcurrentExecutions": 2,
         "Tracing": "Active",
         "Role": { "Fn::GetAtt": ["FunctionRole", "Arn"] },
@@ -89,6 +89,7 @@
             "AllowOrigins": ["https://usv240.github.io"],
             "AllowMethods": ["POST"],
             "AllowHeaders": ["content-type"],
+            "ExposeHeaders": ["x-unghost-deactivated-on", "x-unghost-deactivation-file"],
             "AllowCredentials": false,
             "MaxAge": 600
           }

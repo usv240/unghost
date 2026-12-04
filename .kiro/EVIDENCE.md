@@ -286,3 +286,24 @@ Append-only. Written by hooks through `scripts/kiro/evidence.py`, never by hand.
 | 2026-12-03T17:31:30Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#7` | Task 7 done: Hooks, steering, specs and properties used to the full |
 | 2026-12-03T17:31:30Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#7.2` | Task 7.2 done: Trace lines for `copy_lint.py --hook` and `fixture_check.py --hook`; see each fire once; remove `call-script-change-reverify` and `design-inspector`; add `design-inspection.md` (manual) |
 | 2026-12-03T18:06:13Z | task | `.kiro/specs/08-full-kiro-toolbox/tasks.md#7.3` | Task 7.3 done: Make the stitched-strip screenshots independent of the commit under test |
+| 2026-12-03T23:57:51Z | spec | `.kiro/specs/09-real-records/requirements.md` | Spec 09 requirements revision 1 saved before its design existed: 34 criteria added with no property yet, 0 removed, 0 changed; the design written next derives them. |
+| 2026-12-03T23:58:09Z | spec | `.kiro/specs/09-real-records/requirements.md` | Spec 09 requirements gained 09:4.4 (the reliance record) while design.md does not exist yet: 35 criteria added with no property, 0 removed, 0 changed. |
+| 2026-12-04T07:46:43Z | pbt-failure | `P9.1 test_p9_1_summary_of_counts_is_safe` | P9.1 (validates 09:1.4, 09:1.5) failed at 76af990+dirty with counterexample assert False; issue https://github.com/usv240/unghost/issues/22. |
+| 2026-12-04T08:01:31Z | pbt-failure | `P9.6 P9.6 / Validates: 09:5.1 / each reason row starts with its question, then its answer, and hides the record hashes` | P9.6 failed at 76af990+dirty with counterexample fcParams is not a function; issue https://github.com/usv240/unghost/issues/23. |
+| 2026-12-04T08:01:34Z | pbt-failure | `P9.9 P9.9 / Validates: 09:5.7 / a tip stays at least 8 px inside both edges of the viewport` | P9.9 failed at 76af990+dirty with counterexample fcParams is not a function; issue https://github.com/usv240/unghost/issues/24. |
+| 2026-12-04T08:19:10Z | pbt-failure | `P4.11 P4.11 / Validates: 04:2.7, 04:4.13 / A date renders in the UI date form (dev profile, 50 runs)` | P4.11 failed at 76af990+dirty with counterexample later.ts formats no date itself: expected 'toISOString' to be undefined; issue https://github.com/usv240/unghost/issues/25. |
+| 2026-12-04T08:36:23Z | spec | `.kiro/specs/09-real-records/requirements.md` | Spec 09 requirements revision 2 (09:1.1 sample size as an argument, 09:5.8 engine waits on a phone), compared by hand after a shell edit the save hook did not see: 0 properties added, 0 removed, 0 changed; P9.2 still covers 09:1.1 and 09:5.8 stays in Not property tested. |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#1` | Task 1 done: The spec, the research and the field study |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#1.1` | Task 1.1 done: Research notes `docs/research/judge-2.md`; requirements, design and tasks; decisions 0006 and 0007 |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#1.2` | Task 1.2 done: Write the property tests P9.1 to P9.3 |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#1.3` | Task 1.3 done: `scripts/field_study.py`; run the directory study and the controls; publish `docs/field-study.md` and the two JSON summaries |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#2` | Task 2 done: The opening and "Measured on real records" |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#2.1` | Task 2.1 done: First screen with the strong figure, the sentence, the personal line, the button and "New here?" under it; the measured section; tests and budget |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#3` | Task 3 done: A real listing from the page |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#3.1` | Task 3.1 done: Write the property tests P9.4 and P9.5 |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#3.2` | Task 3.2 done: The forwarder's Deactivation File, headers and template; deploy; the box's cited line and engine start |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#4` | Task 4 done: The letter and the reliance record |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#4.1` | Task 4.1 done: Write the property tests P9.7 and P9.8 |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#4.2` | Task 4.2 done: `letter.ts`, `letter.json`, the letter section on a ghost card |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#5.1` | Task 5.1 done: Write the property tests P9.6 and P9.9 |
+| 2026-12-04T08:42:31Z | task | `.kiro/specs/09-real-records/tasks.md#5.2` | Task 5.2 done: Reason questions, build words, left column, InfoDots, tagline, tooltip, lazy engine, motion |

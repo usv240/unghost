@@ -5,6 +5,7 @@
 // contract is the one in test/first-screen.test.ts. Every request to another origin fails the
 // test.
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 import {
   INFODOT_IDS,
   STITCHED_ITEMS,
@@ -120,10 +121,10 @@ for (const viewport of VIEWPORTS) {
       expect(await wordsOf(screen.locator('[data-field="synthetic"]'))).toBe(words.synthetic);
       const numbers = screen.locator("[data-number]");
       await expect(numbers).toHaveCount(2);
-      for (let i = 0; i < 2; i++) {
-        expect(await wordsOf(numbers.nth(i).locator('[data-field="number-value"]'))).toBe(words.numbers[i]!.value);
-        expect(await wordsOf(numbers.nth(i).locator('[data-field="number-meaning"]'))).toBe(words.numbers[i]!.meaning);
-      }
+      // Spec 09 (09:2.3): the people it reaches, then the field study's count, filled at build time.
+      expect(await wordsOf(numbers.nth(0).locator('[data-field="number-value"]'))).toBe(words.numbers[0]!.value);
+      expect(await wordsOf(numbers.nth(0).locator('[data-field="number-meaning"]'))).toBe(words.numbers[0]!.meaning);
+      expect(await wordsOf(numbers.nth(1).locator('[data-field="number-value"]'))).toMatch(/^[0-9]+ of [0-9]+$/);
       expect(await wordsOf(screen.locator('[data-field="citation"]'))).toContain(words.citation);
       const link = screen.locator('a[data-field="citation-link"]');
       await expect(link).toHaveAttribute("href", senateSourceUrl());
@@ -132,14 +133,15 @@ for (const viewport of VIEWPORTS) {
 
       // What the page does and its one action are on screen before any scroll.
       expect(await inView(page, '[data-section="first-screen"] h1'), "h1 in the first viewport").toBe(true);
-      expect(await inView(page, '[data-section="first-screen"] [data-field="statement"]'), "statement in the first viewport").toBe(true);
+      // Spec 09 (09:2.1): the lead figure opens the first viewport; the statement follows the action.
+      expect(await inView(page, '[data-section="first-screen"] [data-field="lead-value"]'), "lead figure in the first viewport").toBe(true);
       expect(await inView(page, '[data-section="first-screen"] [data-action="check-directory"]'), "Check the directory in the first viewport").toBe(true);
       expect(offOrigin).toEqual([]);
       await context.close();
     });
 
     // Task 16.3 (04:9.1, 04:9.2, 04:9.11, 04:9.12, requirements revision 9).
-    test(`the story, the answer lead and Check the directory are in the first viewport, with the browser sentence under the button (04:9.11, 04:9.12) at ${viewport.width} px`, async ({ browser }, testInfo) => {
+    test(`the lead figure, the story and Check the directory are in the first viewport, with New here? under the button (04:9.11, 09:2.2, 09:5.3) at ${viewport.width} px`, async ({ browser }, testInfo) => {
       const words = firstScreenWords();
       const { context, page, offOrigin } = await openPage(browser, testInfo, viewport);
       await page.goto("/");
@@ -151,14 +153,14 @@ for (const viewport of VIEWPORTS) {
       for (let i = 0; i < 3; i++) expect(await wordsOf(calls.nth(i))).toBe(words.story.calls[i]!);
       expect(await wordsOf(screen.locator('[data-field="story-close"]'))).toBe(words.story.close);
       expect(await wordsOf(screen.locator('[data-field="answer-lead"]'))).toBe(words.answerLead);
-      for (const sel of ["h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-field="answer-lead"]', '[data-action="check-directory"]']) {
+      for (const sel of ['[data-field="lead-value"]', "h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-action="check-directory"]']) {
         expect(await inView(page, `[data-section="first-screen"] ${sel}`), `${sel} in the first viewport`).toBe(true);
       }
       const button = await screen.locator('[data-action="check-directory"]').boundingBox();
       expect(button!.y + button!.height, "the whole button inside the first viewport").toBeLessThanOrEqual(viewport.height);
-      // 04:9.12: directly under the button, one sentence that the check runs in the browser.
-      const under = await screen.locator(".action-row").evaluate((row) => row.nextElementSibling?.getAttribute("data-field") ?? null);
-      expect(under).toBe("privacy");
+      // Spec 09 (09:5.3): directly under the button, the New here? steps.
+      const under = await screen.locator(".action-row").evaluate((row) => row.nextElementSibling?.hasAttribute("data-newcomer") ?? false);
+      expect(under).toBe(true);
       expect(await wordsOf(screen.locator('[data-field="privacy"]'))).toBe(words.privacy);
       expect(offOrigin).toEqual([]);
       await context.close();
@@ -306,6 +308,9 @@ test("the opening line is not shown when the checker fails to load (04:9.9)", as
   const { context, page, offOrigin } = await openPage(browser, testInfo, VIEWPORTS[2]!, "/pyodide/pyodide.asm.wasm");
   await page.goto("/");
   await expect(firstScreen(page)).toHaveCount(1);
+  // Spec 09 (09:5.8): the engine loads when a check is wanted.
+  await firstScreen(page).locator('[data-action="check-directory"]').click();
+  await wantEngine(page);
   await expect(pageState(page)).toHaveAttribute("data-page-state", "engine_failed", { timeout: ENGINE_TIMEOUT_MS });
   await expectNoOpeningLine(page, "engine failed");
   expect(offOrigin).toEqual([]);

@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const fixtures = fileURLToPath(new URL("../test/fixtures/", import.meta.url));
@@ -287,6 +288,7 @@ test.describe("page states on the built page", () => {
       // Not checked, with the engine ready.
       const second = await openPage(browser, testInfo, { viewport });
       await second.page.goto("/");
+      await wantEngine(second.page);
       await expect(pageState(second.page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
       await expectNoTallBlank(second.page, "not checked");
       expect(second.offOrigin).toEqual([]);
@@ -295,6 +297,7 @@ test.describe("page states on the built page", () => {
       // Engine failed: the WebAssembly runtime cannot be fetched.
       const third = await openPage(browser, testInfo, { viewport, abort: "/pyodide/pyodide.asm.wasm" });
       await third.page.goto("/");
+      await wantEngine(third.page);
       await expect(pageState(third.page)).toHaveAttribute("data-page-state", "engine_failed", { timeout: ENGINE_TIMEOUT_MS });
       await expectNoTallBlank(third.page, "engine failed");
       expect(third.offOrigin).toEqual([]);
@@ -327,6 +330,7 @@ test.describe("page states on the built page", () => {
       observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-page-state"] });
     });
     await page.goto("/");
+    await wantEngine(page);
     await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     const log = await page.evaluate(() => (window as unknown as { __progressLog: { t: number; kind: string; text: string }[] }).__progressLog.slice());
 

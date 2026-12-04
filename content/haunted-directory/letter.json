@@ -1,0 +1,20 @@
+{
+  "heading": "What you can do",
+  "intro": "This listing looks wrong in the federal records. Here is a letter to your plan that asks it to fix the listing and cites the federal directory rules, with a dated record of what you saw. It is written in this browser and sent nowhere: copy it or download it, and send it yourself.",
+  "disclaimerLong": "Unghost fills in template letters using public records and the details you enter. It does not know your full situation and cannot tell you what your rights are in your case. The statutes cited are federal; your state may give you more protection. If a lot of money is at stake, talk to your state's Department of Insurance consumer help line or a lawyer.",
+  "planLabel": "Your plan's name",
+  "reliedOnLabel": "The date you saw this listing in the directory",
+  "signatureLabel": "Your name, to sign the letter (optional, it stays on this page)",
+  "write": "Write the letter",
+  "copy": "Copy the letter",
+  "copied": "Copied. Paste it into an email or a message to your plan.",
+  "download": "Download the letter",
+  "fileName": "unghost-letter.txt",
+  "missing": "Fill in {field} first.",
+  "recordHeading": "Reliance record, made by Unghost in your browser",
+  "recordChecked": "Checked at {when} (UTC)",
+  "recordListing": "The listing as you typed it:",
+  "recordResult": "Result: {label}",
+  "recordSources": "Records used:",
+  "recordHash": "SHA-256 of this record: {sha}. Keep this text unchanged; the same text always gives the same SHA-256."
+}

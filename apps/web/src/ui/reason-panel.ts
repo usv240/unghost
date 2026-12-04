@@ -81,7 +81,10 @@ function reasonItem(doc: Document, reason: Reason, result: CheckResult, content:
 
   const head = el(doc, "p");
   head.className = "reason-head";
-  const name = el(doc, "strong", content.signals[reason.signal] ?? reason.signal);
+  // Spec 09 (09:5.1): the row is a question and its answer: "Was the NPI deactivated? No." The plain name
+  // stays for assistive technology and for the report, which reads statements.
+  const name = el(doc, "strong", content.questions?.[reason.signal] ?? content.signals[reason.signal] ?? reason.signal);
+  name.setAttribute("data-field", "question");
   const status = el(doc, "span", content.statuses[reason.status] ?? reason.status);
   status.setAttribute("data-field", "status");
   const points = el(doc, "span", fill(content.panel.points, { points: String(reason.points) }));
@@ -118,7 +121,11 @@ function reasonItem(doc: Document, reason: Reason, result: CheckResult, content:
     const hashes = el(doc, "ul");
     hashes.className = "evidence";
     reason.source_record_ref.forEach((ref, i) => hashes.append(evidenceItem(doc, ref, origins[i]!, content)));
-    item.append(hashes);
+    // Spec 09 (09:5.1): the record hashes sit behind their own disclosure.
+    const more = el(doc, "details");
+    more.className = "hashes";
+    more.append(el(doc, "summary", content.panel.showHashes ?? ""), hashes);
+    item.append(more);
   }
   return item;
 }

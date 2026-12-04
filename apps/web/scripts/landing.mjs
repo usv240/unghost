@@ -113,15 +113,30 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glos
   const nc = firstScreen.newcomer;
   const html = [
     '<section data-section="first-screen" class="first-screen" aria-labelledby="first-screen-heading">',
+    // Spec 09 (09:2.1, 09:2.2): the page opens with the strongest official figure on the harm, at display
+    // size, its citation, and one sentence on who it hurts and what this page lets them do.
+    '<div class="lead" data-field="lead">',
+    `<p class="lead-figure"><span class="lead-value" data-field="lead-value">${escapeHtml(firstScreen.lead.value)}</span> <span class="lead-meaning" data-field="lead-meaning">${d(firstScreen.lead.meaning)}</span></p>`,
+    `<p class="citation"><span data-field="citation">${d(firstScreen.citation)}</span> <a data-field="citation-link" href="${escapeHtml(citationUrl)}" rel="noopener noreferrer">${escapeHtml(firstScreen.citationLink)}</a></p>`,
+    `<p class="lead-who" data-field="lead-who">${d(firstScreen.lead.who)}</p>`,
+    '</div>',
     `<h1 id="first-screen-heading">${escapeHtml(page.h1)}</h1>`,
     // Task 16.3 (04:9.1, 04:9.2, requirements revision 9): the story, then the answer lead naming
     // Unghost, then the statement.
     `<p class="story-open" data-field="story-open">${escapeHtml(firstScreen.story.open)}</p>`,
     `<ul class="story-calls" data-field="story-calls">${firstScreen.story.calls.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`,
     `<p class="story-close" data-field="story-close">${escapeHtml(firstScreen.story.close)}</p>`,
+    `<p class="action-row"><button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>${infoDotHtml("check-directory", infoDots.terms["check-directory"], button)}</p>`,
+    // Spec 09 (09:5.3, the judge's fix 5): the "New here?" strip directly under the button.
+    '<section class="newcomer" data-newcomer aria-labelledby="newcomer-heading">',
+    `<div class="newcomer-head"><h2 id="newcomer-heading">${escapeHtml(nc.heading)}</h2>` +
+      `<p class="newcomer-actions"><button type="button" data-action="newcomer-close">${escapeHtml(nc.close)}</button><button type="button" data-action="newcomer-show" hidden>${escapeHtml(nc.show)}</button></p></div>`,
+    `<ol class="newcomer-steps">${nc.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`,
+    "</section>",
+    // Spec 09 (09:2.2): the answer lead and the statement follow the action, since the lead sentence
+    // above already says what the page does.
     `<p class="answer-lead" data-field="answer-lead">${escapeHtml(firstScreen.answerLead)}</p>`,
     `<p data-field="statement" class="statement">${firstScreen.statement.map((s) => `<span>${d(s)}</span>`).join(" ")}</p>`,
-    `<p class="action-row"><button type="button" class="primary" data-action="check-directory">${escapeHtml(page.checkDirectory)}</button>${infoDotHtml("check-directory", infoDots.terms["check-directory"], button)}</p>`,
     // 04:9.12: directly under the button, the check runs in the browser; then the synthetic
     // sentence and the line before the numbers.
     `<p class="privacy" data-field="privacy">${escapeHtml(firstScreen.privacy)}</p>`,
@@ -129,17 +144,9 @@ export function firstScreenHtml({ page, firstScreen, infoDots, citationUrl, glos
     `<p class="numbers-lead" data-field="numbers-lead">${escapeHtml(firstScreen.numbersLead)}</p>`,
     '<ul class="numbers">',
     ...firstScreen.numbers.map(
-      (n) => `<li data-number><span data-field="number-value" class="number-value">${escapeHtml(n.value)}</span> <span data-field="number-meaning">${d(n.meaning)}</span></li>`,
+      (n) => `<li data-number><span data-field="number-value" class="number-value">${escapeHtml(n.value)}</span> <span data-field="number-meaning">${d(n.meaning)}</span> <a class="number-source" data-field="number-source" href="${escapeHtml(n.url)}" rel="noopener noreferrer">${escapeHtml(n.source)}</a></li>`,
     ),
     "</ul>",
-    `<p class="citation"><span data-field="citation">${d(firstScreen.citation)}</span> <a data-field="citation-link" href="${escapeHtml(citationUrl)}" rel="noopener noreferrer">${escapeHtml(firstScreen.citationLink)}</a></p>`,
-    // Design revision 11 (04:22.1): the "New here?" strip; after the citation from task 16.3, so the
-    // one primary action stays in the first viewport at 390 by 844 px (04:9.11).
-    '<section class="newcomer" data-newcomer aria-labelledby="newcomer-heading">',
-    `<div class="newcomer-head"><h2 id="newcomer-heading">${escapeHtml(nc.heading)}</h2>` +
-      `<p class="newcomer-actions"><button type="button" data-action="newcomer-close">${escapeHtml(nc.close)}</button><button type="button" data-action="newcomer-show" hidden>${escapeHtml(nc.show)}</button></p></div>`,
-    `<ol class="newcomer-steps">${nc.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`,
-    "</section>",
     "</section>",
   ];
   const missing = textDots.filter((dot) => !placed.has(dot.id)).map((dot) => dot.term);
@@ -214,6 +221,55 @@ export function stitchedHtml({ stitched, pyodideVersion, commit, infoDots, gloss
     "</ul>",
     `<p data-field="stitched-closing" class="stitched-closing">${escapeHtml(stitched.closing)}</p>`,
     `<p data-field="nucc">${escapeHtml(stitched.nucc)}</p>`,
+    "</section>",
+  ].join("\n");
+}
+// Spec 09 (09:1.7, 09:2.3, 09:5.4): "Measured on real records", in the left column beside the directory.
+// Every number is read from the field study's own summaries (docs/field-study/directory.json and
+// controls.json), so the page can show no count the run did not write. The build fails when a summary
+// is missing or does not hold a count the words need.
+export function measuredValues(directory, controls) {
+  const c = directory.counts;
+  const labels = c.labels ?? {};
+  const n = (v) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+  const listings = n(c.listings);
+  const fired = (signal) => n(c.signals?.[signal]?.fired ?? 0);
+  const values = {
+    date: directory.started_at?.slice(0, 10),
+    listings,
+    issuers: n(directory.sample?.issuer_outcomes?.sampled),
+    state: directory.sample?.state,
+    hard: n(labels.GHOST ?? 0),
+    likely: n(labels.LIKELY_GHOST ?? 0),
+    match: n(labels.RECORDS_MATCH ?? 0),
+    unknown: n((labels.UNKNOWN ?? 0) + (c.checks_failed ?? 0)),
+    deactivated: fired("npi_deactivated"),
+    addressOff: fired("address_mismatch"),
+    phoneOff: fired("phone_mismatch"),
+    positive: n(controls.counts?.positive?.listings),
+    positiveGhost: n(controls.counts?.positive?.labels?.GHOST ?? 0),
+    negative: n(controls.counts?.negative?.listings),
+    negativeGhost: n((controls.counts?.negative?.labels?.GHOST ?? 0) + (controls.counts?.negative?.labels?.LIKELY_GHOST ?? 0)),
+    negativeUnknown: n(controls.counts?.negative?.labels?.UNKNOWN ?? 0),
+  };
+  for (const [k, v] of Object.entries(values)) if (v === null || v === undefined) throw new Error(`docs/field-study: no value for "${k}"`);
+  values.unknownShare = String(Math.round((100 * values.unknown) / values.listings));
+  return values;
+}
+
+export function measuredHtml({ words, values, months }) {
+  const [y, m, d] = values.date.split("-").map(Number);
+  const shown = { ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v)])), date: `${months[m - 1]} ${d}, ${y}` };
+  return [
+    '<section class="measured" id="measured" data-section="measured" aria-labelledby="measured-heading">',
+    `<h2 id="measured-heading">${escapeHtml(words.heading)}</h2>`,
+    `<p data-field="measured-intro">${escapeHtml(fill(words.intro, shown))}</p>`,
+    '<ul class="measured-rows">',
+    ...words.rows.map((r) => `<li data-measured="${escapeHtml(r.key)}"><span class="measured-value">${escapeHtml(fill(r.value, shown))}</span> <span>${escapeHtml(fill(r.meaning, shown))}</span></li>`),
+    "</ul>",
+    `<p data-field="measured-controls">${escapeHtml(fill(words.controls, shown))}</p>`,
+    `<p class="measured-note" data-field="measured-at-least">${escapeHtml(words.atLeast)}</p>`,
+    `<p class="measured-note" data-field="measured-rerun">${escapeHtml(words.rerun)}</p>`,
     "</section>",
   ].join("\n");
 }

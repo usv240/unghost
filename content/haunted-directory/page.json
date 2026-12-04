@@ -21,6 +21,7 @@
   },
   "notChecked": "Not checked yet",
   "checking": "Checking this listing",
+  "engineWaits": "The checker loads in this browser when you press Check the directory.",
   "checkFailed": "The check could not finish for this listing.",
   "close": {
     "name": "Unghost",
@@ -116,6 +117,7 @@
     "sourceDate": "Record version of {date}",
     "noRecord": "No record was used for this reason.",
     "hardRule": "On its own, this finding makes the listing a ghost. A ghost scores 90. The points of the other reasons found raise the score only when they add up to more than 90, up to 100. This listing's Ghost Score is {score}.",
+    "showHashes": "Show the record hashes",
     "origin": {
       "replayFile": "from the recorded file {file}",
       "storedListing": "the listing as shown",

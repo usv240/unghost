@@ -239,8 +239,35 @@ function loadRealListing(data) {
 // real-npi.json (spec 08, 08:6.5 to 08:6.7): the words of "Check a real NPI". Every key required
 // non-empty, no other key; only "limited" holds a placeholder, {seconds}; no 10-digit number.
 const REAL_NPI_KEYS = ["heading", "intro", "privacy", "npiLabel", "nameLabel", "addressLabel", "phoneLabel", "button", "invalid",
-  "needEngine", "asking", "checking", "limited", "upstream", "unreachable", "checkFailed", "done", "limits"];
+  "needEngine", "asking", "checking", "limited", "upstream", "unreachable", "checkFailed", "done", "limits",
+  // spec 09 (decision 0007): the Deactivation File answer
+  "deactListed", "deactNone", "deactUnavailable"];
 
+// Spec 09 (09:4.1 to 09:4.4): the letter's template, from services/letters/templates/ (legal.md), with its
+// front matter removed; every citation the front matter lists must appear in the body, and the short
+// disclaimer of legal.md verbatim.
+const LETTER_TEMPLATE = "services/letters/templates/directory-reliance.md";
+const SHORT_DISCLAIMER = "This is a template, not legal advice. Unghost is not a law firm. Check the facts and the plan documents before you send it.";
+async function loadLetter(repoRoot, data) {
+  const file = "content/haunted-directory/letter.json";
+  const keys = ["heading", "intro", "disclaimerLong", "planLabel", "reliedOnLabel", "signatureLabel", "write", "copy", "copied",
+    "download", "fileName", "missing", "recordHeading", "recordChecked", "recordListing", "recordResult", "recordSources", "recordHash"];
+  const problems = [];
+  for (const k of Object.keys(data)) if (!keys.includes(k)) problems.push(`"${k}" is not an entry of the letter`);
+  for (const k of keys) if (!nonEmpty(data[k])) problems.push(`no entry for "${k}"`);
+  const raw = (await readFile(join(repoRoot, LETTER_TEMPLATE), "utf8")).replace(/\r\n/g, "\n");
+  const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(raw);
+  if (!m) problems.push(`${LETTER_TEMPLATE}: no front matter`);
+  const body = m ? m[2] : "";
+  const cites = m ? [...m[1].matchAll(/^\s*- cite: (.+)$/gm)].map((c) => c[1].trim()) : [];
+  for (const c of cites) {
+    const first = c.split(" and ")[0];
+    if (!body.includes(first)) problems.push(`${LETTER_TEMPLATE}: the body never cites ${first}`);
+  }
+  if (!body.includes(SHORT_DISCLAIMER)) problems.push(`${LETTER_TEMPLATE}: the short disclaimer of legal.md is missing`);
+  if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+  return { words: Object.fromEntries(keys.map((k) => [k, data[k]])), template: body };
+}
 function loadRealNpi(data) {
   const file = "content/haunted-directory/real-npi.json";
   const problems = [];
@@ -250,7 +277,7 @@ function loadRealNpi(data) {
     const v = data[k];
     if (!nonEmpty(v)) { problems.push(`no entry for "${k}"`); continue; }
     const names = placeholderNames(v);
-    const allowed = k === "limited" ? ["seconds"] : [];
+    const allowed = k === "limited" ? ["seconds"] : k === "deactListed" ? ["file", "date"] : k === "deactNone" ? ["file"] : [];
     if (names.some((n) => !allowed.includes(n)) || (k === "limited" && !names.includes("seconds"))) problems.push(`"${k}" holds the wrong placeholders`);
     if (/(?<!\d)\d{10}(?!\d)/.test(v)) problems.push(`"${k}" holds a 10-digit number`);
     words[k] = v;
@@ -439,10 +466,14 @@ function loadFirstScreen(data) {
   if (statement.length < 1 || statement.length > 2) problems.push('"statement" must be a list of one or two sentences (04:9.2)');
   for (const [i, s] of statement.entries()) if (s && !oneSentence(s.replace(/\.(?=\S)/g, ""))) problems.push(`"statement[${i}]" must be one sentence`);
   const numbers = Array.isArray(data.numbers)
-    ? data.numbers.map((n, i) => ({ value: text(`numbers[${i}].value`, n?.value), meaning: text(`numbers[${i}].meaning`, n?.meaning) }))
+    ? data.numbers.map((n, i) => ({ value: text(`numbers[${i}].value`, n?.value), meaning: text(`numbers[${i}].meaning`, n?.meaning),
+      // Spec 09 (09:2.3): each number names its source and links to it.
+      source: text(`numbers[${i}].source`, n?.source), url: text(`numbers[${i}].url`, n?.url) }))
     : [];
   if (numbers.length !== 2) problems.push('"numbers" must hold exactly two numbers (04:9.4)');
   const words = {
+    // Spec 09 (09:2.1, 09:2.2): the lead figure, its meaning and the sentence on who it hurts.
+    lead: { value: text("lead.value", data.lead?.value), meaning: text("lead.meaning", data.lead?.meaning), who: text("lead.who", data.lead?.who) },
     // Task 16.3 (04:9.1, 04:9.2, 04:9.12, requirements revision 9): the story, the answer lead, the
     // browser sentence and the line before the numbers. One sentence each, no number.
     story: {
@@ -474,7 +505,7 @@ function loadFirstScreen(data) {
   }
   if (words.answerLead && !words.answerLead.includes("Unghost")) problems.push('"answerLead" must name Unghost (04:9.2)');
   for (const [i, s] of words.newcomer.steps.entries()) if (s && s.split(/\s+/).filter(Boolean).length >= 30) problems.push(`"newcomer.steps[${i}]" must be under 30 words`);
-  const known = ["story", "answerLead", "statement", "privacy", "synthetic", "numbersLead", "numbers", "citation", "citationLink", "newcomer"];
+  const known = ["lead", "story", "answerLead", "statement", "privacy", "synthetic", "numbersLead", "numbers", "citation", "citationLink", "newcomer"];
   for (const k of Object.keys(data)) if (!known.includes(k)) problems.push(`"${k}" is not a first screen entry`);
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
   return words;
@@ -578,8 +609,33 @@ export async function loadLanding(repoRoot, contentDir = join(repoRoot, "content
   } catch (error) {
     throw new Error(`content/glossary.json: ${error instanceof Error ? error.message : error}`);
   }
+  // Spec 09: the field study's summaries, read at build time; the measured section and the first screen's
+  // second number are filled from them.
+  const study = async (name) => {
+    try {
+      return JSON.parse(await readFile(join(repoRoot, "docs", "field-study", name), "utf8"));
+    } catch (error) {
+      throw new Error(`docs/field-study/${name}: ${error instanceof Error ? error.message : error}`);
+    }
+  };
+  const { measuredValues } = await import("./landing.mjs");
+  const measuredWords = await readObject(contentDir, "measured.json");
+  const values = measuredValues(await study("directory.json"), await study("controls.json"));
+  values.state = measuredWords.states?.[values.state] ?? values.state;
+  const months = (await readObject(contentDir, "dates.json")).months;
+  const [y, mo, d] = values.date.split("-").map(Number);
+  const shown = { ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v)])), date: `${months[mo - 1]} ${d}, ${y}` };
+  const fillStudy = (s) => s.replace(/\{([a-zA-Z]+)\}/g, (m, k) => (k in shown ? shown[k] : m));
+  const rawFirst = await readObject(contentDir, "first-screen.json");
+  if (Array.isArray(rawFirst.numbers)) {
+    rawFirst.numbers = rawFirst.numbers.map((n) => (n && typeof n === "object"
+      ? Object.fromEntries(Object.entries(n).map(([k, v]) => [k, typeof v === "string" ? fillStudy(v) : v])) : n));
+  }
+  const firstScreen = loadFirstScreen(rawFirst);
   return {
-    firstScreen: loadFirstScreen(await readObject(contentDir, "first-screen.json")),
+    measured: measuredWords,
+    measuredValues: values,
+    firstScreen,
     stitched: loadStitched(await readObject(contentDir, "stitched.json")),
     infoDots: loadGlossary(glossary),
     glossaryButton: glossary.button,
@@ -592,6 +648,8 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const labels = exactEntries("labels.json", await readObject(contentDir, "labels.json"), spec02.labels);
   const signals = exactEntries("signals.json", await readObject(contentDir, "signals.json"), spec02.signals);
   const statuses = exactEntries("statuses.json", await readObject(contentDir, "statuses.json"), spec02.statuses);
+  // Spec 09 (09:5.1): each signal as the question its reason row answers.
+  const questions = exactEntries("questions.json", await readObject(contentDir, "questions.json"), spec02.signals);
   const sources = exactEntries("sources.json", await readObject(contentDir, "sources.json"), spec02.sources);
 
   const dates = await readObject(contentDir, "dates.json");
@@ -607,6 +665,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
   const buildPanel = loadBuildPanel(await readObject(contentDir, "build-panel.json"));
   const realListing = loadRealListing(await readObject(contentDir, "real-listing.json"));
   const realNpi = loadRealNpi(await readObject(contentDir, "real-npi.json"));
+  const letter = await loadLetter(repoRoot, await readObject(contentDir, "letter.json"));
   if (!nonEmpty((await readObject(contentDir, "stitched.json")).kinds?.synthetic)) throw new Error('content/haunted-directory/stitched.json: no entry for "kinds.synthetic"');
   const s = (path) => {
     const v = pick(page, path);
@@ -618,7 +677,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
 
   return {
     ui: {
-      labels, signals, statuses, sources,
+      labels, signals, statuses, sources, questions,
       technical,
       months: [...dates.months],
       listing: {
@@ -650,6 +709,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
         sourceDate: s("panel.sourceDate"),
         noRecord: s("panel.noRecord"),
         hardRule: s("panel.hardRule"),
+        showHashes: s("panel.showHashes"),
         origin: {
           replayFile: s("panel.origin.replayFile"),
           storedListing: s("panel.origin.storedListing"),
@@ -680,6 +740,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
       checking: s("checking"),
       checkFailed: s("checkFailed"),
       demoFailed: s("demoFailed"),
+      engineWaits: s("engineWaits"),
     },
     states,
     report,
@@ -688,6 +749,7 @@ export async function loadSiteContent(repoRoot, contentDir = join(repoRoot, "con
     // Task 16.1 (requirement 24).
     realListing,
     realNpi,
+    letter,
     // Design revision 11 (04:21.6): the Info_Button name template, and each entry's term and tip.
     dots: await loadDots(repoRoot),
     candidates: {

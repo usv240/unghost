@@ -1,4 +1,9 @@
 {
+  "lead": {
+    "value": "More than 8 in 10",
+    "meaning": "listed, in-network mental health providers that Senate staff tried to reach were ghosts: unreachable, not taking new patients or not in the network.",
+    "who": "That hurts anyone looking for a therapist on their plan. This page checks the listings against federal records before you call."
+  },
   "story": {
     "open": "You open your plan's directory and start calling.",
     "calls": [
@@ -15,19 +20,23 @@
   ],
   "privacy": "The check runs in this browser, with no server, so nothing you check here leaves your device.",
   "synthetic": "Every listing and record on this page is synthetic demonstration data, and no real provider or office is named.",
-  "numbersLead": "It is not only you.",
+  "numbersLead": "How many people this reaches, and what we measured.",
   "numbers": [
     {
-      "value": "18 percent",
-      "meaning": "of the time, the committee's staff could make an appointment when they called the listings."
+      "value": "23.1 million",
+      "meaning": "people picked a Marketplace plan for 2026, the plans whose directories federal law says must be checked every 90 days.",
+      "source": "CMS, Mar 27, 2026",
+      "url": "https://www.cms.gov/newsroom/press-releases/exchange-coverage-remains-near-record-high-23-1-million-enroll-2026-reflecting-continued-strength"
     },
     {
-      "value": "33 percent",
-      "meaning": "of the listings they called were inaccurate, non-working numbers or unreturned calls."
+      "value": "{hard} of {listings}",
+      "meaning": "real {state} behavioral health listings that Unghost checked on {date} name a provider whose federal record holds no mental health specialty.",
+      "source": "Unghost field study, {date}, counts only",
+      "url": "#measured"
     }
   ],
-  "citation": "Senate Finance Committee, secret shopper study of 12 Medicare Advantage plans in 6 states, 120 calls, released at the committee hearing of May 3, 2023 (S.Hrg. 118-574)",
-  "citationLink": "Read the committee's release",
+  "citation": "Senate Finance Committee secret shopper study, 120 calls to 12 Medicare Advantage plans, May 3, 2023",
+  "citationLink": "Read the study",
   "newcomer": {
     "heading": "New here?",
     "steps": [

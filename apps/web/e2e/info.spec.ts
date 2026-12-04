@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 import { BUILD_INFO_IDS } from "../scripts/content.mjs";
 import { DOT_PLACES, LABEL_DOT_IDS, LABEL_PLACE } from "../src/ui/dot-places.ts";
 
@@ -47,6 +48,7 @@ async function openPage(browser: Browser, testInfo: TestInfo, viewport = { width
 
 async function checkEverything(page: Page): Promise<void> {
   await page.goto("/");
+  await wantEngine(page);
   await expect(page.locator("[data-page-state]")).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
   await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
   for (const id of IDS) await expect(page.locator(`.card[data-listing-id="${id}"]`)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });

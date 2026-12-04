@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const readJson = <T>(...parts: string[]): T => JSON.parse(readFileSync(join(repoRoot, ...parts), "utf8")) as T;
@@ -125,6 +126,7 @@ for (const theme of ["light", "dark"] as const) for (const viewport of WIDTHS) {
       test.setTimeout(ENGINE_TIMEOUT_MS + CHECKS_TIMEOUT_MS + 60_000);
       const { context, page, offOrigin } = await openPage(browser, testInfo, { theme, viewport });
       await page.goto("/");
+      await wantEngine(page);
       await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
       await expectNoViolations(page, `not checked, ${at}`);
       await page.evaluate(() => (window as unknown as HoldWindow).__hold.hold.add("result"));
@@ -146,6 +148,7 @@ for (const theme of ["light", "dark"] as const) for (const viewport of WIDTHS) {
       test.setTimeout(ENGINE_TIMEOUT_MS + 60_000);
       const { context, page, offOrigin } = await openPage(browser, testInfo, { theme, viewport, abort: "/pyodide/pyodide.asm.wasm" });
       await page.goto("/");
+      await wantEngine(page);
       await expect(pageState(page)).toHaveAttribute("data-page-state", "engine_failed", { timeout: ENGINE_TIMEOUT_MS });
       await expectNoViolations(page, `engine failed, ${at}`);
       expect(offOrigin).toEqual([]);
@@ -160,6 +163,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     expect(page04.skipToCards, 'page.json "skipToCards"').toBeTruthy();
     const { context, page, offOrigin } = await openPage(browser, testInfo);
     await page.goto("/");
+    await wantEngine(page);
     await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     await page.keyboard.press("Tab");
     const skip = page.locator("a.skip-link");
@@ -206,6 +210,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     test.setTimeout(ENGINE_TIMEOUT_MS + CHECKS_TIMEOUT_MS);
     const { context, page, offOrigin } = await openPage(browser, testInfo);
     await page.goto("/");
+    await wantEngine(page);
     await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
     for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
@@ -232,6 +237,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     await page.goto("/");
     const region = page.locator('[role="status"][aria-live="polite"][data-field="announce"]');
     await expect(region).toHaveCount(1, { timeout: 30_000 });
+    await wantEngine(page);
     await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
     for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });
@@ -268,6 +274,7 @@ test.describe("keyboard, text alternatives, the live region and zoom", () => {
     const { context, page, offOrigin } = await openPage(browser, testInfo, { viewport: { width: 640, height: 450 } });
     await page.goto("/");
     await page.evaluate(() => { document.documentElement.style.zoom = "1"; });
+    await wantEngine(page);
     await expect(pageState(page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
     for (const id of IDS) await expect(card(page, id)).not.toHaveAttribute("data-card-state", /^(unchecked|checking)$/, { timeout: CHECKS_TIMEOUT_MS });

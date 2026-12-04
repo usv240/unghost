@@ -47,6 +47,16 @@ function field<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, nam
 // Task 13.3 (04:19.5, P4.15): a long evidence sentence split at its first sentence end, so the row
 // shows that part and keeps the rest, unchanged, in a closed details element.
 export const CUT_AFTER = 160;
+// Spec 09 (09:5.2, the judge's round 2 fix 2): an evidence row as shown, without the build plan's own notes:
+// a trailing parenthetical that schedules a task ("(Needed for Dec 4)", "(After Dec 4 if time runs out)") and an
+// empty "with counterexample Counterexample:" tail. The evidence log itself is unchanged.
+export function shownSentence(sentence: string): string {
+  return sentence
+    .replace(/\s*\((?:Needed for [^)]*|After [^)]*|[^)]*if time runs out[^)]*)\)/g, "")
+    .replace(/\s*with counterexample Counterexample:\s*(?=[.;]?\s*(?:issue|$))/g, "")
+    .replace(/\s*Counterexample:\s*$/, "");
+}
+
 export function cutRow(sentence: string): { readonly first: string; readonly rest: string } {
   if (sentence.length > CUT_AFTER) {
     const m = /[.?!:](?=\s)/.exec(sentence);
@@ -131,7 +141,7 @@ export function renderBuildPanel(evidence: BuildEvidence, words: BuildPanelWords
     const kind = field(doc, "span", "row-kind", r.kind);
     kind.className = "kind-label";
     head.append(field(doc, "span", "row-when", when(r.timestamp, words, months)), " ", kind);
-    const { first, rest } = cutRow(r.sentence);
+    const { first, rest } = cutRow(shownSentence(r.sentence));
     li.append(head, field(doc, "p", "row-sentence", first));
     if (rest !== "") {
       const more = el(doc, "details");

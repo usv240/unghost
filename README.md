@@ -1,17 +1,51 @@
 # Unghost
 
-Unghost checks a health plan's directory listing against federal public records and says whether the listing looks like a ghost: a provider who is not where the directory says, is not who it says, or does not exist. Every reason names the record it came from, so you can check the answer yourself.
+**More than 8 in 10** listed, in-network mental health providers that Senate Finance Committee staff tried to reach were ghosts: unreachable, not taking new patients or not in the network (secret shopper study, 120 calls to 12 Medicare Advantage plans, May 3, 2023; `docs/sources/senate-finance-2023-secret-shopper.md`). That hurts anyone looking for a therapist on their plan. Unghost checks a directory listing against federal records before you call, and cites the record behind every reason.
 
-It comes in two forms that run the same Python check. The Haunted Directory is a web page that runs the check inside your browser, with no server, on six synthetic directory listings. The `unghost` command-line tool runs it on your own machine, offline, on the same listings.
+Tagline: checks therapist listings against federal records.
+
+## Measured on real records
+
+On Dec 4, 2026, Unghost ran its unchanged check on 300 real behavioral health listings from the public provider directories of 9 Florida Marketplace issuers, against the federal provider registry (NPPES) and its current Deactivation File. Counts only; no issuer, provider or address is named (`docs/field-study.md`, decision 0006):
+
+| Result | Listings |
+|---|---|
+| Hard ghost signal: the listing names a mental health specialty, and the provider's federal record holds none | 54 of 300 (18 percent) |
+| Likely ghost: smaller mismatches add up to 50 points or more | 26 of 300 (9 percent) |
+| Records match | 19 of 300 (6 percent) |
+| Cannot tell from records alone (UNKNOWN) | 201 of 300 (67 percent) |
+| NPI on the Deactivation File | 0 of 300 |
+
+Controls the same day: 100 of 100 NPIs taken from the Deactivation File were called ghosts; 0 of 100 active NPIs from the registry were called ghosts or likely ghosts (54 of them could not be told: 53 because their registry specialty wording is not on the checker's synonyms list, 1 because its specialty is not a mental health one). Records alone find at least these ghosts. The people it reaches: 23.1 million people picked a Marketplace plan for 2026 (CMS, Mar 27, 2026; `docs/sources/cms-2026-open-enrollment.md`), and federal law asks their plans to verify directory information at least every 90 days (42 U.S.C. 300gg-115(a)(2)(A)). Rerun: the two commands at the end of `docs/field-study.md`.
 
 ## Judges: try it
 
-1. Open the Haunted Directory at https://usv240.github.io/unghost/. There is no login, no account and nothing to install.
-2. Press "Check the directory". The page loads the checker (Python running in the browser through Pyodide) and checks the six listings one at a time. When all six are done, the line under "The demo directory" says how many look like ghosts, with "at least" because records alone cannot see every ghost.
-3. Press "Show the reasons" on any listing to see each reason, the record it came from and that record's SHA-256 hash. The "Technical details" toggle at the top shows the raw values.
-4. On a Ghost or Likely ghost card, press "Show the report for this listing". The card opens the plain-text report a patient could send to the insurer or the state regulator, marked as a sample, with "Copy the report". `uv run unghost check ... --report` prints the same text, byte for byte, which a test checks for every demo listing.
-5. Further down, "Check a listing of your own" offers a form of the eight listing fields (made-up listings only). "Check a real listing" holds the "Check a real NPI" box: type a real NPI from any directory, after "Check the directory" has loaded the checker, and press "Check this NPI". The page sends only that NPI to one Unghost server function, which asks the federal registry and returns its answer, and the same Python check runs on it in your browser. The section also says how to run the full check on your own computer.
+The web page needs only a browser. The command line needs [uv](https://docs.astral.sh/uv/) and Python 3.12 (`uv` downloads Python 3.12 if it is missing), and a network connection for `uv sync`; after that the demo checks run offline.
 
+1. Open the Haunted Directory at https://usv240.github.io/unghost/. No login, no account, nothing to install. On a phone, the checker (about 17 MB of Python in WebAssembly, Pyodide) downloads only when you press "Check the directory"; on a wider screen it loads after the first screen.
+2. Press "Check the directory". It checks six synthetic listings one at a time; the line under "The demo directory" then says how many look like ghosts, with "at least".
+3. Press "Show the reasons" on any card. Each reason reads as a question and its answer ("Was the NPI deactivated? Yes."), with the record it came from; "Show the record hashes" opens their SHA-256 values.
+4. In "Check a real listing", type a real NPI from any directory into "Check a real NPI" and press "Check this NPI". Only the NPI leaves your browser, to one Unghost server function that asks the federal registry and looks the NPI up in the current NPPES Deactivation File it holds in memory. The card shows the check's label on the registry's answer, with the Deactivation File's answer above it. For a listing that looks like a ghost, "What you can do" writes a letter to your plan, citing 42 U.S.C. 300gg-115, with a dated reliance record and its SHA-256, in your browser; it is sent nowhere.
+5. On the command line, from a clone of this repository:
+
+   ```text
+   uv sync
+   uv run unghost check --listing fixtures/check-demo/listings/ghost-deactivated-synthetic.json --replay fixtures/check-demo --deactivation-file fixtures/check-demo/deactivation-synthetic.zip --out out/demo/ghost-deactivated
+   ```
+
+   The first line it prints is `Ghost Score 90 (GHOST). 10 reasons; see below.` The other five demo commands are in "Run the same check on the command line, offline" below, and print:
+
+   | Listing | First line |
+   |---|---|
+   | `ghost-deactivated` | `Ghost Score 90 (GHOST). 10 reasons; see below.` |
+   | `ghost-no-such-provider` | `Ghost Score 90 (GHOST). 10 reasons; see below.` |
+   | `ghost-specialty-mismatch` | `Ghost Score 90 (GHOST). 10 reasons; see below.` |
+   | `likely-ghost` | `Ghost Score 60 (LIKELY_GHOST). 10 reasons; see below.` |
+   | `records-match` | `Ghost Score 0 (RECORDS_MATCH). 10 reasons; see below.` |
+   | `unknown-two-candidates` | `Ghost Score 0 (UNKNOWN). 10 reasons; see below.` |
+
+   CI checks on every push that the page and these commands give the same result, byte for byte (`apps/web/e2e/parity.spec.ts`).
+6. In Kiro: `.kiro/settings/mcp.json` enables this project's own MCP server, `unghost-mcp` (`services/mcp/`), with three read-only tools, `list_demo_listings`, `check_listing` and `explain_score`. Open the repository in the Kiro CLI after `uv sync` and ask "list the Unghost demo listings". The `ghost-check` power in `powers/ghost-check/` starts the same server from any folder: set `UNGHOST_REPO` to the path of your clone (PowerShell: `$env:UNGHOST_REPO = "C:\path\to\unghost"`; bash: `export UNGHOST_REPO=/path/to/unghost`), then `kiro-cli powers install ./powers/ghost-check`. Run records: `docs/agent-runs/mcp-2026-12-03.md` and `docs/agent-runs/power-2026-12-03.md`.
 What each label on the page means:
 
 | Label | What it means |
@@ -25,13 +59,13 @@ The page shows nothing about a real provider unless you type a real NPI into the
 
 ## Check a real NPI on the page
 
-The NPPES NPI Registry API sends no CORS header, so a web page cannot read its answer. The NPI forwarder is one AWS Lambda function URL that takes `POST {"npi": "<10 digits>"}`, checks the NPI check digit, asks `https://npiregistry.cms.hhs.gov/api/?version=2.1&number=<npi>` once, and returns the registry's JSON unchanged:
+The NPPES NPI Registry API sends no CORS header, so a web page cannot read its answer. The NPI forwarder is one AWS Lambda function URL that takes `POST {"npi": "<10 digits>"}`, checks the NPI check digit, asks `https://npiregistry.cms.hhs.gov/api/?version=2.1&number=<npi>` once, and returns the registry's JSON unchanged. Since spec 09 (decision 0007) it also answers, in the headers `x-unghost-deactivated-on` and `x-unghost-deactivation-file`, whether the current NPPES Deactivation File lists the NPI; it reads that file from CMS into memory at a cold start (360,673 rows in the Nov 9, 2026 file) and again after 24 hours, and writes no NPI anywhere:
 
 ```text
 https://suapjngyddrtnaudoqmhf4onyu0mrekb.lambda-url.us-east-1.on.aws/
 ```
 
-It stores nothing and logs only counts, never the NPI, an IP address or a body (`services/npi-forwarder/handler.py`). Its guards are in `infra/npi-forwarder/template.json`: a role that can write only its own logs and traces, reserved concurrency 2, CORS from `https://usv240.github.io` only, 10 checks a minute per client and 60 per instance, logs kept 1 day, and the AWS account's budget alerts. The page runs the same Python check on the returned JSON, as a live check with that one reply (`apps/web/src/engine/live.ts`). The page has neither the NUCC code set (its license forbids redistribution) nor the Deactivation File, so the specialty, and whether an NPI the registry does not know was deactivated, show as not checked; the command-line tool below checks both. Decision 0005 (`docs/decisions/0005-mcp-server-and-npi-forwarder.md`) records why it exists.
+It stores nothing and logs only counts, never the NPI, an IP address or a body (`services/npi-forwarder/handler.py`). Its guards are in `infra/npi-forwarder/template.json`: a role that can write only its own logs and traces, reserved concurrency 2, CORS from `https://usv240.github.io` only, 10 checks a minute per client and 60 per instance, logs kept 1 day, and the AWS account's budget alerts. The page runs the same Python check on the returned JSON, as a live check with that one reply (`apps/web/src/engine/live.ts`). The page does not hold the NUCC code set (its license forbids redistribution), so the specialty shows as not checked there; the command-line tool below checks it. A cold start of the function, with the Deactivation File parse, took 13.8 seconds at 1,024 MB on Dec 4, 2026; later requests took 0.3 seconds. Decision 0005 (`docs/decisions/0005-mcp-server-and-npi-forwarder.md`) records why it exists.
 
 To deploy your own copy, with the AWS CLI, from the repository root (it was deployed this way on Dec 3, 2026):
 
@@ -44,7 +78,7 @@ Then put the `FunctionUrl` output in `apps/web/build.config.json` as `npiForward
 
 ## Check a real listing
 
-The web page only checks the six synthetic listings. To check a real listing from an insurer's directory, run the command-line tool in live mode on your own machine. You need [uv](https://docs.astral.sh/uv/), Python 3.12 and a network connection. Live mode reads only public data. Its only network requests are the two downloads below and the registry lookups.
+The page's demo directory holds six synthetic listings, and its "Check a real NPI" box checks one real NPI without the specialty. To check a whole real listing, specialty included, run the command-line tool in live mode on your own machine. You need [uv](https://docs.astral.sh/uv/), Python 3.12 and a network connection. Live mode reads only public data. Its only network requests are the two downloads below and the registry lookups.
 
 1. Install, from the repository root:
 
@@ -110,16 +144,17 @@ Records cannot see every ghost: an office that never answers can still match its
 
 ## How Kiro built this
 
-- Specs: `.kiro/specs/` holds three specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory; 03 paste mode and the later numbers are scheduled after submission, `docs/decisions/0002-spec-order-after-scope-cut.md`), each with requirements, a design and a task list, every change recorded as a dated revision row. The page's "How this was built" section counts those rows. Spec 04's round 3 (requirements 21 to 23, task 15) added the "i" buttons, the "New here?" steps and a table of usability principles, each tied to the test that checks it.
-- Spec-driven compared with chat: spec 02 tasks 1 to 7 were first run in chat, not from the task list (commit 179f985, d997b00 before the history rewrite of `docs/history-rewrite.md`). The task hook never saw them, so they were committed by hand and have no evidence log line. Every later task ran from a task list, test first where a test can express it.
-- Hooks: `.kiro/hooks/` holds eight hooks: commit each finished task, log property-test failures, block commits with secrets or personal data, lint product copy, validate fixtures, re-derive the properties when requirements change, re-verify the call script, and the design inspector. `.kiro/README.md` says which have run.
-- Steering: `.kiro/steering/` holds ten files. Product, data rules, testing, AWS, copy and security load always; design system, API, legal and calling rules load when a matching file is open.
-- Custom agents: `.kiro/agents/` defines seven: verifier, scribe, haunter, auditor, juror, prosecutor and defender. `.kiro/README.md` records which have run so far.
-- MCP settings: `.kiro/settings/mcp.json` enables the AWS MCP server, Playwright and Context7, and lists the project's own server and two GitHub servers, disabled.
-- Property-based tests: `properties/` holds the Hypothesis (Python) and fast-check (TypeScript) tests, each named by its property id, such as P4.14, with the criteria it validates. They are written before the code they test.
-- `.kiro/EVIDENCE.md`: the Kiro evidence log, append-only and written only by hooks through `scripts/kiro/evidence.py`. The web page shows its count of property-test failures and its last ten lines.
-- The last stretch, spec 04 tasks 7, 11.1, 13, 14, 15 and 16 from Dec 2 to Dec 3, 2026, was driven from the Kiro CLI. Task 16 kept the 200,000-byte first-screen budget by splitting the page: the first screen is `index.html`, `styles.css`, `main.js` and the font, 178,168 bytes compressed, and the rest loads after first paint from the page's own files (`docs/decisions/0004-first-screen-split.md`). IDE hooks that do not fire there were run by hand, `scripts/kiro/task_commit.py` after each task, as the task notes record.
+Every feature below did a job in this repository, and each names the file and the run record a judge can open. Spec 08 (`.kiro/specs/08-full-kiro-toolbox/`) is the plan for the Dec 3, 2026 round that put the whole toolbox to work.
 
+- Specs: `.kiro/specs/` holds four specs (01 ingest of the CMS file, 02 the ghost check, 04 the Haunted Directory, 08 the Kiro toolbox; 03 paste mode and the later numbers are scheduled after submission, `docs/decisions/0002-spec-order-after-scope-cut.md`), each with requirements, a design with numbered correctness properties, and a task list, every change a dated revision row. Spec 02 tasks 1 to 7 were first run in chat, not from the task list (commit 179f985): the task hook never saw them, so they were committed by hand and have no evidence line. Every later task ran from a task list, test first.
+- Property-based tests: `properties/` holds the Hypothesis and fast-check tests, each named by its property id with the criteria it validates. `scripts/kiro/property_coverage.py` runs in CI and fails when a property in any design has no test; its first run found 19 spec 01 properties whose tasks decision 0002 deferred, now listed as waiting in spec 01 design revision 7.
+- Hooks: `.kiro/hooks/` holds six hooks. Five were seen to fire on their own in the Kiro CLI, with lines in `.kiro/EVIDENCE.md` or the trace `.cache/kiro-hooks/trace.log`: the secrets and personal data block before every commit, property failures turned into evidence lines and GitHub issues, the property re-derivation on every requirements save, and the copy rules and fixture checks on save. The sixth, the task commit, fired in the IDE and is run by hand in the CLI after each task. Two hooks that never ran were removed (`.kiro/README.md`).
+- Steering: `.kiro/steering/` holds twelve files. Six load always, four on a file match, and two are manual: `courtroom.md`, the rules of evidence the courtroom agents load, and `design-inspection.md`, the procedure of a user-triggered hook the CLI cannot start.
+- MCP: `services/mcp/` is this project's own MCP server, `unghost-mcp`, with three read-only tools over the Python checker (`list_demo_listings`, `check_listing`, `explain_score`; decision 0005). Two Kiro CLI sessions called it 19 times and every demo label agreed with the manifest: `docs/agent-runs/mcp-2026-12-03.md`, with the call log.
+- Powers: `powers/ghost-check/` packages the check as a Kiro power: the NPPES and Deactivation File know-how, the ten signals with their points, steering that keeps verdicts cited, and the MCP server. Installed with `kiro-cli powers install`, it activated on keywords in a folder with no Kiro configuration and checked a synthetic listing end to end (`docs/agent-runs/power-2026-12-03.md`). The published AWS Security Analyzer power scanned the deployed NPI forwarder; one finding was fixed (`docs/agent-runs/npi-forwarder-2026-12-03.md`).
+- Custom agents and agent hooks: the prosecutor, defender, verifier and juror are CLI agents (`.kiro/agents/*.json`) that run a courtroom on one listing, each in its own `kiro-cli chat --agent <name> --no-interactive` session. A `SessionStart` hook hands each agent the case file and the turns so far; a `Stop` hook checks the evidence log when the agent stops. Transcripts: `docs/agent-runs/courtroom-2026-12-03-ghost-deactivated.md` and `docs/agent-runs/courtroom-2026-12-03-records-match.md`. The auditor and juror also reviewed the submission draft (`docs/agent-runs/`).
+- Kiro IDE and CLI: built in the Kiro IDE from Nov 7 to Dec 2, 2026, and in the Kiro CLI 3.8.1 from Dec 2. A cloud session (`kiro-cli chat --cloud`) started but could not reach GitHub from its sandbox (`docs/agent-runs/cloud-2026-12-03.md`); Kiro Crew is not installed.
+- `.kiro/EVIDENCE.md`: the Kiro evidence log, append-only and written only by hooks and agents through `scripts/kiro/evidence.py`. The web page shows its count of property-test failures and its last ten lines.
 ## Where things are
 
 - Specs, with requirements, design and tasks for each slice: `.kiro/specs/`.

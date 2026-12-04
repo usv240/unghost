@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 import { loadContentIndex, textSource, type ContentIndex, type TextSources } from "./support/content-index.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -244,6 +245,7 @@ test.describe("every visitor text comes from content, a result or a build file (
 
     const second = await openPage(browser, testInfo);
     await second.page.goto("/");
+    await wantEngine(second.page);
     await expect(pageState(second.page)).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     bad.push(...(await unsourced(second.page, second.context, index, "not checked")));
     expect(second.offOrigin).toEqual([]);
@@ -251,6 +253,7 @@ test.describe("every visitor text comes from content, a result or a build file (
 
     const third = await openPage(browser, testInfo, { abort: "/pyodide/pyodide.asm.wasm" });
     await third.page.goto("/");
+    await wantEngine(third.page);
     await expect(pageState(third.page)).toHaveAttribute("data-page-state", "engine_failed", { timeout: ENGINE_TIMEOUT_MS });
     bad.push(...(await unsourced(third.page, third.context, index, "engine failed")));
     expect(third.offOrigin).toEqual([]);

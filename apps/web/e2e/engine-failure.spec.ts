@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const states = JSON.parse(readFileSync(join(repoRoot, "content", "haunted-directory", "states.json"), "utf8")) as { failedFile: string; stillDemo: string; retryLoad: string };
@@ -33,6 +34,7 @@ for (const file of ["pyodide.asm.wasm", "python_stdlib.zip"]) {
     });
     const start = Date.now();
     await page.goto("/");
+    await wantEngine(page);
     await expect(page.locator("[data-page-state]")).toHaveAttribute("data-page-state", "engine_failed", { timeout: NAMED_WITHIN_MS });
     expect(Date.now() - start, "named within 10 seconds").toBeLessThanOrEqual(NAMED_WITHIN_MS);
     const failure = page.locator('[data-field="engine-failure"]');

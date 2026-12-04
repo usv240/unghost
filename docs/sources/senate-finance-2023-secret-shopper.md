@@ -39,3 +39,12 @@ Both figures and the study size match the wording requested for spec 04. No figu
 
 - The full PDF report was not read. The figures above come from the press release text, which summarizes it.
 - The page does not say how "inaccurate" was decided for each call. Unghost does not restate a definition.
+
+## Figure added Dec 4, 2026 (spec 09), from the full report
+
+Read on Dec 4, 2026 (UTC) by downloading the full report PDF named above (175,575 bytes) and extracting its text; the spec 09 research notes (`docs/research/judge-2.md`) read the same PDF on Dec 3, 2026.
+
+| Figure | Quoted from the report | Used by |
+|---|---|---|
+| More than 8 in 10 | "More than 80% of the listed, in-network, mental health providers staff attempted to contact were therefore "ghosts," as they were either unreachable, not accepting new patients or not in-network." | spec 09, the first screen's lead figure |
+| 2 in 10 | "for every 10 calls where staff attempted to make an appointment to a listed, in-network mental health provider, only two calls resulted in an possible appointment." ("an possible" is in the source) | spec 09, the demo script |

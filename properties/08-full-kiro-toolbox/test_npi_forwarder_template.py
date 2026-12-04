@@ -46,9 +46,9 @@ def test_the_role_writes_its_own_logs_and_traces_and_nothing_else():
 
 
 def test_concurrency_timeout_and_logs():
-    """08:6.4 | Reserved concurrency 2, a 10 second timeout, logs kept 1 day."""
+    """08:6.4 | Reserved concurrency 2, a 30 second timeout (spec 09: the first Deactivation File parse), logs kept 1 day."""
     fn = of_type("AWS::Serverless::Function")[0]["Properties"]
-    assert fn["ReservedConcurrentExecutions"] == 2 and fn["Timeout"] == 10
+    assert fn["ReservedConcurrentExecutions"] == 2 and fn["Timeout"] == 30
     assert of_type("AWS::Logs::LogGroup")[0]["Properties"]["RetentionInDays"] == 1
     assert fn["LoggingConfig"] == {"LogGroup": {"Ref": "LogGroup"}}
 
@@ -58,7 +58,9 @@ def test_cors_from_the_pages_origin_only():
     url = of_type("AWS::Serverless::Function")[0]["Properties"]["FunctionUrlConfig"]
     assert url["AuthType"] == "NONE"
     assert url["Cors"] == {"AllowOrigins": ["https://usv240.github.io"], "AllowMethods": ["POST"],
-                           "AllowHeaders": ["content-type"], "AllowCredentials": False, "MaxAge": 600}
+                           "AllowHeaders": ["content-type"], "AllowCredentials": False, "MaxAge": 600,
+                           # spec 09 (decision 0007): the page reads the Deactivation File answer
+                           "ExposeHeaders": ["x-unghost-deactivated-on", "x-unghost-deactivation-file"]}
 
 
 def test_tags_and_no_secrets():
@@ -75,4 +77,6 @@ def test_the_function_folder_holds_only_the_handler():
     files = sorted(p.name for p in (ROOT / "services/npi-forwarder").iterdir() if p.is_file())
     assert files == ["handler.py"]
     imports = re.findall(r"^(?:import|from) (\S+)", (ROOT / "services/npi-forwarder/handler.py").read_text(encoding="utf-8"), re.MULTILINE)
-    assert set(imports) <= {"__future__", "base64", "hashlib", "json", "os", "re", "time", "urllib.error", "urllib.request", "collections.abc"}
+    assert set(imports) <= {"__future__", "base64", "hashlib", "json", "os", "re", "time", "urllib.error", "urllib.request", "collections.abc",
+                            # spec 09 (decision 0007): the Deactivation File, read with the standard library
+                            "bisect", "io", "urllib.parse", "xml.etree.ElementTree", "zipfile"}

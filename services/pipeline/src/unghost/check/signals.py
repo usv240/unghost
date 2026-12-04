@@ -127,11 +127,11 @@ def specialty_reason(listing, record: dict | None, ref: dict | None, taxonomy) -
 
 
 def licence_reason() -> dict:
-    return reason("licence_expired", "not_checked", "state-licence", [], "State licence data is outside spec 02.")
+    return reason("licence_expired", "not_checked", "state-licence", [], "Unghost does not read state license records yet.")
 
 
 def many_addresses_reason() -> dict:
-    return reason("many_addresses", "not_checked", "directory", [], "Computed over an issuer's listings in spec 05.")
+    return reason("many_addresses", "not_checked", "directory", [], "This needs the insurer's whole directory, and one listing is not enough.")
 
 
 # --- soft signals (02:7) ---------------------------------------------------------------------------------

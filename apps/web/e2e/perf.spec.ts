@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -116,6 +117,22 @@ test.describe("performance budgets (04:16)", () => {
     }, ENGINE_PATH.source);
     expect(first, "the first engine payload request is in resource timing").not.toBeNull();
     expect(first!.at, `${first!.path} starts after the first screen rendered`).toBeGreaterThanOrEqual(rendered);
+    expect(offOrigin).toEqual([]);
+    await context.close();
+  });
+
+  // Spec 09 (09:5.8, the judge's fix 7): on a phone the engine payload waits for a check.
+  test("at 390 px, no Pyodide request is made until Check the directory is pressed, and the press starts the load (09:5.8)", async ({ browser }, testInfo) => {
+    test.setTimeout(ENGINE_TIMEOUT_MS + 60_000);
+    const { context, page, offOrigin, requests } = await openPage(browser, testInfo);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await firstScreenRendered(page);
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(3000);
+    expect(requests.filter((r) => r.path.startsWith("/pyodide/")), "no Pyodide request before a check").toEqual([]);
+    await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
+    await expect.poll(() => requests.some((r) => r.path.startsWith("/pyodide/")), { timeout: ENGINE_TIMEOUT_MS }).toBe(true);
     expect(offOrigin).toEqual([]);
     await context.close();
   });
@@ -238,6 +255,7 @@ test.describe("performance budgets (04:16)", () => {
       }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-page-state", "data-card-state"] });
     });
     await page.goto("/");
+    await wantEngine(page);
     await expect(page.locator("[data-page-state]")).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
     await page.getByRole("button", { name: page04.checkDirectory, exact: true }).click();
     for (const id of IDS) {

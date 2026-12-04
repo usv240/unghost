@@ -18,7 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { loadLanding, loadSiteContent } from "./content.mjs";
-import { directoryHtml, escapeHtml, faviconLink, firstScreenHtml, laterHtml, laterSlotHtml, lightTokens, stitchedHtml } from "./landing.mjs";
+import { directoryHtml, escapeHtml, faviconLink, firstScreenHtml, laterHtml, laterSlotHtml, lightTokens, measuredHtml, stitchedHtml } from "./landing.mjs";
 import { formatFindings, runGates, zipEntries } from "./gates.mjs";
 import { ensurePinned, fileMatches, sha256File } from "./download.mjs";
 
@@ -104,6 +104,7 @@ function indexHtml(page, landing, info, site) {
     // Task 15.5: the first screen and, once later.js fills it, the directory share one row.
     '<div class="top-row">',
     firstScreenHtml({ page, ...landing }),
+    measuredHtml({ words: landing.measured, values: landing.measuredValues, months: site.ui.months }),
     // Task 16.12 (04:16.11): the directory's heading and every later heading are in index.html;
     // later.js fills each section in its place.
     directoryHtml(page),

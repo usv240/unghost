@@ -2,6 +2,7 @@
 // content/haunted-directory/ (04:2.11, 04:7.6, 04:7.11) and the build defines it for main.ts.
 // Types only: this file holds no visitor-facing text. A template holds its placeholders in
 // braces, for example "{score}".
+import type { LetterWords } from "../letter/letter.js";
 import type { NpiBoxWords } from "../live/npi-box.js";
 import type { CheckResult, FailedStep, Reason, Status } from "../engine/protocol.js";
 import type { PasteKey } from "../paste/reader.js";
@@ -59,6 +60,9 @@ export interface UiContent {
   readonly signals: Readonly<Record<string, string>>;
   // statuses.json: the status in words (04:2.5).
   readonly statuses: Readonly<Record<Status, string>>;
+  // questions.json (spec 09, 09:5.1): each signal as a question; the reason row reads "<question> <answer>".
+  // Optional in the type, as technical is; without it the row starts with the signal's plain name.
+  readonly questions?: Readonly<Record<string, string>>;
   // sources.json: the public source in plain words, technical name second (04:2.6).
   readonly sources: Readonly<Partial<Record<Source, string>>>;
   // dates.json: the month abbreviations of the UI date form (copy.md, 04:2.7).
@@ -93,6 +97,8 @@ export interface UiContent {
     readonly noRecord: string;    // a reason that cites no record (04:2.7)
     // Task 17.2 (04:2.15): the scoring rule of 02:8.2 on a fired hard reason, "{score}".
     readonly hardRule: string;
+    // Spec 09 (09:5.1): the summary of the nested disclosure that holds a reason's record hashes.
+    readonly showHashes?: string;
     readonly origin: {
       readonly replayFile: string;        // "{file}"
       readonly storedListing: string;
@@ -126,6 +132,7 @@ export interface PageContent {
   readonly checking: string;      // 04:8.5
   readonly checkFailed: string;   // 04:8.7, the first sentence; the rest is in StateWords
   readonly demoFailed: string;    // the demo files could not be read from the own origin
+  readonly engineWaits?: string;  // spec 09 (09:5.8): the status before the engine is wanted
 }
 
 // page.json "candidates": the words of requirement 5 (pick or skip).
@@ -257,6 +264,8 @@ export interface SiteContent {
   readonly realListing?: RealListingWords;
   // Spec 08 (08:6.5): the words of "Check a real NPI".
   readonly realNpi?: NpiBoxWords;
+  // Spec 09 (requirement 4): the letter's words, and its template from services/letters/templates/.
+  readonly letter?: { readonly words: Omit<LetterWords, "labels">; readonly template: string };
 }
 
 // Fills each {name} placeholder of a template; an unknown placeholder stays as written.

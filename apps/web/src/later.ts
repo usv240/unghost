@@ -39,6 +39,9 @@ import { isAmbiguous, renderCandidateCard } from "./ui/candidates.js";
 import type { ReportClipboard } from "./report/builder.js";
 import { cardState, renderCard, renderPendingCard, type CardReport } from "./ui/card.js";
 import { fill, type SiteContent } from "./ui/content.js";
+import { uiDate } from "./ui/reason-panel.js";
+import { todayIso } from "./ui/date.js";
+import { letterOffered, renderLetterBox } from "./letter/letter.js";
 import { announcement, renderLiveRegion } from "./ui/announce.js";
 import { renderBuildPanel, type BuildEvidence } from "./ui/build-panel.js";
 import { createFadeQueue } from "./ui/fade.js";
@@ -56,7 +59,7 @@ import { refusalText, renderPasteBox } from "./ui/paste-box.js";
 import { applyView, renderViewToggle } from "./ui/technical-view.js";
 
 declare const __SITE_CONTENT__: SiteContent;
-const { ui, page, candidates, paste, states, report, guide, buildPanel, dots, realListing, realNpi } = __SITE_CONTENT__;
+const { ui, page, candidates, paste, states, report, guide, buildPanel, dots, realListing, realNpi, letter: letterContent } = __SITE_CONTENT__;
 const COPY: StateCopy = { page, paste, states, labels: ui.labels };
 
 // The next step of 04:7.5 for an UNKNOWN result, joined after the no-report sentence of every
@@ -436,12 +439,23 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
           url,
           doc: document,
           fetchImpl: (input, init) => fetch(input, init),
-          engineReady: () => state.engine === "ready" && client !== null,
+          // Spec 09 (09:3.3): the box starts the checker itself when it is not loaded yet.
+          engineReady: () => {
+            wake();
+            return state.engine === "ready" && client !== null;
+          },
           runLive: (npi, reply, listing) =>
             client === null
               ? Promise.resolve({ type: "checkError", id: "live", exitCode: null, errorClass: "EngineNotReady" } as CheckOutcome)
               : client.checkLive(npi, reply, listing),
           drawCard: (result, listing) => renderCard("live", result, listing, ui, replayHashes, document, state.view),
+          formatDate: (iso) => uiDate(iso, ui),
+          letterFor: (result, typed, deactivationLine, deactivatedOn) => {
+            const letter = letterContent;
+            if (!letter || !letterOffered(result, deactivatedOn)) return null;
+            return renderLetterBox({ words: { ...letter.words, labels: ui.labels }, template: letter.template, result, typed,
+              deactivationLine, doc: document, today: uiDate(todayIso(), ui) });
+          },
         });
         const steps = real.querySelector("ol.real-steps");
         if (steps) steps.before(box);
@@ -455,6 +469,10 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
       { theme: initialTheme(stored), view: stored.view },
     );
     let state: PageState = first.state;
+    // Spec 09 (09:5.8): on a phone (600 px wide or less) or with Save-Data on, the engine payload waits until
+    // a check is wanted; elsewhere it loads after the first screen, as before.
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    let deferred = saveData || window.matchMedia("(max-width: 600px)").matches;
 
     // The Simple and Technical toggle in the page header, right after the h1 (task 3.5). A click
     // goes through the reducer's setView, so savePrefs stores the choice (04:12.6); render keeps
@@ -702,8 +720,13 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
         status.hidden = false;
       }
 
-      // Written on every render while loading, so each progress message and each tick rewrites it.
-      if (v.progress !== null) {
+      // Spec 09: before the engine is wanted, the status says when it will load, and no progress shows.
+      if (deferred && v.name === "engine_loading") {
+        const waits = page.engineWaits ?? v.status;
+        if (status.textContent !== waits) status.textContent = waits;
+        if (progress.isConnected) progress.remove();
+      } else if (v.progress !== null) {
+        // Written on every render while loading, so each progress message and each tick rewrites it.
         progress.textContent = v.progress;
         if (!progress.isConnected) status.after(progress);
       } else if (progress.isConnected) {
@@ -875,11 +898,35 @@ export async function start(handoff: Handoff, styled: Promise<void>): Promise<vo
     });
 
     clock.every(TICK_MS, () => {
-      if (state.engine === "loading") send({ type: "tick", now: clock.now() });
+      if (!deferred && state.engine === "loading") send({ type: "tick", now: clock.now() });
     });
 
+    // Spec 09 (09:5.8, the judge's fix 7): the engine payload loads only when a check is wanted: a press of
+    // Check the directory, or a visitor reaching a control that checks (the paste box, the own-listing form,
+    // the NPI box). Until then nothing of the engine is requested and the load clock has not started.
+    const wanted = (e: Event): void => {
+      const target = e.target as Element | null;
+      if (target?.closest?.('.paste, .real-listing, .npi-box, [data-section="npi"]')) wake();
+    };
+    function wake(): void {
+      if (!deferred) return;
+      deferred = false;
+      document.removeEventListener("focusin", wanted);
+      document.removeEventListener("pointerdown", wanted);
+      state = { ...state, loadStartedAt: clock.now() };
+      render(null);
+      for (const c of first.commands) run(c);
+    }
     render(null);
-    for (const c of first.commands) run(c);
-    return send;
+    if (deferred) {
+      document.addEventListener("focusin", wanted);
+      document.addEventListener("pointerdown", wanted);
+    } else {
+      for (const c of first.commands) run(c);
+    }
+    return (event: PageEvent): readonly Command[] => {
+      if (event.type === "checkDirectory" || event.type === "checkPasted" || event.type === "pick") wake();
+      return send(event);
+    };
   }
 }

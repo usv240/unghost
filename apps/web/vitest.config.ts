@@ -8,7 +8,7 @@ const junitFile = fileURLToPath(new URL("../../reports/junit/vitest.xml", import
 
 export default defineConfig({
   test: {
-    include: ["../../properties/04-haunted-directory/**/*.test.ts", "../../properties/08-full-kiro-toolbox/**/*.test.ts", "test/**/*.test.ts"],
+    include: ["../../properties/04-haunted-directory/**/*.test.ts", "../../properties/08-full-kiro-toolbox/**/*.test.ts", "../../properties/09-real-records/**/*.test.ts", "test/**/*.test.ts"],
     environment: "node",
     watch: false,
     reporters: ["default", ["junit", { outputFile: junitFile }]],

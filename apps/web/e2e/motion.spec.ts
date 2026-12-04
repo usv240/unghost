@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
+import { wantEngine } from "./support/want-engine.ts";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const page04 = JSON.parse(readFileSync(join(repoRoot, "content", "haunted-directory", "page.json"), "utf8")) as { checkDirectory: string };
@@ -43,6 +44,7 @@ async function openPage(browser: Browser, testInfo: TestInfo, reducedMotion: "re
   });
   const page = await context.newPage();
   await page.goto("/");
+  await wantEngine(page);
   await expect(page.locator("[data-page-state]")).toHaveAttribute("data-page-state", "not_checked", { timeout: ENGINE_TIMEOUT_MS });
   return { context, page, offOrigin };
 }

@@ -1,0 +1,12 @@
+{
+  "npi_deactivated": "Was the NPI deactivated?",
+  "no_such_provider": "Is the NPI missing from the federal registry?",
+  "specialty_mismatch": "Does the registry specialty differ from the listing?",
+  "licence_expired": "Has the state license expired?",
+  "address_mismatch": "Is the address missing from the registry record?",
+  "phone_mismatch": "Is the phone number missing from the registry record?",
+  "listing_stale": "Was the listing last updated more than 90 days ago?",
+  "many_addresses": "Is this NPI listed at many addresses?",
+  "accepting_old_record": "Does the listing take new patients while the registry record is over 3 years old?",
+  "name_mismatch": "Is the name missing from the registry record?"
+}

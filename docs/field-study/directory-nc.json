@@ -1,0 +1,91 @@
+{
+  "check": "unghost.check.coordinator.run_check",
+  "counts": {
+    "checks_failed": 0,
+    "labels": {
+      "RECORDS_MATCH": 1,
+      "UNKNOWN": 9
+    },
+    "listings": 10,
+    "listings_with_a_soft_signal": 8,
+    "signals": {
+      "accepting_old_record": {
+        "clear": 7,
+        "fired": 2,
+        "not_applicable": 1
+      },
+      "address_mismatch": {
+        "clear": 4,
+        "fired": 6
+      },
+      "licence_expired": {
+        "not_checked": 10
+      },
+      "listing_stale": {
+        "clear": 10
+      },
+      "many_addresses": {
+        "not_checked": 10
+      },
+      "name_mismatch": {
+        "clear": 10
+      },
+      "no_such_provider": {
+        "clear": 10
+      },
+      "npi_deactivated": {
+        "clear": 10
+      },
+      "phone_mismatch": {
+        "clear": 3,
+        "fired": 7
+      },
+      "specialty_mismatch": {
+        "clear": 7,
+        "not_checked": 3
+      }
+    },
+    "specialty_not_checked_because": {
+      "registry_taxonomy_may_cover_mental_health": 3
+    }
+  },
+  "finished_at": "2026-12-04T07:47:24Z",
+  "requests": 91,
+  "run": "directory",
+  "sample": {
+    "behavioral_health_listings_found": 10,
+    "candidates_per_issuer_cap": 120,
+    "files_per_issuer": 12,
+    "individual_records_with_an_address_in_state": 2557,
+    "issuer_outcomes": {
+      "index_not_json": 1,
+      "no_behavioral_health_listing_found": 5,
+      "provider_files_robots_disallowed": 1,
+      "robots_disallowed": 4,
+      "sampled": 2
+    },
+    "issuers_in_state": 13,
+    "prefix_cap_bytes": 4194304,
+    "provider_file_bytes_read": 152090550,
+    "provider_files_read": 52,
+    "provider_records_read": 72475,
+    "state": "NC"
+  },
+  "seed": 20261203,
+  "sources": {
+    "mr_puf": {
+      "bytes": 18858,
+      "fetched_at": "2026-12-04T07:45:13Z",
+      "sha256": "0e4defdf96866d41e9ddb76221ac726bb80dff95750754302271338548ec3dad",
+      "url": "https://download.cms.gov/marketplace-puf/2026/machine-readable-url-puf.zip"
+    },
+    "nppes_api": "https://npiregistry.cms.hhs.gov/api/?version=2.1",
+    "nppes_deactivation_file": {
+      "bytes": 2693475,
+      "fetched_at": "2026-12-04T07:45:12Z",
+      "sha256": "3bc64ebb331b72d2fc80a15c4b4a89d57810c69991b33985c5bc31b763504190",
+      "url": "https://download.cms.gov/nppes/NPPES_Deactivated_NPI_Report_110926_V2.zip"
+    }
+  },
+  "started_at": "2026-12-04T07:45:09Z"
+}

@@ -13,3 +13,8 @@ export function formatUiDate(iso: string, months: UiMonths): string {
   if (!m || month < 1 || month > 12 || day < 1 || day > 31) throw new RangeError("not an ISO 8601 date");
   return `${months[month - 1]} ${day}, ${m[1]}`;
 }
+
+// Spec 09: today's date in ISO form, for the letter's default date; the UI form comes from formatUiDate.
+export function todayIso(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}

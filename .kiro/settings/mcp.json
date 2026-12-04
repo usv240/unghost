@@ -2,45 +2,49 @@
   "mcpServers": {
     "unghost": {
       "command": "uv",
-      "args": ["run", "--quiet", "unghost-mcp"],
+      "args": [
+        "run",
+        "--quiet",
+        "unghost-mcp"
+      ],
       "env": {
         "UNGHOST_MCP_CALL_LOG": ".cache/mcp/unghost-calls.jsonl"
       },
       "disabled": false,
-      "autoApprove": ["list_demo_listings", "check_listing", "explain_score"]
+      "autoApprove": [
+        "list_demo_listings",
+        "check_listing",
+        "explain_score"
+      ]
     },
     "aws-mcp": {
       "command": "uvx",
-      "args": ["mcp-proxy-for-aws@1.8.0", "https://aws-mcp.us-east-1.api.aws/mcp"],
+      "args": [
+        "mcp-proxy-for-aws@1.8.0",
+        "https://aws-mcp.us-east-1.api.aws/mcp"
+      ],
       "timeout": 100000,
       "disabled": false,
       "autoApprove": []
     },
-    "github": {
-      "url": "https://api.githubcopilot.com/mcp/",
-      "headers": {
-        "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
-      },
-      "disabled": true,
-      "autoApprove": []
-    },
-    "github-readonly": {
-      "url": "https://api.githubcopilot.com/mcp/readonly",
-      "headers": {
-        "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
-      },
-      "disabled": true,
-      "autoApprove": []
-    },
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.84", "--headless", "--output-dir", ".taste-skill/playwright"],
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.84",
+        "--headless",
+        "--output-dir",
+        ".taste-skill/playwright"
+      ],
       "disabled": false,
       "autoApprove": []
     },
     "context7": {
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp@4.5.1"],
+      "args": [
+        "-y",
+        "@upstash/context7-mcp@4.5.1"
+      ],
       "disabled": false,
       "autoApprove": []
     }

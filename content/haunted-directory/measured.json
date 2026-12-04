@@ -1,0 +1,15 @@
+{
+  "heading": "Measured on real records",
+  "intro": "On {date}, Unghost ran the same check on {listings} real behavioral health listings from the public directories of {issuers} {state} Marketplace issuers, against the federal provider registry (NPPES) and its current Deactivation File. Counts only: no issuer, provider or address is named.",
+  "rows": [
+    { "key": "hard", "value": "{hard} of {listings}", "meaning": "carry a hard ghost signal: the listing names a mental health specialty, and the provider's federal record holds none." },
+    { "key": "likely", "value": "{likely} of {listings}", "meaning": "are likely ghosts: smaller mismatches with the federal record add up to 50 points or more." },
+    { "key": "match", "value": "{match} of {listings}", "meaning": "match the federal records on every check." },
+    { "key": "unknown", "value": "{unknown} of {listings}", "meaning": "cannot be told from records alone ({unknownShare} percent). Across all {listings}, {addressOff} addresses and {phoneOff} phone numbers were not on the federal record, which alone does not make a ghost." },
+    { "key": "deactivated", "value": "{deactivated} of {listings}", "meaning": "use an NPI on the Deactivation File." }
+  ],
+  "controls": "Controls, the same day: of {positive} NPIs taken from the Deactivation File, the check called {positiveGhost} ghosts. Of {negative} active NPIs from the registry, each listed as its own record shows it, it called {negativeGhost} ghosts, and {negativeUnknown} could not be told, most because their specialty wording is not on the checker's list.",
+  "atLeast": "Records alone find at least these ghosts; a phone call finds more.",
+  "states": { "FL": "Florida", "NC": "North Carolina" },
+  "rerun": "Method, limits and the rerun command: docs/field-study.md in the repository."
+}

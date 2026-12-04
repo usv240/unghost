@@ -59,6 +59,10 @@ const WORLD_NUMBERS: { phrases: string[]; source: string; evidence: string[]; le
   { phrases: ["120 calls"], source: SENATE_SOURCE_FILE, evidence: ["120 calls"] },
   { phrases: ["May 3, 2023"], source: SENATE_SOURCE_FILE, evidence: ["May 3, 2023"] },
   { phrases: ["S.Hrg. 118-574"], source: SENATE_SOURCE_FILE, evidence: ["S.Hrg. 118-574"] },
+  // Spec 09 (09:2.1, 09:2.3): the lead figure, the scale figure and the 2026 plan year.
+  { phrases: ["More than 8 in 10"], source: SENATE_SOURCE_FILE, evidence: ["More than 80% of the listed, in-network, mental health providers"] },
+  { phrases: ["23.1 million"], source: "docs/sources/cms-2026-open-enrollment.md", evidence: ["23.1 million consumers selected"] },
+  { phrases: ["for 2026", "Mar 27, 2026"], source: "docs/sources/cms-2026-open-enrollment.md", evidence: ["2026 Open Enrollment Period", "Mar 27, 2026"] },
   { phrases: ["10 digits", "10-digit"], source: NPPES_SOURCE_FILE, evidence: ["exactly 10 digits"] },
   { phrases: ["42 U.S.C. 300gg-115(a)(2)(A)"], source: LEGAL_FILE, evidence: ["42 U.S.C. 300gg-115(a)(2)(A)"], legalRow: "42 U.S.C. 300gg-115(a)(2)(A)" },
   { phrases: ["90 days"], source: LEGAL_FILE, evidence: ["90 days"], legalRow: "42 U.S.C. 300gg-115(a)(2)(A)" },
@@ -213,12 +217,14 @@ describe("the first screen in the built page (04:9)", () => {
     expect(textOf(one(screen, '[data-field="answer-lead"]'))).toBe(words.answerLead);
     expect(textOf(one(screen, '[data-field="privacy"]'))).toBe(words.privacy);
     expect(textOf(one(screen, '[data-field="numbers-lead"]'))).toBe(words.numbersLead);
-    const order = ["h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-field="answer-lead"]', '[data-field="statement"]', '[data-action="check-directory"]', '[data-field="privacy"]', '[data-field="synthetic"]', '[data-field="numbers-lead"]', ".numbers", '[data-field="citation"]'];
+    // Spec 09 (09:2.1, 09:2.2, 09:5.3): the lead figure and its citation, the sentence on who it hurts, the
+    // story, the button with New here? directly under it, then the answer lead, the statement and the rest.
+    const order = ['[data-field="lead-value"]', '[data-field="citation"]', '[data-field="lead-who"]', "h1", '[data-field="story-open"]', '[data-field="story-calls"]', '[data-field="story-close"]', '[data-action="check-directory"]', "[data-newcomer]", '[data-field="answer-lead"]', '[data-field="statement"]', '[data-field="privacy"]', '[data-field="synthetic"]', '[data-field="numbers-lead"]', ".numbers"];
     const els = order.map((s) => one(screen, s));
     for (let i = 1; i < els.length; i++) {
       expect(els[i - 1]!.compareDocumentPosition(els[i]!) & 4, `${order[i - 1]} comes before ${order[i]}`).toBe(4);
     }
-    expect(one(screen, ".action-row").nextElementSibling?.getAttribute("data-field"), "the browser sentence directly under the button").toBe("privacy");
+    expect(one(screen, ".action-row").nextElementSibling?.hasAttribute("data-newcomer"), "New here? directly under the button (09:5.3)").toBe(true);
   });
 
   test("the first screen says every listing and record is synthetic demonstration data (04:9.3)", () => {
@@ -228,42 +234,35 @@ describe("the first screen in the built page (04:9)", () => {
     expect(textOf(one(section("first-screen"), '[data-field="synthetic"]'))).toBe(synthetic);
   });
 
-  test("exactly two world numbers, 18 percent and 33 percent, each with its meaning (04:9.4)", () => {
+  test("two numbers under the lead: the people it reaches and the field study's count, each with its source (09:2.3)", () => {
     const words = firstScreenWords();
-    expect(words.numbers.map((n) => n.value)).toEqual(worldNumberQuotes());
-    expect(words.numbers[0]!.meaning).toMatch(/appointment/i);
-    for (const w of [/inaccurate/i, /non-working/i, /unreturned/i]) expect(words.numbers[1]!.meaning).toMatch(w);
     const screen = section("first-screen");
     const items = Array.from(screen.querySelectorAll("[data-number]"));
     expect(items.length, "[data-number] elements").toBe(2);
-    items.forEach((item, i) => {
-      expect(textOf(one(item, '[data-field="number-value"]'))).toBe(words.numbers[i]!.value);
-      expect(textOf(one(item, '[data-field="number-meaning"]'))).toBe(words.numbers[i]!.meaning);
-    });
-    // No other number on the first screen once the two values and the citation are removed.
-    let rest = textOf(screen).split(words.citation).join(" ");
-    expect(rest.match(/\d+(?:\.\d+)?\s*(?:percent|%)/g) ?? []).toEqual(words.numbers.map((n) => n.value));
-    for (const n of words.numbers) rest = rest.split(n.value).join(" ");
-    expect(rest, "first screen text with a digit left").not.toMatch(/\d/);
+    expect(textOf(one(items[0]!, '[data-field="number-value"]'))).toBe("23.1 million");
+    expect(one(items[0]!, 'a[data-field="number-source"]').getAttribute("href")).toContain("cms.gov/newsroom/press-releases/");
+    // The second number is the field study's hard count, filled from docs/field-study/directory.json.
+    const study = JSON.parse(readText("docs/field-study/directory.json")) as { counts: { listings: number; labels: Record<string, number> } };
+    expect(textOf(one(items[1]!, '[data-field="number-value"]'))).toBe(`${study.counts.labels.GHOST ?? 0} of ${study.counts.listings}`);
+    expect(one(items[1]!, 'a[data-field="number-source"]').getAttribute("href")).toBe("#measured");
+    expect(words.numbers).toHaveLength(2);
   });
 
-  test("the Senate Finance citation sits under the numbers, linked to the URL of its source record (04:9.5)", () => {
+  test("the lead figure opens the first screen at display size, cited and linked to its source record (09:2.1)", () => {
     const words = firstScreenWords();
-    const quote = citationQuote();
-    expect(words.citation).toBe(quote);
-    const source = readText(SENATE_SOURCE_FILE);
-    for (const figure of quote.match(/\d+(?:-\d+)?/g) ?? []) expect(source, `${SENATE_SOURCE_FILE} holds ${figure}`).toContain(figure);
     const screen = section("first-screen");
+    const lead = one(screen, '[data-field="lead-value"]');
+    expect(screen.firstElementChild?.nextElementSibling ?? screen.firstElementChild, "the lead comes first").toBeTruthy();
+    expect(one(screen, '[data-field="lead"]').compareDocumentPosition(one(screen, "h1")) & 4, "the lead comes before the h1").toBe(4);
+    expect(textOf(lead)).toBe("More than 8 in 10");
+    expect(readText(SENATE_SOURCE_FILE)).toContain("More than 80% of the listed, in-network, mental health providers");
     const citation = one(screen, '[data-field="citation"]');
-    expect(textOf(citation)).toContain(quote);
-    for (const item of Array.from(screen.querySelectorAll("[data-number]"))) {
-      expect(item.compareDocumentPosition(citation) & 4, "the citation follows each number").toBe(4);
-    }
+    expect(textOf(citation)).toBe(words.citation);
+    for (const figure of words.citation.match(/\d+/g) ?? []) expect(readText(SENATE_SOURCE_FILE), `${SENATE_SOURCE_FILE} holds ${figure}`).toContain(figure);
     const link = one(screen, 'a[data-field="citation-link"]');
     expect(link.getAttribute("href")).toBe(senateSourceUrl());
     expect(textOf(link)).toBe(words.citationLink);
   });
-
   test("one primary action, Check the directory, on the first screen (04:9.6)", () => {
     const words = firstScreenWords();
     const screen = section("first-screen");

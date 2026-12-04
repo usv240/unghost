@@ -171,7 +171,8 @@ describe("content/ holds one entry per spec 02 value (04:2.11)", () => {
       GHOST: "Ghost", LIKELY_GHOST: "Likely ghost", RECORDS_MATCH: "Records match", UNKNOWN: "Unknown",
     });
     expect(readJson(join(contentDir, "statuses.json"))).toEqual({
-      fired: "Found", clear: "Clear", not_checked: "Not checked", not_applicable: "Does not apply",
+      // Spec 09 (09:5.1) replaces the status words of 04:2.5 with the answers of a reason row's question.
+      fired: "Yes.", clear: "No.", not_checked: "Not checked.", not_applicable: "Does not apply.",
     });
     const sources = readJson<Record<string, string>>(join(contentDir, "sources.json"));
     expect(sources["nppes-api"]).toBe("the federal provider registry (NPPES API)");

@@ -1,6 +1,6 @@
 {
-  "fired": "Found",
-  "clear": "Clear",
-  "not_checked": "Not checked",
-  "not_applicable": "Does not apply"
+  "fired": "Yes.",
+  "clear": "No.",
+  "not_checked": "Not checked.",
+  "not_applicable": "Does not apply."
 }

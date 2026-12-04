@@ -318,10 +318,11 @@ main:not([data-view="technical"]) [data-listing-redundant="true"] {
   animation: ghost-fade 400ms var(--ease-in-out) both;
 }
 
-/* Only the ghost drifts, a few pixels, once its fade is done; the large shape carries it. */
+/* Only the ghost drifts, a few pixels, once its fade is done; the large shape carries it. Spec 09 (09:5.9):
+   it drifts out and back once, then rests, so nothing moves while the visitor reads. */
 .card[data-card-state="ghost"][data-fade="done"] .ghost-shape,
 .card[data-card-state="ghost"]:not([data-fade]) .ghost-shape {
-  animation: ghost-drift 6s var(--ease-in-out) infinite alternate;
+  animation: ghost-drift 3s var(--ease-in-out) 2 alternate;
 }
 
 @keyframes ghost-fade {

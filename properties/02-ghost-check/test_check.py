@@ -448,10 +448,10 @@ def test_an_unresolved_listing_computes_the_listing_signals_and_gives_the_record
 
     assert reasons["licence_expired"] == {"signal": "licence_expired", "kind": "hard", "status": "not_checked", "points": 0,
                                           "source": "state-licence", "source_record_ref": [],
-                                          "detail": "State licence data is outside spec 02."}
+                                          "detail": "Unghost does not read state license records yet."}
     assert reasons["many_addresses"] == {"signal": "many_addresses", "kind": "soft", "status": "not_checked", "points": 0,
                                          "source": "directory", "source_record_ref": [],
-                                         "detail": "Computed over an issuer's listings in spec 05."}
+                                         "detail": "This needs the insurer's whole directory, and one listing is not enough."}
     for name in RECORD_SIGNALS:
         r = reasons[name]
         assert (r["status"], r["points"], r["source"], r["source_record_ref"], r["detail"]) == ("not_checked", 0, "nppes-api", [], why), r

@@ -17,3 +17,10 @@ NPPES_Deactivated_NPI_Report_\d{6}_V2
 # Content-addressed source keys in check results (data-rules.md: raw sources keyed by SHA-256). The
 # path is fixed and the version is a 64-character hex SHA-256, not a secret (spec 04 task 7.6).
 ^sources/[a-z_]+(/[a-z_]+)*/version=[0-9a-f]{64}/index$
+# US Code sections on govinfo.gov, the Government Publishing Office's official text (spec 09, legal.md). The
+# linter sees the path after "www.govinfo." up to ".htm"; it is a section name, not a secret.
+^gov/content/pkg/USCODE-\d{4}-title\d+/html/USCODE-\d{4}-title\d+-[A-Za-z0-9-]+$
+# Federal agency help lines, public and cited to their official pages (spec 09): the CMS No Surprises Help
+# Desk (cms.gov, get-help) and the Labor Department's EBSA line (healthcare.gov consumer help page).
+^1-800-985-3059$
+^1-866-444-3272$

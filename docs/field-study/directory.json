@@ -1,0 +1,101 @@
+{
+  "check": "unghost.check.coordinator.run_check",
+  "counts": {
+    "checks_failed": 0,
+    "labels": {
+      "GHOST": 54,
+      "LIKELY_GHOST": 26,
+      "RECORDS_MATCH": 19,
+      "UNKNOWN": 201
+    },
+    "listings": 300,
+    "listings_with_a_soft_signal": 279,
+    "signals": {
+      "accepting_old_record": {
+        "clear": 79,
+        "fired": 92,
+        "not_applicable": 129
+      },
+      "address_mismatch": {
+        "clear": 80,
+        "fired": 220
+      },
+      "licence_expired": {
+        "not_checked": 300
+      },
+      "listing_stale": {
+        "clear": 256,
+        "fired": 44
+      },
+      "many_addresses": {
+        "not_checked": 300
+      },
+      "name_mismatch": {
+        "clear": 275,
+        "fired": 25
+      },
+      "no_such_provider": {
+        "clear": 300
+      },
+      "npi_deactivated": {
+        "clear": 300
+      },
+      "phone_mismatch": {
+        "clear": 87,
+        "fired": 193,
+        "not_checked": 20
+      },
+      "specialty_mismatch": {
+        "clear": 239,
+        "fired": 54,
+        "not_checked": 7
+      }
+    },
+    "specialty_mismatch_by_listed_specialty": {
+      "Professional Counselor": 8,
+      "Psychiatry": 44,
+      "Psychiatry, Child & Adolescent": 2
+    },
+    "specialty_not_checked_because": {
+      "registry_taxonomy_may_cover_mental_health": 7
+    }
+  },
+  "finished_at": "2026-12-04T08:32:57Z",
+  "requests": 706,
+  "run": "directory",
+  "sample": {
+    "behavioral_health_listings_found": 437,
+    "candidates_per_issuer_cap": 120,
+    "files_per_issuer": 40,
+    "individual_records_with_an_address_in_state": 11474,
+    "issuer_outcomes": {
+      "no_behavioral_health_listing_found": 12,
+      "provider_files_robots_disallowed": 1,
+      "robots_disallowed": 4,
+      "sampled": 9
+    },
+    "issuers_in_state": 26,
+    "prefix_cap_bytes": 1048576,
+    "provider_file_bytes_read": 335463317,
+    "provider_files_read": 352,
+    "provider_records_read": 101313,
+    "state": "FL"
+  },
+  "seed": 20261203,
+  "sources": {
+    "mr_puf": {
+      "bytes": 18858,
+      "fetched_at": "2026-12-04T08:15:31Z",
+      "sha256": "0e4defdf96866d41e9ddb76221ac726bb80dff95750754302271338548ec3dad",
+      "url": "https://download.cms.gov/marketplace-puf/2026/machine-readable-url-puf.zip"
+    },
+    "nppes_api": "https://npiregistry.cms.hhs.gov/api/?version=2.1",
+    "nppes_deactivation_file": {
+      "bytes": 2693475,
+      "fetched_at": "2026-12-04T08:15:30Z",
+      "sha256": "3bc64ebb331b72d2fc80a15c4b4a89d57810c69991b33985c5bc31b763504190",
+      "url": "https://download.cms.gov/nppes/NPPES_Deactivated_NPI_Report_110926_V2.zip"
+    }
+  },
+  "started_at": "2026-12-04T08:15:27Z"
+}

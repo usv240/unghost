@@ -11,10 +11,10 @@ Unghost produces template letters and makes disclosed verification calls. It doe
 
 | Citation | What it says, in plain words | Used in | Status |
 |---|---|---|---|
-| 42 U.S.C. 300gg-115(a)(2)(A) (PHS Act 2799A-5) | Plans and issuers verify and update provider directory information at least once every 90 days | "Stale" definition, report card, complaint letter | verified against law.cornell.edu/uscode/text/42/300gg-115, Nov 7, 2026 |
+| 42 U.S.C. 300gg-115(a)(2)(A) (PHS Act 2799A-5) | Plans and issuers verify and update provider directory information at least once every 90 days | "Stale" definition, report card, complaint letter, directory-reliance letter | verified against law.cornell.edu/uscode/text/42/300gg-115, Nov 7, 2026; quoted from govinfo.gov (USC 2024 edition), Dec 4, 2026 |
 | 42 U.S.C. 300gg-115(a)(2)(C) | The directory database is updated within 2 business days of receiving provider information | Complaint letter | verified, same source |
 | 42 U.S.C. 300gg-115(a)(3)(A) | A plan answers an enrollee's network-status question within 1 business day | Trust page, letters | verified, same source |
-| 42 U.S.C. 300gg-115(b)(1) and (b)(2)(A) | If an enrollee relied on a directory that listed a provider as in network, cost sharing and deductibles are those that apply in network | NSA letter | verified, same source |
+| 42 U.S.C. 300gg-115(b)(1) and (b)(2)(A) | If an enrollee relied on a directory that listed a provider as in network, cost sharing and deductibles are those that apply in network | NSA letter, directory-reliance letter | verified, same source; (b)(1)(A) quoted from govinfo.gov (USC 2024 edition), Dec 4, 2026 |
 | 29 U.S.C. 1185i(b) and 26 U.S.C. 9820(b) | The parallel provisions for ERISA group plans and the Internal Revenue Code | NSA letter, chosen by plan type | cross-referenced in 42 U.S.C. chapter 6A; read the sections before first use |
 | 42 U.S.C. 300gg-139 (PHS Act 2799B-9) | Provider duties on directory information, including refunds | Delisting letter | not yet verified |
 | FCC Declaratory Ruling FCC 24-17 (Feb 2024) | AI-generated voices are "artificial" voices under the TCPA | Calling rules, Trust page | verify the ruling text before quoting |

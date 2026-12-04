@@ -29,6 +29,10 @@ export interface NpiBoxWords {
   readonly checkFailed: string;
   readonly done: string;
   readonly limits: string;
+  // Spec 09 (09:3.3, decision 0007): the Deactivation File's answer, from the forwarder's headers.
+  readonly deactListed?: string;      // "{file}", "{date}"
+  readonly deactNone?: string;        // "{file}"
+  readonly deactUnavailable?: string;
 }
 
 export interface NpiBoxOptions {
@@ -39,6 +43,21 @@ export interface NpiBoxOptions {
   readonly engineReady: () => boolean;
   readonly runLive: (npi: string, reply: string, listing: Readonly<Record<string, string>>) => Promise<CheckOutcome>;
   readonly drawCard: (result: CheckResult, listing: Readonly<Record<string, string>>) => HTMLElement;
+  readonly formatDate?: (iso: string) => string;
+  // Spec 09 (requirement 4): the letter under a result that looks like a ghost, or null for none.
+  readonly letterFor?: (result: CheckResult, typed: { name: string; address: string; phone: string }, deactivationLine: string | null,
+    deactivatedOn: string | null) => HTMLElement | null;
+}
+
+// Spec 09 (09:3.3): the sentence for the forwarder's x-unghost-deactivated-on and x-unghost-deactivation-file
+// headers, or null when the reply carries neither (an older forwarder). The file is named by its name only.
+export function deactivationLine(on: string | null, file: string | null, words: NpiBoxWords, formatDate: (iso: string) => string = (d) => d): string | null {
+  if (on === null) return null;
+  const name = (file ?? "").split(";")[0]!.trim();
+  if (on === "unavailable") return words.deactUnavailable ?? null;
+  if (on === "none") return words.deactNone ? words.deactNone.split("{file}").join(name) : null;
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(on)) return null;
+  return words.deactListed ? words.deactListed.split("{file}").join(name).split("{date}").join(formatDate(on)) : null;
 }
 
 // 10 ASCII digits whose last digit is the Luhn check digit over 80840 and the first nine (02:1.2).
@@ -159,6 +178,7 @@ export function renderNpiBox(options: NpiBoxOptions): HTMLElement {
           return;
         }
         const reply = await response.text();
+        const deact = deactivationLine(response.headers.get("x-unghost-deactivated-on"), response.headers.get("x-unghost-deactivation-file"), words, options.formatDate);
         status.textContent = words.checking;
         const outcome = await options.runLive(request.npi, reply, shown);
         if (outcome.type !== "result") {
@@ -166,7 +186,16 @@ export function renderNpiBox(options: NpiBoxOptions): HTMLElement {
           return;
         }
         status.textContent = words.done;
+        if (deact !== null) {
+          const line = el(doc, "p", deact);
+          line.className = "real-npi-deactivation";
+          line.setAttribute("data-field", "npi-deactivation");
+          slot.append(line);
+        }
         slot.append(options.drawCard(outcome.result, outcome.result.listing as Readonly<Record<string, string>>));
+        const on = response.headers.get("x-unghost-deactivated-on");
+        const letter = options.letterFor?.(outcome.result, shown, deact, on !== null && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(on) ? on : null);
+        if (letter) slot.append(letter);
       } finally {
         running = false;
         button.disabled = false;

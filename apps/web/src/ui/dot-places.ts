@@ -10,6 +10,9 @@ export interface DotPlace {
   readonly at: "after" | "inside";
   // When set, only the first match inside each element of this selector is a place.
   readonly first?: string;
+  // Spec 09 (09:5.5): only the first match in the page is a place, so a term is explained once, on the
+  // first card, not on every card.
+  readonly once?: boolean;
 }
 
 // The verdict label's glossary id, by the exact spec 02 label beside it (.label-code).
@@ -23,21 +26,17 @@ export const LABEL_DOT_IDS: Readonly<Record<string, string>> = {
 // The label place: its id comes from LABEL_DOT_IDS.
 export const LABEL_PLACE = '[data-field="label"] > strong';
 
+// Spec 09 (09:5.5, the judge's fix 4): an Info_Button only on a word a newcomer may not know, and on the
+// first card only. Section headings and plain buttons carry none.
 export const DOT_PLACES: readonly DotPlace[] = [
-  { id: "demo-directory", selector: "#directory-heading", at: "inside" },
   { id: "technical-view", selector: '[data-action="toggle-view"]', at: "after" },
-  { id: "ghost-score", selector: '[data-field="score"]', at: "inside" },
-  { id: "deactivated", selector: '[data-field="epitaph"]', at: "inside" },
-  { id: "reasons-found", selector: '[data-field="fired-count"]', at: "inside" },
-  { id: "sha256", selector: "[data-evidence-hash] > .hash", at: "after", first: ".reason-panel" },
-  { id: "candidates", selector: '[data-field="candidates-prompt"]', at: "inside" },
+  { id: "ghost-score", selector: '[data-field="score"]', at: "inside", once: true },
+  { id: "deactivated", selector: '[data-field="epitaph"]', at: "inside", once: true },
+  { id: "reasons-found", selector: '[data-field="fired-count"]', at: "inside", once: true },
+  { id: "sha256", selector: "[data-evidence-hash] > .hash", at: "after", first: ".reason-panel", once: true },
+  { id: "candidates", selector: '[data-field="candidates-prompt"]', at: "inside", once: true },
   { id: "at-least", selector: '[data-field="payoff-headline"] > span:first-child', at: "after" },
-  { id: "report", selector: '[data-action="show-report"]', at: "after" },
-  { id: "paste", selector: "#paste-heading", at: "inside" },
-  { id: "how-built", selector: "#build-panel-heading", at: "inside" },
-  { id: "evidence-log", selector: ".build-panel > h3:has(+ .evidence-rows)", at: "inside" },
 ];
-
 // Every glossary id a run-time place can use.
 export const RUNTIME_DOT_IDS: readonly string[] = [...DOT_PLACES.map((p) => p.id), ...Object.values(LABEL_DOT_IDS)];
 
@@ -56,10 +55,15 @@ export function placeDots(root: ParentNode, doc: Document, words: DotWords): voi
     const els = p.first
       ? Array.from(root.querySelectorAll(p.first)).map((s) => s.querySelector(p.selector)).filter((e): e is Element => e !== null)
       : Array.from(root.querySelectorAll(p.selector));
-    for (const el of els) put(el, p.at, p.id, doc, words);
+    for (const el of p.once ? els.slice(0, 1) : els) put(el, p.at, p.id, doc, words);
   }
+  // Each label is explained on its first card only (09:5.5).
+  const seen = new Set<string>();
   for (const strong of Array.from(root.querySelectorAll(LABEL_PLACE))) {
     const id = LABEL_DOT_IDS[strong.parentElement?.querySelector(".label-code")?.textContent ?? ""];
-    if (id) put(strong, "after", id, doc, words);
+    if (!id) continue;
+    if (seen.has(id) && !has(strong, "after")) continue;
+    seen.add(id);
+    put(strong, "after", id, doc, words);
   }
 }
